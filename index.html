@@ -317,13 +317,14 @@ const PORT_REGION={};REGIONS.forEach(r=>r.ports.forEach(p=>PORT_REGION[p]=r.id))
 const RBY=Object.fromEntries(REGIONS.map(r=>[r.id,r]));
 const CARGO=['Xuất','Nhập','Ballast'];
 const CARGO_L={'Xuất':'X','Nhập':'N','Ballast':'B'};
-const STATUSES=['Chờ xếp','Đang xếp','Di chuyển','Chờ dỡ','Đang dỡ'];
-const ST_IDX={'Chờ xếp':0,'Đang xếp':1,'Di chuyển':2,'Chờ dỡ':3,'Đang dỡ':4};
-const PORT_ST=['Đang xếp','Đang dỡ','Chờ xếp','Chờ dỡ'];
+const STATUSES=['Chờ xếp','Đang xếp','Chờ chốt','Di chuyển','Chờ dỡ','Đang dỡ'];
+const statusesFor=c=>c==='Xuất'?STATUSES:STATUSES.filter(s=>s!=='Chờ chốt'); // Chờ chốt chỉ dùng cho hàng Xuất
+const ST_IDX={'Chờ xếp':0,'Đang xếp':1,'Chờ chốt':1,'Di chuyển':2,'Chờ dỡ':3,'Đang dỡ':4};
+const PORT_ST=['Đang xếp','Chờ chốt','Đang dỡ','Chờ xếp','Chờ dỡ'];
 const INLAND=['SWC','ICD','VICT'],SEA=['CM','SPITC','HP'];
 const ST_SHORT={'Đang di chuyển':'Chạy','Đang xếp':'Xếp','Đang dỡ':'Dỡ','Chờ xếp':'Chờ xếp','Chờ dỡ':'Chờ dỡ','Chờ giao':'Chờ giao','Chưa cập nhật':'—','Standby':'Standby'};
-const ST_VAR={'Di chuyển':'--s1','Đang di chuyển':'--s1','Đang xếp':'--s3','Đang dỡ':'--s2','Chờ xếp':'--s7','Chờ dỡ':'--s8','Chờ giao':'--s4','Chưa cập nhật':'--muted','Standby':'--muted'};
-const LOAD_ST=['Đang xếp','Chờ xếp'];
+const ST_VAR={'Chờ chốt':'--s6','Di chuyển':'--s1','Đang di chuyển':'--s1','Đang xếp':'--s3','Đang dỡ':'--s2','Chờ xếp':'--s7','Chờ dỡ':'--s8','Chờ giao':'--s4','Chưa cập nhật':'--muted','Standby':'--muted'};
+const LOAD_ST=['Đang xếp','Chờ chốt','Chờ xếp'];
 // Chỉ dùng khi trang chạy ngoài hệ thống dữ liệu dùng chung (xem thử)
 const DEMO=DEFAULT_BARGES;
 
@@ -485,7 +486,7 @@ function formSpec(){
   if(F.c==='Ballast')return {from:true,to:true,eta:true,status:false};
   switch(F.s){
     case 'Chờ xếp':return {from:true,to:true,toOpt:true};
-    case 'Đang xếp':return {from:true,to:true};
+    case 'Đang xếp':case 'Chờ chốt':return {from:true,to:true};
     case 'Di chuyển':return {eta:true,to:!F.tl.length||F.editTo,sum:true};
     default:return {to:!F.tl.length||F.editTo,sum:true}; // Chờ dỡ, Đang dỡ
   }
@@ -494,7 +495,8 @@ function renderForm(){
   if(!F.bid||!barges[F.bid]){$('#bargePanel').hidden=true;return}
   $('#panelTitle').innerHTML=`🚢 ${esc(bName(F.bid))} <span class="sub">${esc(barges[F.bid].type||'')}${barges[F.bid].teu?' · '+barges[F.bid].teu+' TEU':''}</span>`;
   $('#cargoBtns').innerHTML=CARGO.map(c=>`<button class="btn ${c===F.c?'on':''}" data-c="${c}">${c}</button>`).join('');
-  $('#statusBtns').innerHTML=STATUSES.map(s=>`<button class="btn ${s===F.s?'on':''}" data-s="${s}">${s}</button>`).join('');
+  if(!statusesFor(F.c).includes(F.s))F.s='Đang xếp';
+  $('#statusBtns').innerHTML=statusesFor(F.c).map(s=>`<button class="btn ${s===F.s?'on':''}" data-s="${s}">${s}</button>`).join('');
   const sp=formSpec();
   $('#statusWrap').hidden=sp.status===false;
   const gL=groupsFor('load'),gU=groupsFor('unload');
@@ -575,11 +577,12 @@ function chipInfo(b,c){
 const CHIP={ // nền, viền, chữ tên, chữ phụ
   'Chờ xếp':['#EAF3DE','#639922','#27500A','#3B6D11'],
   'Đang xếp':['#3B6D11','#3B6D11','#FFFFFF','#EAF3DE'],
+  'Chờ chốt':['#C0DD97','#639922','#27500A','#3B6D11'],
   'Di chuyển':['#E6F1FB','#378ADD','#0C447C','#185FA5'],
   'Chờ dỡ':['#FCEBEB','#E24B4A','#791F1F','#A32D2D'],
   'Đang dỡ':['#A32D2D','#A32D2D','#FFFFFF','#FCEBEB'],
   'Chưa cập nhật':['#F1EFE8','#888780','#444441','#5F5E5A']};
-const CHIP_ORDER=['Đang xếp','Chờ xếp','Đang dỡ','Chờ dỡ'];
+const CHIP_ORDER=['Đang xếp','Chờ chốt','Chờ xếp','Đang dỡ','Chờ dỡ'];
 function chipRank(c){if(c.moving)return 9;const i=CHIP_ORDER.indexOf(c.s);return i<0?8:i}
 function chipSVG(ch,x,y){
   const [bg,bd,t1,t2]=CHIP[ch.c.s]||CHIP['Chưa cập nhật'];
