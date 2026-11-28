@@ -201,7 +201,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
     </div>
     <div class="kpis" id="kpis"></div>
     <div class="card">
-      <h2>Bản đồ khu vực cảng <span class="sub">— bấm vào khu vực để xem chi tiết · rê chuột vào sà lan để xem thông tin</span><button class="btn small" id="copyMap" style="margin-left:auto">📋 Copy ảnh</button></h2>
+      <h2>Bản đồ khu vực cảng <span class="sub">— bấm vào khu vực để xem chi tiết · rê chuột vào sà lan để xem thông tin</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn small" id="copyText">📝 Copy text</button><button class="btn small" id="copyMap">📋 Copy ảnh</button></span></h2>
       <div class="mapwrap"><svg id="map" viewBox="0 0 900 400" role="img" aria-label="Bản đồ khu vực cảng và vị trí sà lan"></svg></div>
       <div class="legend" id="mapLegend"></div>
       <div id="regDetail" class="regdetail"></div>
@@ -694,6 +694,45 @@ $('#copyMap').onclick=async()=>{
   const p=mapToPng();
   try{if(!navigator.clipboard||!window.ClipboardItem)throw 0;await navigator.clipboard.write([new ClipboardItem({'image/png':p})]);toast('Đã copy ảnh bản đồ – dán (Ctrl+V) vào Zalo / Email')}
   catch(e){try{showImg(await p)}catch(e2){toast('Không tạo được ảnh')}}
+};
+
+// ----- copy bản đồ dạng text -----
+const TEXT_ORDER=['CM','VICT','ICD','HP','SPITC','SWC'];
+const WD=['CN','T2','T3','T4','T5','T6','T7'];
+function mapText(){
+  const byPort={};
+  bargeList().forEach(b=>{const c=cur(b.id);if(c.standby)return;
+    const ps=c.moving?[c.pl[0]]:c.pl;ps.forEach(p=>{if(p&&PORT_REGION[p])(byPort[p]=byPort[p]||[]).push({b,c})})});
+  const lbl=({b,c})=>{if(c.moving){const d=new Date(c.eta);return `${b.name} ${d.getHours()}h${pad(d.getMinutes())} ${WD[d.getDay()]}`}return `${b.name} ${c.s.charAt(0).toLowerCase()+c.s.slice(1)}`};
+  const d=new Date();const head=`TÌNH TRẠNG SÀ LAN ${hm(d)} ${WD[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth()+1)}`;
+  const T=[head],H=[`<b>${esc(head)}</b>`];
+  TEXT_ORDER.forEach(id=>{const r=RBY[id];const rows=[];
+    r.ports.forEach(p=>{const it=(byPort[p]||[]).sort((a,b)=>chipRank(a.c)-chipRank(b.c)||(a.c.moving?(a.c.eta||0)-(b.c.eta||0):0));
+      if(it.length)rows.push(`${p}: ${it.map(lbl).join(' / ')}`)});
+    if(!rows.length)return;
+    const nm=(r.id==='ICD'?'ICDs':r.name.toUpperCase())+':';
+    T.push('',nm,...rows);
+    H.push('',`<b style="color:#0F4C81">${esc(nm)}</b>`,...rows.map(esc));
+  });
+  if(T.length===1){T.push('Chưa có sà lan nào khai báo cảng');H.push('Chưa có sà lan nào khai báo cảng')}
+  return {text:T.join('\n'),html:`<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5">${H.join('<br>')}</div>`};
+}
+function showText(t){
+  const o=document.createElement('div');
+  o.style.cssText='position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px';
+  o.innerHTML=`<div style="background:var(--surface);border-radius:12px;padding:14px;width:min(560px,96vw)">
+    <div style="font-size:13px;margin-bottom:8px">Không copy tự động được. Chọn hết nội dung (Ctrl+A) rồi copy (Ctrl+C), hoặc nhấn giữ trên điện thoại.</div>
+    <textarea readonly style="width:100%;height:320px;border:1px solid var(--line2);border-radius:8px;padding:10px;font-size:13px;background:var(--surface2)"></textarea>
+    <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn small primary" id="txtClose">Đóng</button></div></div>`;
+  o.querySelector('textarea').value=t;document.body.appendChild(o);const ta=o.querySelector('textarea');ta.focus();ta.select();
+  o.onclick=e=>{if(e.target===o||e.target.id==='txtClose')o.remove()};
+}
+$('#copyText').onclick=async()=>{
+  const m=mapText(),t=m.text;
+  try{if(!navigator.clipboard)throw 0;
+    if(window.ClipboardItem){try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([m.html],{type:'text/html'}),'text/plain':new Blob([t],{type:'text/plain'})})])}catch(e1){await navigator.clipboard.writeText(t)}}
+    else await navigator.clipboard.writeText(t);toast('Đã copy text tình trạng sà lan – dán (Ctrl+V) vào Zalo / Email')}
+  catch(e){showText(t)}
 };
 
 // ===================== PHẦN 2: DASHBOARD =====================
