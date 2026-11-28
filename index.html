@@ -706,13 +706,20 @@ function mapText(){
   const lbl=({b,c})=>{if(c.moving){const d=new Date(c.eta);return `${b.name} ${d.getHours()}h${pad(d.getMinutes())} ${WD[d.getDay()]}`}return `${b.name} ${c.s.charAt(0).toLowerCase()+c.s.slice(1)}`};
   const d=new Date();const head=`TÌNH TRẠNG SÀ LAN ${hm(d)} ${WD[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth()+1)}`;
   const T=[head],H=[`<b>${esc(head)}</b>`];
-  TEXT_ORDER.forEach(id=>{const r=RBY[id];const rows=[];
-    r.ports.forEach(p=>{const it=(byPort[p]||[]).sort((a,b)=>chipRank(a.c)-chipRank(b.c)||(a.c.moving?(a.c.eta||0)-(b.c.eta||0):0));
-      if(it.length)rows.push(`${p}: ${it.map(lbl).join(' / ')}`)});
+  TEXT_ORDER.forEach(id=>{const r=RBY[id];const rows=[];const ids=new Set();
+    r.ports.forEach(p=>{(byPort[p]||[]).forEach(x=>ids.add(x.b.id));const it=(byPort[p]||[]).sort((a,b)=>chipRank(a.c)-chipRank(b.c)||(a.c.moving?(a.c.eta||0)-(b.c.eta||0):0));
+      if(!it.length)return;
+      // gom sà lan cùng tình trạng: "EXP DIS LEA chờ dỡ"; sà lan đang tới giữ riêng từng chiếc kèm giờ
+      const parts=[];let g=null;
+      it.forEach(x=>{if(x.c.moving){g=null;parts.push(lbl(x));return}
+        if(g&&g.s===x.c.s){g.n.push(x.b.name);return}
+        g={s:x.c.s,n:[x.b.name]};parts.push(g)});
+      rows.push(`${p}: ${parts.map(q=>typeof q==='string'?q:`${q.n.join(' ')} ${q.s.charAt(0).toLowerCase()+q.s.slice(1)}`).join(' / ')}`)});
     if(!rows.length)return;
     const nm=(r.id==='ICD'?'ICDs':r.name.toUpperCase())+':';
-    T.push('',nm,...rows);
-    H.push('',`<b style="color:#0F4C81">${esc(nm)}</b>`,...rows.map(esc));
+    const sum=`${ids.size} SL - ${[...ids].reduce((t,i)=>t+(+barges[i]?.teu||0),0)} teus`;
+    T.push('',nm+' '+sum,...rows);
+    H.push('',`<b style="color:#0F4C81">${esc(nm)}</b> ${esc(sum)}`,...rows.map(esc));
   });
   if(T.length===1){T.push('Chưa có sà lan nào khai báo cảng');H.push('Chưa có sà lan nào khai báo cảng')}
   return {text:T.join('\n'),html:`<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5">${H.join('<br>')}</div>`};
