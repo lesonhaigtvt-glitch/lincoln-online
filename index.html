@@ -68,6 +68,9 @@ aside.chat{border-left:1px solid var(--line);background:var(--surface);display:f
 .field input,.field select{border:1px solid var(--line2);background:var(--surface);border-radius:8px;padding:8px 10px}
 .state{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .state .big{font-size:22px;font-weight:700}
+.sbyRow td{color:var(--muted);background:var(--surface2)}
+.sw{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:var(--text2)}
+.sw input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;border:1.5px solid currentColor;white-space:nowrap}
 .pill .sw{width:8px;height:8px;border-radius:50%;background:currentColor}
 .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:0 6px;font-weight:600}
@@ -370,6 +373,7 @@ function norm(st){ // quy đổi dữ liệu các phiên bản trước
 }
 function cur(bid){
   const st=norm(statuses[bid]);const now=Date.now();
+  if(barges[bid]?.standby) return {...(st||{}),s:'Standby',standby:true,catalog:true,pl:[],fl:[],tl:[],region:null,since:st?.time};
   if(!st||!st.s) return {s:'Chưa cập nhật',region:null,pl:[],fl:[],tl:[]};
   if(st.s==='Standby') return {...st,standby:true,pl:[],fl:[],tl:[],region:null,since:st.time};
   if(st.s==='Di chuyển'){
@@ -460,7 +464,10 @@ function renderTypeFilter(){
 $('#typeFilter').onclick=e=>{const b=e.target.closest('button');if(!b)return;typeF=b.dataset.t;renderTypeFilter();renderBargePick()};
 
 function renderBargePick(){
-  const list=bargeList().filter(b=>typeF==='Tất cả'||b.type===typeF);
+  const ORD=['S10','S11','S12','S14','S15','S16','S17','S18','S20','S24','S26','DIS','EXP','LEA','HEA','VEN','PIO','MAS','JUP','PLA1','PLA2'];
+  const rk=b=>{const v=b.type==='Vendor'?1:0;const i=ORD.indexOf(String(b.name).toUpperCase());return [v,v||i<0?999:i]};
+  const list=bargeList().filter(b=>!b.standby&&(typeF==='Tất cả'||b.type===typeF))
+    .sort((a,b)=>{const x=rk(a),y=rk(b);return x[0]-y[0]||x[1]-y[1]||String(a.name).localeCompare(String(b.name),'vi',{numeric:true})});
   if(!list.length){$('#bargePick').innerHTML=`<div class="empty">${Object.keys(barges).length?'Không có sà lan loại này.':'Chưa có sà lan nào. Người quản lý tạo sà lan ở tab Danh mục.'}</div>`;return}
   $('#bargePick').innerHTML=list.map(b=>{const c=cur(b.id);return `<button class="btn bargeBtn ${b.id===F.bid?'on':''}" data-id="${esc(b.id)}" title="${esc(c.s)}">${esc(b.name)}<span class="tdot" style="background:var(${ST_VAR[c.s]})"></span></button>`}).join('');
 }
@@ -642,7 +649,7 @@ function renderMap(){
   svg.innerHTML=h;
   $('#mapLegend').innerHTML=STATUSES.map(s=>`<span><i style="background:${CHIP[s][0]};border-color:${CHIP[s][1]}"></i>${s==='Di chuyển'?'Di chuyển – chưa tới cảng (ETA giờ ngày)':s}</span>`).join('')+
     (none.length?`<span style="flex-basis:100%">Chưa cập nhật: <b>${none.map(b=>esc(b.name)).join(', ')}</b></span>`:'')+
-    (sby.length?`<span style="flex-basis:100%">Vendor Standby (ẩn): <b>${sby.map(b=>esc(b.name)).join(', ')}</b></span>`:'');
+    (sby.length?`<span style="flex-basis:100%">Standby (ẩn): <b>${sby.map(b=>esc(b.name)).join(', ')}</b></span>`:'');
   renderRegDetail();
 }
 function renderRegDetail(){
@@ -774,7 +781,7 @@ function renderDash(){
   const mainAll=[...inReg(['SWC','ICD','CM','VICT']),...toReg(['SWC','ICD','CM','VICT'])];
   const rr=rows=>`<div class="kl two">${rows.map(([n,v])=>`<div><span>${n}</span><b>${v}</b></div>`).join('')}</div>`;
   $('#kpis').innerHTML=[
-    ['Tổng sà lan',list.length,`${nb} nội bộ · ${list.length-nb} vendor${list.filter(x=>x.c.standby).length?` (${list.filter(x=>x.c.standby).length} standby)`:''}`],
+    ['Sà lan khai thác',list.filter(x=>!x.c.standby).length,`${list.filter(x=>!x.c.standby&&x.b.type!=='Vendor').length} nội bộ · ${list.filter(x=>!x.c.standby&&x.b.type==='Vendor').length} vendor${list.filter(x=>x.c.standby).length?` · ${list.filter(x=>x.c.standby).length} standby`:''}`],
     ['Di chuyển',mov.length,`<div class="kl">${row('Đi Cái Mép',toReg(['CM']))}${row('Về SWC',toReg(['SWC']))}</div>`],
     ['Tại khu vực cảng',`${mainAll.length} <span class="sub" style="font-size:14px">SL · ${teu(mainAll)} TEU</span>`,`<div class="kl">${row('SWC',swcAll)}${row('ICDs + VICT',icdAll)}</div><div style="margin-top:3px;font-size:11px">Gồm cả sà lan đang hành trình về khu vực</div>`],
     ['Round tuần <span class="sub">nội bộ</span>',`${num2(rTot)} <span class="sub" style="font-size:12px">round/sà lan</span>`,`<div class="kl two">${ROUTES.map(([k,n])=>`<div title="${RS.R[k].all} lượt ÷ 2 ÷ ${RS.R[k].n} sà lan"><span>${n.replace(' (+VICT)','')} <span style="font-size:11px">(${RS.R[k].all} lượt · ${RS.R[k].n} SL)</span></span><b>${num2(RS.R[k].rpb)}</b></div>`).join('')}</div>`],
@@ -791,7 +798,7 @@ function renderDash(){
   // bảng sà lan
   const mName=`T${wa.getMonth()+1}`;
   let bt=`<tr><th>Sà lan</th><th>Loại</th><th class="n">TEU</th><th>Tình trạng</th><th>Vị trí / hành trình</th><th class="n">Xuất</th><th class="n">Nhập</th><th class="n">Ballast</th><th class="n">Lượt tuần</th><th class="n">Round/tuần</th><th class="n">Round/${mName}</th><th>Cập nhật</th></tr>`;
-  list.forEach(x=>{const c=x.c;const stale=c.upd&&Date.now()-c.upd>12*3600e3;
+  list.filter(x=>!x.c.catalog||x.w.legs||x.m.legs).forEach(x=>{const c=x.c;const stale=c.upd&&Date.now()-c.upd>12*3600e3;
     bt+=`<tr><td><b>${esc(x.b.name)}</b></td><td>${esc(x.b.type||'')}</td><td class="n">${x.b.teu||'—'}</td>
     <td><span class="pill" style="color:var(${ST_VAR[c.s]})"><span class="sw"></span>${esc(c.s)}</span>${c.auto?' <span class="auto">tự động</span>':''}</td>
     <td>${c.moving?`${esc(pj(c.fl)||'?')} → ${esc(pj(c.tl))} · ETA ${fmt(c.eta)}`:esc(pj(c.pl)||'—')}${c.c?` <span class="sub">(${esc(c.c)})</span>`:''}</td>
@@ -842,13 +849,15 @@ function renderCharts(list,A,B){
 let delArm=null;
 function renderFleet(){
   const list=bargeList();
-  $('#fleetSub').textContent=`${list.length} sà lan`;
+  const ns=list.filter(b=>b.standby).length;
+  $('#fleetSub').textContent=`${list.length} sà lan${ns?` · ${ns} đang Standby (ẩn khỏi hệ thống)`:''}`;
   $('#addCard').hidden=!canAdmin;$('#pinCard').hidden=canAdmin||!(MODE!=='claude'&&MANAGER_PIN);
-  let h=`<tr><th>Tên</th><th>Loại hình</th><th>Sức chở (TEU)</th><th>Tình trạng</th>${canAdmin?'<th></th>':''}</tr>`;
-  list.forEach(b=>{const c=cur(b.id);h+=`<tr><td><b>${esc(b.name)}</b></td>
+  let h=`<tr><th>Tên</th><th>Loại hình</th><th>Sức chở (TEU)</th><th>Tình trạng</th><th title="Tích để tạm ngưng khai thác: sà lan bị ẩn khỏi trang cập nhật, bản đồ và chỉ số">Standby</th>${canAdmin?'<th></th>':''}</tr>`;
+  list.forEach(b=>{const c=cur(b.id);h+=`<tr class="${b.standby?'sbyRow':''}"><td><b>${esc(b.name)}</b></td>
     <td>${canAdmin?`<select data-type="${esc(b.id)}"><option ${b.type==='Nội bộ'?'selected':''}>Nội bộ</option><option ${b.type==='Vendor'?'selected':''}>Vendor</option></select>`:esc(b.type)}</td>
     <td>${canAdmin?`<input type="number" min="0" style="width:90px" data-teu="${esc(b.id)}" value="${b.teu??''}" placeholder="—">`:(b.teu||'—')}</td>
     <td><span class="pill" style="color:var(${ST_VAR[c.s]})">${esc(c.s)}</span></td>
+    <td>${canAdmin?`<label class="sw"><input type="checkbox" data-sby="${esc(b.id)}" ${b.standby?'checked':''}><span>${b.standby?'Standby':'Khai thác'}</span></label>`:(b.standby?'Standby':'—')}</td>
     ${canAdmin?`<td><button class="btn small danger" data-del="${esc(b.id)}">${delArm===b.id?'Bấm lần nữa để xoá':'Xoá'}</button></td>`:''}</tr>`});
   $('#fleetTable').innerHTML=list.length?h:'<tr><td class="empty">Chưa có sà lan.</td></tr>';
   if(!canAdmin)$('#fleetSub').textContent+=' · chỉ người quản lý (Editor/Owner) mới sửa được danh mục';
@@ -866,6 +875,7 @@ $('#addBtn').onclick=async()=>{
 $('#fleetTable').addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.type)bargeWrite(t.dataset.type,{type:t.value}).catch(()=>{});
+  if(t.dataset.sby){const id=t.dataset.sby;bargeWrite(id,{standby:t.checked}).then(()=>toast(bName(id)+(t.checked?' đã Standby – ẩn khỏi hệ thống':' đã đưa vào khai thác lại'))).catch(()=>{})}
   if(t.dataset.teu!==undefined){const v=t.value===''?null:Math.max(0,+t.value);bargeWrite(t.dataset.teu,{teu:v}).catch(()=>{})}
 });
 $('#fleetTable').addEventListener('click',e=>{
@@ -944,7 +954,7 @@ window.addEventListener('hashchange',()=>setView(location.hash.slice(1)));
 
 function renderAll(){
   renderTypeFilter();renderBargePick();
-  if(F.bid&&barges[F.bid]){$('#bargePanel').hidden=false;renderCurState();renderBargeMsgs()}else $('#bargePanel').hidden=true;
+  if(F.bid&&barges[F.bid]&&!barges[F.bid].standby){$('#bargePanel').hidden=false;renderCurState();renderBargeMsgs()}else $('#bargePanel').hidden=true;
   if(view==='dash'){renderMap();renderDash()}
   if(view==='fleet')renderFleet();
   renderChat();
