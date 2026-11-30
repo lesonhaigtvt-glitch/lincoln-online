@@ -71,6 +71,8 @@ aside.chat{border-left:1px solid var(--line);background:var(--surface);display:f
 .sbyRow td{color:var(--muted);background:var(--surface2)}
 .sw{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:var(--text2)}
 .sw input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
+.sortable{cursor:pointer;user-select:none}.sortable:hover{color:var(--text)}.sortable.on{color:var(--accent)}
+.sortable .ar{font-size:10px;margin-left:4px;opacity:.55}.sortable.on .ar{opacity:1}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;border:1.5px solid currentColor;white-space:nowrap}
 .pill .sw{width:8px;height:8px;border-radius:50%;background:currentColor}
 .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:0 6px;font-weight:600}
@@ -463,11 +465,11 @@ function renderTypeFilter(){
 }
 $('#typeFilter').onclick=e=>{const b=e.target.closest('button');if(!b)return;typeF=b.dataset.t;renderTypeFilter();renderBargePick()};
 
+const NAME_ORD=['S10','S11','S12','S14','S15','S16','S17','S18','S20','S24','S26','DIS','EXP','LEA','HEA','VEN','PIO','MAS','JUP','PLA1','PLA2'];
+function nameCmp(a,b){const rk=b=>{const v=b.type==='Vendor'?1:0;const i=NAME_ORD.indexOf(String(b.name).toUpperCase());return [v,v||i<0?999:i]};
+  const x=rk(a),y=rk(b);return x[0]-y[0]||x[1]-y[1]||String(a.name).localeCompare(String(b.name),'vi',{numeric:true})}
 function renderBargePick(){
-  const ORD=['S10','S11','S12','S14','S15','S16','S17','S18','S20','S24','S26','DIS','EXP','LEA','HEA','VEN','PIO','MAS','JUP','PLA1','PLA2'];
-  const rk=b=>{const v=b.type==='Vendor'?1:0;const i=ORD.indexOf(String(b.name).toUpperCase());return [v,v||i<0?999:i]};
-  const list=bargeList().filter(b=>!b.standby&&(typeF==='Tất cả'||b.type===typeF))
-    .sort((a,b)=>{const x=rk(a),y=rk(b);return x[0]-y[0]||x[1]-y[1]||String(a.name).localeCompare(String(b.name),'vi',{numeric:true})});
+  const list=bargeList().filter(b=>!b.standby&&(typeF==='Tất cả'||b.type===typeF)).sort(nameCmp);
   if(!list.length){$('#bargePick').innerHTML=`<div class="empty">${Object.keys(barges).length?'Không có sà lan loại này.':'Chưa có sà lan nào. Người quản lý tạo sà lan ở tab Danh mục.'}</div>`;return}
   $('#bargePick').innerHTML=list.map(b=>{const c=cur(b.id);return `<button class="btn bargeBtn ${b.id===F.bid?'on':''}" data-id="${esc(b.id)}" title="${esc(c.s)}">${esc(b.name)}<span class="tdot" style="background:var(${ST_VAR[c.s]})"></span></button>`}).join('');
 }
@@ -753,7 +755,9 @@ $('#copyText').onclick=async()=>{
 };
 
 // ===================== PHẦN 2: DASHBOARD =====================
-let wOff=0;const charts={};
+let wOff=0;let BSORT={k:'name',d:1};
+$('#bargeTable').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;
+  if(BSORT.k===k)BSORT.d=-BSORT.d;else BSORT={k,d:['name','type','pos','st'].includes(k)?1:-1};renderDash()});const charts={};
 $('#wPrev').onclick=()=>{wOff--;renderDash()};$('#wNext').onclick=()=>{wOff++;renderDash()};$('#wNow').onclick=()=>{wOff=0;renderDash()};
 function weekRange(off){const a=monday(Date.now());a.setDate(a.getDate()+7*off);const b=new Date(a);b.setDate(b.getDate()+7);return [a,b]}
 function renderDash(){
@@ -797,13 +801,22 @@ function renderDash(){
 
   // bảng sà lan
   const mName=`T${wa.getMonth()+1}`;
-  let bt=`<tr><th>Sà lan</th><th>Loại</th><th class="n">TEU</th><th>Tình trạng</th><th>Vị trí / hành trình</th><th class="n">Xuất</th><th class="n">Nhập</th><th class="n">Ballast</th><th class="n">Lượt tuần</th><th class="n">Round/tuần</th><th class="n">Round/${mName}</th><th>Cập nhật</th></tr>`;
-  list.filter(x=>!x.c.catalog||x.w.legs||x.m.legs).forEach(x=>{const c=x.c;const stale=c.upd&&Date.now()-c.upd>12*3600e3;
+  const COLS=[['name','Sà lan'],['type','Loại'],['teu','TEU','n'],['st','Tình trạng'],['pos','Vị trí / hành trình'],['X','Xuất','n'],['N','Nhập','n'],['B','Ballast','n'],['legs','Lượt tuần','n'],['rw','Round/tuần','n'],['rm','Round/'+mName,'n'],['upd','Cập nhật']];
+  const posTxt=c=>c.moving?`${pj(c.fl)||'?'} → ${pj(c.tl)}`:pj(c.pl);
+  const val={name:null,type:x=>x.b.type||'',teu:x=>+x.b.teu||0,st:x=>{const i=STATUSES.indexOf(x.c.moving?'Di chuyển':x.c.s);return i<0?99:i},pos:x=>posTxt(x.c)||null,
+    X:x=>x.w.X,N:x=>x.w.N,B:x=>x.w.B,legs:x=>x.w.legs,rw:x=>x.w.round,rm:x=>x.m.round,upd:x=>x.c.upd||null};
+  const rows=list.filter(x=>!x.c.catalog||x.w.legs||x.m.legs);
+  rows.sort((a,b)=>{const k=BSORT.k;let r;
+    if(k==='name')r=nameCmp(a.b,b.b);
+    else{const p=val[k](a),q=val[k](b);if(p===null||q===null){if(p!==q)return p===null?1:-1;return nameCmp(a.b,b.b)}r=typeof p==='string'?p.localeCompare(q,'vi',{numeric:true}):p-q;if(!r)r=nameCmp(a.b,b.b)*BSORT.d}
+    return r*BSORT.d});
+  let bt=`<tr>${COLS.map(([k,t,n])=>`<th class="${n||''} sortable${BSORT.k===k?' on':''}" data-k="${k}" title="Bấm để sắp xếp">${t}<span class="ar">${BSORT.k===k?(BSORT.d>0?'▲':'▼'):'↕'}</span></th>`).join('')}</tr>`;
+  rows.forEach(x=>{const c=x.c;const stale=c.upd&&Date.now()-c.upd>12*3600e3;
     bt+=`<tr><td><b>${esc(x.b.name)}</b></td><td>${esc(x.b.type||'')}</td><td class="n">${x.b.teu||'—'}</td>
     <td><span class="pill" style="color:var(${ST_VAR[c.s]})"><span class="sw"></span>${esc(c.s)}</span>${c.auto?' <span class="auto">tự động</span>':''}</td>
     <td>${c.moving?`${esc(pj(c.fl)||'?')} → ${esc(pj(c.tl))} · ETA ${fmt(c.eta)}`:esc(pj(c.pl)||'—')}${c.c?` <span class="sub">(${esc(c.c)})</span>`:''}</td>
     <td class="n">${x.w.X||''}</td><td class="n">${x.w.N||''}</td><td class="n">${x.w.B||''}</td><td class="n">${x.w.legs}</td><td class="n"><b>${num(x.w.round)}</b></td><td class="n">${num(x.m.round)}</td>
-    <td class="${stale?'stale':'sub'}">${c.upd?ago(c.upd):'—'}</td></tr>`});
+    <td class="${stale?'stale':'sub'}" title="${c.upd?fmt(c.upd):''}">${c.upd?ago(c.upd):'—'}</td></tr>`});
   $('#bargeTable').innerHTML=list.length?bt:'<tr><td class="empty">Chưa có sà lan.</td></tr>';
 
   renderCharts(list,A,B);
