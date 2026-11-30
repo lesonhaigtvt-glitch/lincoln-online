@@ -196,6 +196,12 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
 
   <!-- PHẦN 2: ĐIỀU HÀNH -->
   <section id="v-dash" hidden>
+    <div class="card">
+      <h2>Bản đồ khu vực cảng <span class="sub">— bấm vào khu vực để xem chi tiết · rê chuột vào sà lan để xem thông tin</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn small" id="copyText">📝 Copy text</button><button class="btn small" id="copyMap">📋 Copy ảnh</button></span></h2>
+      <div class="mapwrap"><svg id="map" viewBox="0 0 900 400" role="img" aria-label="Bản đồ khu vực cảng và vị trí sà lan"></svg></div>
+      <div class="legend" id="mapLegend"></div>
+      <div id="regDetail" class="regdetail"></div>
+    </div>
     <div class="weeknav">
       <button class="btn small" id="wPrev">‹ Tuần trước</button>
       <div class="lbl" id="wLbl"></div>
@@ -203,12 +209,6 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <button class="btn small ghost" id="wNow">Tuần này</button>
     </div>
     <div class="kpis" id="kpis"></div>
-    <div class="card">
-      <h2>Bản đồ khu vực cảng <span class="sub">— bấm vào khu vực để xem chi tiết · rê chuột vào sà lan để xem thông tin</span><span style="margin-left:auto;display:flex;gap:6px"><button class="btn small" id="copyText">📝 Copy text</button><button class="btn small" id="copyMap">📋 Copy ảnh</button></span></h2>
-      <div class="mapwrap"><svg id="map" viewBox="0 0 900 400" role="img" aria-label="Bản đồ khu vực cảng và vị trí sà lan"></svg></div>
-      <div class="legend" id="mapLegend"></div>
-      <div id="regDetail" class="regdetail"></div>
-    </div>
     <div class="grid2">
       <div class="card">
         <h2>Tình trạng theo khu vực</h2>
@@ -300,7 +300,7 @@ const FIREBASE_CONFIG = {
 };
 // (2) Mã PIN để mở quyền sửa Danh mục sà lan cho người quản lý. Để '' thì ai cũng sửa được.
 //     Lưu ý: đây chỉ là khoá giao diện, không phải bảo mật thật.
-const MANAGER_PIN = '123456';
+const MANAGER_PIN = '';
 const DEFAULT_BARGES=['S10','S11','S12','S14','S15','S16','S17','S18','S20','S24','S26','EXP','DIS','HEA','LEA','VEN','PIO','MAS','JUP','PLA1','PLA2'];
 
 // ===================== CẤU HÌNH =====================
