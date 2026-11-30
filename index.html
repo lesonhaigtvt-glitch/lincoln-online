@@ -10,15 +10,16 @@
 <style>
 :root{
   color-scheme:light;
-  --bg:#F4F6F9;--surface:#FFFFFF;--surface2:#F8FAFC;--line:#E4E7EC;--line2:#D0D5DD;
-  --text:#101828;--text2:#475467;--muted:#667085;
-  --accent:#0F4C81;--accent-soft:#EAF2FA;
-  --river:#DCE8F5;--river-line:#A9C6E8;--land:#F8FAFC;
+  --bg:#E8EFF6;--surface:#FFFFFF;--surface2:#F3F7FB;--line:#D3E0EE;--line2:#B9CCE0;
+  --text:#0B2545;--text2:#3E5573;--muted:#5F7591;
+  --accent:#1D4E89;--accent-soft:#E3EDF8;
+  --navy:#0B2545;--navy2:#13315C;--navy-line:#22406B;--navy-text:#9DB4D3;
+  --river:#D3E2F2;--river-line:#9FBCDD;--land:#F3F7FB;
   --s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;--s5:#e87ba4;--s6:#008300;--s7:#6250d6;--s8:#e34948;
   --note:#ffe58a;--note-text:#4a3b00;
   --ok:#1a7f37;--warn:#b26a00;
   --radius:10px;
-  --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.04);
+  --shadow:0 1px 2px rgba(11,37,69,.06),0 1px 3px rgba(11,37,69,.05);
 }
 [hidden]{display:none!important}
 *{box-sizing:border-box}
@@ -26,14 +27,16 @@ html,body{margin:0;height:100%}
 body{font-family:"Be Vietnam Pro",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
 button{font:inherit;cursor:pointer}
 input,select,textarea{font:inherit;color:inherit}
-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;padding:10px 18px;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 1px 2px rgba(16,24,40,.04)}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;padding:10px 18px;background:var(--navy);color:#fff;border-bottom:1px solid var(--navy-line);box-shadow:0 2px 6px rgba(11,37,69,.18)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;white-space:nowrap}
-.brand .logo{width:32px;height:32px;border-radius:9px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:17px}
-nav.tabs{display:flex;gap:4px;background:#EEF2F6;padding:4px;border-radius:10px;border:1px solid var(--line)}
-nav.tabs button{border:0;background:transparent;padding:7px 14px;border-radius:7px;color:var(--text2);font-weight:500}
-nav.tabs button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow);font-weight:600}
-.sync{margin-left:auto;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
-.sync .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.brand .logo{width:32px;height:32px;border-radius:9px;background:#2E6DB4;color:#fff;display:grid;place-items:center;font-size:17px}
+nav.tabs{display:flex;gap:4px;background:rgba(255,255,255,.05);padding:4px;border-radius:10px;border:1px solid var(--navy-line)}
+nav.tabs button{border:0;background:transparent;padding:7px 14px;border-radius:7px;color:var(--navy-text);font-weight:500}
+nav.tabs button:hover{color:#fff}
+nav.tabs button.on{background:#1E4A80;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);font-weight:600}
+.sync{margin-left:auto;font-size:12px;color:var(--navy-text);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.sync .dot{width:8px;height:8px;border-radius:50%;background:var(--navy-text)}
+.sync.on .dot{box-shadow:0 0 0 3px rgba(46,160,67,.25)}
 .sync.on .dot{background:var(--ok)}
 .sync.warn .dot{background:var(--warn)}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;height:calc(100% - 57px)}
