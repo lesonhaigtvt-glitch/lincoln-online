@@ -578,10 +578,12 @@ $('#standbyBtn').onclick=async()=>{
 const PICK_ORDER=['SWC','ICD','VICT','CM','SPITC','HP'];
 const fmtEtaD=t=>{const d=new Date(t);return `${d.getHours()}h${d.getMinutes()?pad(d.getMinutes()):''} ${pad(d.getDate())}`};
 const fmtEta=t=>{const d=new Date(t);return `${d.getHours()}h${d.getMinutes()?pad(d.getMinutes()):''} ${pad(d.getDate())}/${pad(d.getMonth()+1)}`};
+const multiTo=c=>(c.tl||[]).length>1; // sà lan giao từ 2 cảng dỡ trở lên
 function chipInfo(b,c){
   const st=c.s.charAt(0).toLowerCase()+c.s.slice(1);
   const rest=c.moving?' ETA '+fmtEtaD(c.eta):' '+st;
-  return {b,c,name:String(b.name),rest,w:Math.round(12+(String(b.name).length*6.4)+rest.length*5.5)};
+  const m=multiTo(c);
+  return {b,c,name:String(b.name),rest,multi:m,w:Math.round(12+(String(b.name).length*6.4)+rest.length*5.5)+(m?9:0)};
 }
 const CHIP={ // nền, viền, chữ tên, chữ phụ
   'Chờ xếp':['#EAF3DE','#639922','#27500A','#3B6D11'],
@@ -597,6 +599,7 @@ function chipSVG(ch,x,y){
   const [bg,bd,t1,t2]=CHIP[ch.c.s]||CHIP['Chưa cập nhật'];
   return `<g class="bg" data-bid="${esc(ch.b.id)}" transform="translate(${x},${y})" style="cursor:pointer">
     <rect width="${ch.w}" height="16" rx="4" fill="${bg}" stroke="${bd}" stroke-width="1.5"/>
+    ${ch.multi?`<path d="M${ch.w-10} 0.75 H${ch.w-4} a3.25 3.25 0 0 1 3.25 3.25 V12 a3.25 3.25 0 0 1 -3.25 3.25 H${ch.w-10} Z" fill="#F5C518"/><line x1="${ch.w-10}" y1="0.75" x2="${ch.w-10}" y2="15.25" stroke="${bd}" stroke-width="1"/><title>${esc(ch.name)} giao ${ch.c.tl.length} cảng: ${esc(pj(ch.c.tl))}</title>`:''}
     <text x="6" y="11.6" font-size="10" fill="${t1}"><tspan font-weight="700">${esc(ch.name)}</tspan><tspan fill="${t2}">${esc(ch.rest)}</tspan></text></g>`;
 }
 let selRegion=null;
@@ -650,6 +653,7 @@ function renderMap(){
   });
   svg.innerHTML=h;
   $('#mapLegend').innerHTML=STATUSES.map(s=>`<span><i style="background:${CHIP[s][0]};border-color:${CHIP[s][1]}"></i>${s==='Di chuyển'?'Di chuyển – chưa tới cảng (ETA giờ ngày)':s}</span>`).join('')+
+    `<span><i style="background:linear-gradient(90deg,#fff 60%,#F5C518 60%);border-color:#888780"></i>Đuôi vàng = giao 2 cảng</span>`+
     (none.length?`<span style="flex-basis:100%">Chưa cập nhật: <b>${none.map(b=>esc(b.name)).join(', ')}</b></span>`:'')+
     (sby.length?`<span style="flex-basis:100%">Standby (ẩn): <b>${sby.map(b=>esc(b.name)).join(', ')}</b></span>`:'');
   renderRegDetail();
@@ -715,6 +719,7 @@ function mapText(){
   const byPort={};
   bargeList().forEach(b=>{const c=cur(b.id);if(c.standby)return;
     const ps=c.moving?[c.pl[0]]:c.pl;ps.forEach(p=>{if(p&&PORT_REGION[p])(byPort[p]=byPort[p]||[]).push({b,c})})});
+  const tail=(c,p)=>{if(!multiTo(c))return '';const o=c.tl.filter(x=>x!==p);return o.length?` (${o.join(', ')})`:''};
   const lbl=({b,c})=>{if(c.moving){const d=new Date(c.eta);return `${b.name} ${d.getHours()}h${pad(d.getMinutes())} ${WD[d.getDay()]}`}return `${b.name} ${c.s.charAt(0).toLowerCase()+c.s.slice(1)}`};
   const d=new Date();const head=`TÌNH TRẠNG SÀ LAN ${hm(d)} ${WD[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth()+1)}`;
   const T=[head],H=[`<b>${esc(head)}</b>`];
@@ -723,7 +728,7 @@ function mapText(){
       if(!it.length)return;
       // gom sà lan cùng tình trạng: "EXP DIS LEA chờ dỡ"; sà lan đang tới giữ riêng từng chiếc kèm giờ
       const parts=[];let g=null;
-      it.forEach(x=>{if(x.c.moving){g=null;parts.push(lbl(x));return}
+      it.forEach(x=>{if(x.c.moving||multiTo(x.c)){g=null;parts.push(lbl(x)+tail(x.c,p));return}
         if(g&&g.s===x.c.s){g.n.push(x.b.name);return}
         g={s:x.c.s,n:[x.b.name]};parts.push(g)});
       rows.push(`${p}: ${parts.map(q=>typeof q==='string'?q:`${q.n.join(' ')} ${q.s.charAt(0).toLowerCase()+q.s.slice(1)}`).join(' / ')}`)});
