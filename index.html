@@ -76,6 +76,9 @@ aside.chat{border-left:1px solid var(--line);background:var(--surface);display:f
 .sw input{width:16px;height:16px;accent-color:var(--accent);cursor:pointer}
 .sortable{cursor:pointer;user-select:none}.sortable:hover{color:var(--text)}.sortable.on{color:var(--accent)}
 .sortable .ar{font-size:10px;margin-left:4px;opacity:.55}.sortable.on .ar{opacity:1}
+.warnbox{background:#FFF4D6;border:1px solid #F0C75E;color:#5B4300;border-radius:8px;padding:9px 12px;margin:0 0 8px;font-size:13px}
+.sugrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:7px}.sugrow span{font-weight:600}
+.btn.sug{border-color:#1b6b2f;color:#1b6b2f;font-weight:600}.btn.sug.on{background:#1b6b2f;color:#fff}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;border:1.5px solid currentColor;white-space:nowrap}
 .pill .sw{width:8px;height:8px;border-radius:50%;background:currentColor}
 .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:0 6px;font-weight:600}
@@ -185,7 +188,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div id="statusWrap"><h3>Tình trạng</h3>
       <div class="btns" id="statusBtns"></div></div>
 
-      <div id="fFrom"><h3 id="lFrom"></h3><div id="pickFrom"></div></div>
+      <div id="fFrom"><h3 id="lFrom"></h3><div id="fromWarn"></div><div id="pickFrom"></div></div>
       <div id="fTo"><h3 id="lTo"></h3><div id="pickTo"></div></div>
       <div id="fSum"></div>
       <div id="fEta"><h3>ETA đến</h3>
@@ -482,7 +485,7 @@ function selectBarge(id){
   F.bid=id;try{localStorage.setItem('salan.my',id)}catch(e){}
   const st=norm(statuses[id]);
   F.c=st?.c||'Xuất';F.s=st?.s&&STATUSES.includes(st.s)?st.s:'Chờ xếp';
-  F.fl=[...(st?.fl||[])];F.tl=[...(st?.tl||[])];F.editTo=false;
+  F.fl=[...(st?.fl||[])];F.tl=[...(st?.tl||[])];F.editTo=false;F.editFrom=false;
   const a=new Date(Date.now()+6*3600e3);$('#etaD').value=ymd(a);$('#etaT').value=hm(a);
   if(st&&st.s==='Di chuyển'&&st.eta>Date.now()){const d=new Date(st.eta);$('#etaD').value=ymd(d);$('#etaT').value=hm(d)}
   renderBargePick();renderForm();renderCurState();renderBargeMsgs();
@@ -494,13 +497,22 @@ function portPicker(sel,key,groups){
   return groups.map(id=>RBY[id]).map(r=>`<div class="portGroup"><div class="rg">${esc(r.name)}</div><div class="btns">${r.ports.map(p=>{const i=sel.indexOf(p);return `<button class="btn ${i>=0?'on':''}" data-k="${key}" data-p="${esc(p)}">${i>=0&&sel.length>1?`<sup>${i+1}</sup> `:''}${esc(p)}</button>`}).join('')}</div></div>`).join('');
 }
 // trường hiển thị theo loại hình + tình trạng
+// gợi ý cảng xếp: cảng sà lan này hay xếp gần đây, sau đó cảng cả đội hay xếp
+function suggestFrom(ok){
+  const out=[];const add=p=>{if(p&&ok.includes(p)&&!out.includes(p))out.push(p)};
+  const own=eventsOf(F.bid).filter(e=>e&&e.k==='st2'&&e.c===F.c).sort((a,b)=>b.ts-a.ts);
+  own.forEach(e=>(e.fl||[]).forEach(add));
+  const cnt={};for(const k in logs){(logs[k]?.ev||[]).forEach(e=>{if(e&&e.k==='st2'&&e.c===F.c)(e.fl||[]).forEach(p=>cnt[p]=(cnt[p]||0)+1)})}
+  Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).forEach(add);
+  return out.slice(0,4);
+}
 function formSpec(){
   if(F.c==='Ballast')return {from:true,to:true,eta:true,status:false};
   switch(F.s){
     case 'Chờ xếp':return {from:true,to:true,toOpt:true};
     case 'Đang xếp':case 'Chờ chốt':return {from:true,to:true};
-    case 'Di chuyển':return {eta:true,to:!F.tl.length||F.editTo,sum:true};
-    default:return {to:!F.tl.length||F.editTo,sum:true}; // Chờ dỡ, Đang dỡ
+    case 'Di chuyển':return {eta:true,from:!F.fl.length||F.editFrom,need:true,to:!F.tl.length||F.editTo,sum:true};
+    default:return {from:!F.fl.length||F.editFrom,need:true,to:!F.tl.length||F.editTo,sum:true}; // Chờ dỡ, Đang dỡ
   }
 }
 function renderForm(){
@@ -518,6 +530,12 @@ function renderForm(){
   $('#lFrom').innerHTML=(bl?'Cảng đi':'Cảng xếp')+' <span class="sub">— chọn được nhiều cảng</span>';
   $('#lTo').innerHTML=(bl?'Cảng đến':'Cảng dỡ')+(sp.toOpt?' <span class="sub">— không bắt buộc, chọn nếu đã biết</span>':' <span class="sub">— chọn được nhiều cảng</span>');
   if(sp.from)$('#pickFrom').innerHTML=portPicker(F.fl,'fl',gL);
+  // rule: chưa có cảng xếp → cảnh báo + gợi ý
+  if(sp.need&&sp.from){F.editFrom=true;
+    const sug=suggestFrom(okL);
+    $('#fromWarn').innerHTML=`<div class="warnbox"><b>⚠ Sà lan chưa khai báo cảng xếp.</b> Chọn cảng xếp trước khi cập nhật tình trạng.
+      ${sug.length?`<div class="sugrow"><span>Gợi ý:</span>${sug.map(p=>`<button class="btn small sug ${F.fl.includes(p)?'on':''}" data-k="fl" data-p="${esc(p)}">${esc(p)}</button>`).join('')}</div>`:''}</div>`;
+  }else $('#fromWarn').innerHTML='';
   if(sp.to)$('#pickTo').innerHTML=portPicker(F.tl,'tl',gU);
   $('#fSum').innerHTML=sp.sum&&F.tl.length&&!sp.to?`<div class="state" style="padding:8px 12px;margin-top:10px"><span>${F.s==='Di chuyển'?`Hành trình: <b class="c-load">${esc(pj(F.fl)||'?')}</b> → <b class="c-unload">${esc(pj(F.tl))}</b>`:`Cảng dỡ: <b class="c-unload">${esc(pj(F.tl))}</b>`}</span><button class="btn small" data-edit="1">Đổi cảng</button></div>`:'';
   $('#submitBtn').disabled=!canWrite;
@@ -553,7 +571,7 @@ $('#submitBtn').onclick=async()=>{
   const bid=F.bid;if(!bid)return;
   const sp=formSpec();const now=Date.now();
   const s=F.c==='Ballast'?'Di chuyển':F.s;
-  if(sp.from&&!F.fl.length)return toast(F.c==='Ballast'?'Chọn cảng đi':'Chọn cảng xếp');
+  if(sp.from&&!F.fl.length){if(sp.need)$('#fFrom').scrollIntoView({behavior:'smooth',block:'center'});return toast(F.c==='Ballast'?'Chọn cảng đi':'⚠ Chưa có cảng xếp – chọn cảng xếp trước khi cập nhật')}
   if(((sp.to&&!sp.toOpt)||sp.sum||F.c==='Ballast')&&!F.tl.length)return toast(F.c==='Ballast'?'Chọn cảng đến':'Chọn cảng dỡ');
   let eta=null;
   if(s==='Di chuyển'){eta=combine($('#etaD').value,$('#etaT').value);if(isNaN(eta))return toast('Nhập ngày giờ ETA')}
@@ -565,7 +583,7 @@ $('#submitBtn').onclick=async()=>{
   try{await saveState(bid,ns,[ev]);
     const after=legsOf(bid).length;
     toast('Đã cập nhật '+bName(bid)+': '+s+(eta?' · ETA '+fmt(eta):'')+(after>before?' · tính '+(after-before)+' lượt':''));
-    F.editTo=false;
+    F.editTo=false;F.editFrom=false;renderForm();
   }catch(e){}
 };
 
