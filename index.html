@@ -39,9 +39,11 @@ nav.tabs button.on{background:#1E4A80;color:#fff;box-shadow:inset 0 0 0 1px rgba
 .sync.on .dot{box-shadow:0 0 0 3px rgba(46,160,67,.25)}
 .sync.on .dot{background:var(--ok)}
 .sync.warn .dot{background:var(--warn)}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;height:calc(100% - 57px)}
+.layout{display:block;height:calc(100% - 57px)}
+main{height:100%}
 main{overflow:auto;padding:18px}
-aside.chat{border-left:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;min-height:0}
+aside.chat{position:fixed;top:0;right:0;bottom:0;width:min(380px,100vw);z-index:40;border-left:1px solid var(--line);background:var(--surface);display:none;flex-direction:column;min-height:0;box-shadow:-8px 0 30px rgba(11,37,69,.18)}
+aside.chat.open{display:flex}
 .banner{background:#fff4d6;color:#5b4300;border:1px solid #f0d58a;border-radius:10px;padding:9px 12px;margin-bottom:14px;font-size:13px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:16px;box-shadow:var(--shadow)}
 .card h2{font-size:15px;margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:8px}
@@ -99,6 +101,13 @@ aside.chat{border-left:1px solid var(--line);background:var(--surface);display:f
 .trl .d{color:var(--muted);font-variant-numeric:tabular-nums}
 .trl .c-X{color:#1b6b2f;font-weight:600}.trl .c-N{color:#a11d1d;font-weight:600}.trl .c-B{color:#185FA5;font-weight:600}
 #bargeTable td{vertical-align:top}#bargeTable td:nth-child(2),#bargeTable td:last-child{white-space:nowrap}
+.tedit{border:0;background:transparent;color:var(--muted);cursor:pointer;padding:0 3px;font-size:12px;border-radius:4px}
+.tedit:hover{background:var(--accent-soft);color:var(--accent)}
+.tdel{opacity:.55;text-decoration:line-through}.tfix{font-size:10px;background:#FAEEDA;color:#854F0B;border-radius:4px;padding:0 4px;text-decoration:none}
+.mwrap{position:fixed;inset:0;z-index:90;background:rgba(11,37,69,.45);display:grid;place-items:center;padding:16px}
+.mbox{background:var(--surface);border-radius:14px;padding:18px 20px;width:min(480px,96vw);box-shadow:0 20px 50px rgba(11,37,69,.3)}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mgrid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text2)}
+.mgrid select,.mgrid input{border:1px solid var(--line2);border-radius:8px;padding:7px 9px;background:var(--surface)}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;border:1.5px solid currentColor;white-space:nowrap}
 .pill .sw{width:8px;height:8px;border-radius:50%;background:currentColor}
 .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:0 6px;font-weight:600}
@@ -148,7 +157,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
 .weeknav .lbl{font-weight:600;font-size:15px;min-width:220px;text-align:center}
 .chartbox{position:relative;height:260px}
 .chat-h{padding:12px 14px;border-bottom:1px solid var(--line);font-weight:600;display:flex;align-items:center;gap:8px}
-.chat-h .x{margin-left:auto;display:none}
+.chat-h .x{margin-left:auto}
 #chatList{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-height:0}
 .msg{background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .msg .meta{font-size:11px;color:var(--muted);display:flex;gap:6px;justify-content:space-between}
@@ -162,7 +171,9 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
 #chatText{width:100%;resize:none;border:1px solid var(--line2);border-radius:9px;padding:9px 10px;background:var(--surface);height:62px}
 .hint{font-size:11px;color:var(--muted);margin-top:4px;display:flex;justify-content:space-between;align-items:center}
 .empty{color:var(--muted);font-size:13px;padding:10px 0}
-.fab{display:none}
+.fab{display:grid;place-items:center;position:fixed;right:20px;bottom:20px;width:56px;height:56px;border-radius:50%;background:var(--navy,#0B2545);color:#fff;border:0;font-size:24px;z-index:35;box-shadow:0 8px 22px rgba(11,37,69,.35);cursor:pointer}
+.fab:hover{transform:scale(1.05)}
+.fab .ub{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;border-radius:10px;background:#E24B4A;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px;border:2px solid #fff}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1c1c1a;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;z-index:60;display:none;max-width:90vw}
 .regdetail .port{margin:8px 0}
 .regdetail .port b{display:inline-block;min-width:96px}
@@ -171,11 +182,8 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
 .ro{opacity:.7}
 @media (max-width:1100px){.kbar{grid-template-columns:repeat(2,minmax(0,1fr))}.kbar .seg:nth-child(3){border-left:0}.kbar .seg:nth-child(n+3){border-top:1px solid var(--line)}.grid2{grid-template-columns:1fr}}
 @media (max-width:900px){
-  .layout{grid-template-columns:1fr}
-  aside.chat{position:fixed;inset:57px 0 0 0;z-index:30;display:none}
-  aside.chat.open{display:flex}
-  .chat-h .x{display:inline-block}
-  .fab{display:grid;place-items:center;position:fixed;right:16px;bottom:16px;width:54px;height:54px;border-radius:50%;background:var(--accent);color:#fff;border:0;font-size:22px;z-index:25;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+  aside.chat{top:0;width:100vw;z-index:60}
+  .fab{right:14px;bottom:14px}
   header{flex-wrap:wrap;gap:8px}
   .sync{margin-left:0}
   main{padding:12px}
@@ -278,7 +286,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
     <div class="card">
       <h2>Chỉ số từng sà lan</h2>
       <div class="tablewrap"><table id="bargeTable"></table></div>
-      <div class="sub" style="margin-top:8px">1 lượt = kết thúc 1 hành trình (Chờ xếp → Đang xếp → Di chuyển → Chờ dỡ → Đang dỡ); khai bỏ qua bước thì coi như đã làm xong bước đó. 1 round = 1 lượt đi + 1 lượt về = 2 lượt. Tuần tính từ Thứ 2 đến Chủ nhật.</div>
+      <div class="sub" style="margin-top:8px">Mỗi chuyến Xuất / Nhập / Ballast = 1 lượt, tính khi chuyến kết thúc (khai Chờ dỡ / Đang dỡ hoặc tới ETA). Round = tổng lượt ÷ 2. Tuần tính từ Thứ 2 đến Chủ nhật. Bấm ✎ cạnh từng lượt để sửa hoặc xoá (cần nhập tên người cập nhật).</div>
     </div>
   </section>
 
@@ -319,7 +327,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
   </div>
 </aside>
 </div>
-<button class="fab" id="fab" aria-label="Mở trao đổi">💬</button>
+<button class="fab" id="fab" aria-label="Mở trao đổi điều độ" title="Trao đổi điều độ">💬<span class="ub" id="unread" hidden></span></button>
 <div id="tip"></div>
 <div id="toast"></div>
 
@@ -471,10 +479,27 @@ function tripsOf(bid){
   if(t&&t.moved&&t.eta&&t.eta<=Date.now())end(t.eta);
   return out;
 }
+// ===== Sửa / xoá lượt (điều chỉnh của người quản lý) =====
+// Lưu trong logs/FIX__<sà lan>: {fixes:{<mã chuyến>:{del:true}|{c,fl,tl,end}, by, at}}
+function fixesOf(bid){return (logs['FIX__'+bid]&&logs['FIX__'+bid].fixes)||{}}
+function fixedTrips(bid,withDeleted){
+  const fx=fixesOf(bid);const out=[];
+  tripsOf(bid).forEach(t=>{const key=String(t.start);const f=fx[key];
+    if(f&&f.del){if(withDeleted)out.push({...t,key,deleted:true,fix:f});return}
+    if(f)out.push({...t,key,c:f.c||t.c,fl:f.fl||t.fl,tl:f.tl||t.tl,end:f.end||t.end,fix:f});else out.push({...t,key})});
+  return out;
+}
+async function saveFix(bid,key,val){
+  const id='FIX__'+bid;const cur=logs[id]||{bid,wk:'9999-fix',ev:[],fixes:{}};
+  const fixes={...(cur.fixes||{})};if(val===null)delete fixes[key];else fixes[key]={...val,by:editor,at:Date.now()};
+  const doc={bid,wk:'9999-fix',ev:[],fixes};
+  if(!DB){logs[id]=doc;persistLocal();renderAll();return}
+  await queue(()=>DB.collection('logs').doc(id).set(doc));
+}
 function legsOf(bid){
   const out=[];
   eventsOf(bid).forEach(e=>{if(e&&e.k==='done'&&e.legId&&!e.auto)out.push({c:e.c,ts:e.ts,fl:[],tl:[]})}); // dữ liệu cũ
-  tripsOf(bid).forEach(t=>out.push({c:t.c,ts:t.end,fl:t.fl,tl:t.tl}));
+  fixedTrips(bid).forEach(t=>out.push({c:t.c,ts:t.end,fl:t.fl,tl:t.tl,key:t.key,fix:t.fix}));
   return out;
 }
 const ROUTES=[['CM-SWC','Cái Mép – SWC'],['CM-ICD','Cái Mép – ICDs (+VICT)']];
@@ -493,9 +518,11 @@ function routeStats(ids,a,b){ // chỉ sà lan nội bộ
   return {R,B};
 }
 function tripLines(bid,a,b){
-  const ls=legsOf(bid).filter(l=>l.ts>=a&&l.ts<b).sort((x,y)=>x.ts-y.ts);
+  const ls=fixedTrips(bid,!!editor).filter(t=>t.end>=a&&t.end<b).sort((x,y)=>x.end-y.end);
+  const ed=`<button class="tedit" data-trip="${esc(bid)}|KEY" title="Sửa / xoá lượt">✎</button>`;
   if(!ls.length)return '<span class="sub">—</span>';
-  return ls.map(l=>{const d=new Date(l.ts);return `<div><span class="d">${pad(d.getDate())}/${pad(d.getMonth()+1)}:</span> <span class="c-${CARGO_L[l.c]||'X'}">${esc(l.c)}</span> ${esc(pj(l.fl)||'?')} → ${esc(pj(l.tl)||'?')}</div>`}).join('');
+  return ls.map(l=>{const d=new Date(l.end);const k=String(l.key);
+    return `<div class="${l.deleted?'tdel':''}"><span class="d">${pad(d.getDate())}/${pad(d.getMonth()+1)}:</span> <span class="c-${CARGO_L[l.c]||'X'}">${esc(l.c)}</span> ${esc(pj(l.fl)||'?')} → ${esc(pj(l.tl)||'?')}${l.fix?` <span class="tfix" title="${l.deleted?'Đã xoá':'Đã sửa'} bởi ${esc(capName(l.fix.by))}">${l.deleted?'đã xoá':'đã sửa'}</span>`:''} ${ed.replace('KEY',esc(k))}</div>`}).join('');
 }
 function tripTip(bid,a,b){
   const ls=legsOf(bid).filter(l=>l.ts>=a&&l.ts<b).sort((x,y)=>x.ts-y.ts);
@@ -677,7 +704,7 @@ $('#standbyBtn').onclick=async()=>{
 // % đầy đủ = bước sà lan tự khai ÷ bước chuẩn của các lượt hoàn thành trong tuần. Ballast: 1 bước (Di chuyển).
 function honorOf(bid,a,b){
   let got=0,need=0,legs=0;
-  tripsOf(bid).forEach(t=>{if(t.end<a||t.end>=b)return;legs++;if(t.c==='Ballast'){need+=1;got+=1}else{need+=5;got+=Math.min(5,t.steps.size)}});
+  fixedTrips(bid).forEach(t=>{if(t.end<a||t.end>=b)return;legs++;if(t.c==='Ballast'){need+=1;got+=1}else{need+=5;got+=Math.min(5,t.steps.size)}});
   const upd=eventsOf(bid).filter(e=>e&&e.k==='st2'&&e.ts>=a&&e.ts<b).length;
   return {legs,got,need,pct:need?got/need:0,upd};
 }
@@ -917,8 +944,58 @@ $('#copyText').onclick=async()=>{
   catch(e){showText(t)}
 };
 
+// ===== Hộp thoại dùng chung =====
+function modal(html){
+  const o=document.createElement('div');o.className='mwrap';o.innerHTML=`<div class="mbox">${html}</div>`;
+  document.body.appendChild(o);o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-mclose]'))o.remove()});return o;
+}
+function askEditor(then){
+  if(editor)return then();
+  const o=modal(`<h3 style="margin:0 0 6px">🔒 Nhập tên người cập nhật</h3><div class="sub" style="margin-bottom:10px">Chỉ người cập nhật mới được sửa / xoá lượt.</div>
+    <input id="mEd" placeholder="Nhập tên của bạn" style="width:100%;border:1px solid var(--line2);border-radius:8px;padding:8px 10px">
+    <div id="mErr" style="color:var(--s8);font-size:13px;margin-top:6px"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-mclose>Huỷ</button><button class="btn primary" id="mOk">Xác nhận</button></div>`);
+  const inp=o.querySelector('#mEd');inp.focus();
+  const go=()=>{const v=inp.value.trim().toLowerCase();if(!EDITORS.includes(v)){o.querySelector('#mErr').textContent='Tên không có trong danh sách người cập nhật.';return}
+    editor=v;try{localStorage.setItem('salan.editor',v)}catch(e){}o.remove();toast('Xin chào '+capName(v));renderAll();then()};
+  o.querySelector('#mOk').onclick=go;inp.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+}
+const ALL_PORTS=PICK_ORDER.flatMap(id=>RBY[id].ports);
+function portSel(id,val){return `<select id="${id}" style="width:100%">${ALL_PORTS.map(p=>`<option ${p===val?'selected':''}>${esc(p)}</option>`).join('')}</select>`}
+function editTrip(bid,key){
+  askEditor(()=>{
+    const t=fixedTrips(bid,true).find(x=>x.key===key);if(!t)return toast('Không tìm thấy lượt này');
+    const d=new Date(t.end);const dv=`${ymd(d)}T${hm(d)}`;
+    const o=modal(`<h3 style="margin:0 0 4px">✎ Sửa lượt – ${esc(bName(bid))}</h3>
+      <div class="sub" style="margin-bottom:12px">Gốc: ${esc(t.c)} ${esc(pj(t.fl)||'?')} → ${esc(pj(t.tl)||'?')}${t.fix?` · đã chỉnh bởi ${esc(capName(t.fix.by))}`:''}</div>
+      <div class="mgrid">
+        <label>Loại hình<select id="mC">${CARGO.map(c=>`<option ${c===t.c?'selected':''}>${c}</option>`).join('')}</select></label>
+        <label>Ngày giờ kết thúc<input type="datetime-local" id="mEnd" value="${dv}"></label>
+        <label>Cảng xếp / đi${portSel('mFl',(t.fl||[])[0])}</label>
+        <label>Cảng dỡ / đến${portSel('mTl',(t.tl||[])[0])}</label>
+      </div>
+      <div class="row" style="margin-top:14px;justify-content:space-between">
+        <span><button class="btn danger" id="mDel">${t.deleted?'↺ Khôi phục lượt':'🗑 Xoá lượt'}</button>${t.fix&&!t.deleted?' <button class="btn" id="mReset">Bỏ chỉnh sửa</button>':''}</span>
+        <span><button class="btn" data-mclose>Huỷ</button> <button class="btn primary" id="mSave">Lưu</button></span>
+      </div>`);
+    let arm=false;
+    o.querySelector('#mDel').onclick=async()=>{
+      if(t.deleted){await saveFix(bid,key,null).catch(()=>{});o.remove();toast('Đã khôi phục lượt');return}
+      if(!arm){arm=true;o.querySelector('#mDel').textContent='Bấm lần nữa để xoá';return}
+      await saveFix(bid,key,{del:true}).catch(()=>{});o.remove();toast('Đã xoá 1 lượt của '+bName(bid));
+    };
+    o.querySelector('#mReset')?.addEventListener('click',async()=>{await saveFix(bid,key,null).catch(()=>{});o.remove();toast('Đã bỏ chỉnh sửa')});
+    o.querySelector('#mSave').onclick=async()=>{
+      const end=new Date(o.querySelector('#mEnd').value).getTime();if(isNaN(end))return toast('Nhập ngày giờ kết thúc');
+      const fl=[o.querySelector('#mFl').value],tl=[o.querySelector('#mTl').value];if(fl[0]===tl[0])return toast('Cảng đi và cảng đến phải khác nhau');
+      await saveFix(bid,key,{c:o.querySelector('#mC').value,fl,tl,end}).catch(()=>{});o.remove();toast('Đã sửa lượt của '+bName(bid));
+    };
+  });
+}
+
 // ===================== PHẦN 2: DASHBOARD =====================
 let wOff=0;let BSORT={k:'name',d:1};
+$('#bargeTable').addEventListener('click',e=>{const b=e.target.closest('[data-trip]');if(!b)return;e.stopPropagation();const [bid,key]=b.dataset.trip.split('|');editTrip(bid,key)});
 $('#bargeTable').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;
   if(BSORT.k===k)BSORT.d=-BSORT.d;else BSORT={k,d:['name','type','pos','st'].includes(k)?1:-1};renderDash()});const charts={};
 $('#wPrev').onclick=()=>{wOff--;renderDash()};$('#wNext').onclick=()=>{wOff++;renderDash()};$('#wNow').onclick=()=>{wOff=0;renderDash()};
@@ -1023,6 +1100,7 @@ function renderCharts(list,A,B){
 
 // ===================== DANH MỤC =====================
 let delArm=null;
+/* EDITORS dùng chung cho Danh mục và sửa lượt */
 const EDITORS=['thomas','lincoln','eric','tony','ethan']; // người được vào Danh mục
 const capName=n=>n?String(n).charAt(0).toUpperCase()+String(n).slice(1):'';
 let editor=null;try{const v=(localStorage.getItem('salan.editor')||'').toLowerCase();if(EDITORS.includes(v))editor=v}catch(e){}
@@ -1108,6 +1186,7 @@ function renderChat(){
   el.innerHTML=ms.length?ms.map(m=>`<div class="msg ${m.by&&m.by===myId?'mine':''}"><div class="meta"><span><b>${esc(nameOf(m.by,m))}</b>${m.from?` · từ ${esc(bName(m.from))}`:''}</span><span>${fmt(m.ts)}</span></div>
      <div class="body">${fmtMsg(m.text)}</div>${(m.tags||[]).length&&m.note?`<div style="margin-top:4px">${m.tags.map(t=>`<span class="notechip">${esc(bName(t))}: ${esc(m.note)}</span>`).join(' ')}</div>`:''}</div>`).join(''):'<div class="empty">Tin nhắn tự xoá sau 24 giờ. Chưa có tin nhắn. Ví dụ: "@EXP ra CMIT trước 15h" → icon EXP trên bản đồ hiện "CMIT 15h".</div>';
   if(atBottom||lastChatCount!==ms.length)el.scrollTop=el.scrollHeight;lastChatCount=ms.length;
+  if(typeof updUnread==='function')updUnread();
 }
 const ta=$('#chatText');
 function curWord(){const pos=ta.selectionStart;const before=ta.value.slice(0,pos);const m=before.match(/@?[\p{L}\p{N}_-]*$/u);return {pos,start:pos-m[0].length,word:m[0]}}
@@ -1130,7 +1209,12 @@ async function sendChat(){
   try{await queue(()=>DB.collection('chat').add(msg))}catch(e){ta.value=text}
 }
 $('#myName').addEventListener('change',e=>{myName=e.target.value.trim();try{localStorage.setItem('salan.name',myName)}catch(e){}});
-$('#fab').onclick=()=>$('#chat').classList.add('open');$('#chatClose').onclick=()=>$('#chat').classList.remove('open');
+let chatSeen=0;try{chatSeen=+localStorage.getItem('salan.chatSeen')||0}catch(e){}
+function markSeen(){chatSeen=Date.now();try{localStorage.setItem('salan.chatSeen',chatSeen)}catch(e){}updUnread()}
+function updUnread(){const open=$('#chat').classList.contains('open');if(open&&chat.some(m=>m.ts>chatSeen)){chatSeen=Date.now();try{localStorage.setItem('salan.chatSeen',chatSeen)}catch(e){}}
+  const n=chat.filter(m=>m.ts>chatSeen&&m.ts>=Date.now()-24*3600e3&&!(m.by&&m.by===myId)).length;const u=$('#unread');u.hidden=!n||open;u.textContent=n>9?'9+':n}
+$('#fab').onclick=()=>{const c=$('#chat');c.classList.toggle('open');if(c.classList.contains('open')){markSeen();$('#chatList').scrollTop=1e9;$('#chatText').focus()}else updUnread()};
+$('#chatClose').onclick=()=>{$('#chat').classList.remove('open');updUnread()};
 
 // ===================== ĐIỀU HƯỚNG =====================
 function setView(v){
