@@ -101,6 +101,8 @@ aside.chat.open{display:flex}
 .trl .d{color:var(--muted);font-variant-numeric:tabular-nums}
 .trl .c-X{color:#1b6b2f;font-weight:600}.trl .c-N{color:#a11d1d;font-weight:600}.trl .c-B{color:#185FA5;font-weight:600}
 #bargeTable td{vertical-align:top}#bargeTable td:nth-child(2),#bargeTable td:last-child{white-space:nowrap}
+.tadd{border:1px dashed var(--line2);background:transparent;color:var(--accent);cursor:pointer;padding:0 6px;font-size:11px;border-radius:5px;margin-top:2px}
+.tadd:hover{background:var(--accent-soft);border-style:solid}
 .tedit{border:0;background:transparent;color:var(--muted);cursor:pointer;padding:0 3px;font-size:12px;border-radius:4px}
 .tedit:hover{background:var(--accent-soft);color:var(--accent)}
 .tdel{opacity:.55;text-decoration:line-through}.tfix{font-size:10px;background:#FAEEDA;color:#854F0B;border-radius:4px;padding:0 4px;text-decoration:none}
@@ -286,7 +288,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
     <div class="card">
       <h2>Chỉ số từng sà lan</h2>
       <div class="tablewrap"><table id="bargeTable"></table></div>
-      <div class="sub" style="margin-top:8px">Mỗi chuyến Xuất / Nhập / Ballast = 1 lượt, tính khi chuyến kết thúc (khai Chờ dỡ / Đang dỡ hoặc tới ETA). Round = tổng lượt ÷ 2. Tuần tính từ Thứ 2 đến Chủ nhật. Bấm ✎ cạnh từng lượt để sửa hoặc xoá (cần nhập tên người cập nhật).</div>
+      <div class="sub" style="margin-top:8px">Mỗi chuyến Xuất / Nhập / Ballast = 1 lượt, tính khi chuyến kết thúc (khai Chờ dỡ / Đang dỡ hoặc tới ETA). Round = tổng lượt ÷ 2. Tuần tính từ Thứ 2 đến Chủ nhật. Bấm ✎ cạnh từng lượt để sửa hoặc xoá, ＋ Thêm lượt để bổ sung chuyến sà lan quên cập nhật (cần nhập tên người cập nhật).</div>
     </div>
   </section>
 
@@ -487,6 +489,8 @@ function fixedTrips(bid,withDeleted){
   tripsOf(bid).forEach(t=>{const key=String(t.start);const f=fx[key];
     if(f&&f.del){if(withDeleted)out.push({...t,key,deleted:true,fix:f});return}
     if(f)out.push({...t,key,c:f.c||t.c,fl:f.fl||t.fl,tl:f.tl||t.tl,end:f.end||t.end,fix:f});else out.push({...t,key})});
+  // lượt thêm tay (sà lan quên cập nhật): không có bước nào được khai
+  Object.entries(fx).forEach(([key,f])=>{if(f&&f.add)out.push({key,c:f.c,fl:f.fl||[],tl:f.tl||[],start:f.end,end:f.end,steps:new Set(),added:true,fix:f})});
   return out;
 }
 async function saveFix(bid,key,val){
@@ -520,9 +524,10 @@ function routeStats(ids,a,b){ // chỉ sà lan nội bộ
 function tripLines(bid,a,b){
   const ls=fixedTrips(bid,!!editor).filter(t=>t.end>=a&&t.end<b).sort((x,y)=>x.end-y.end);
   const ed=`<button class="tedit" data-trip="${esc(bid)}|KEY" title="Sửa / xoá lượt">✎</button>`;
-  if(!ls.length)return '<span class="sub">—</span>';
+  const add=`<button class="tadd" data-addtrip="${esc(bid)}" title="Thêm lượt sà lan quên cập nhật">＋ Thêm lượt</button>`;
+  if(!ls.length)return '<span class="sub">—</span> '+add;
   return ls.map(l=>{const d=new Date(l.end);const k=String(l.key);
-    return `<div class="${l.deleted?'tdel':''}"><span class="d">${pad(d.getDate())}/${pad(d.getMonth()+1)}:</span> <span class="c-${CARGO_L[l.c]||'X'}">${esc(l.c)}</span> ${esc(pj(l.fl)||'?')} → ${esc(pj(l.tl)||'?')}${l.fix?` <span class="tfix" title="${l.deleted?'Đã xoá':'Đã sửa'} bởi ${esc(capName(l.fix.by))}">${l.deleted?'đã xoá':'đã sửa'}</span>`:''} ${ed.replace('KEY',esc(k))}</div>`}).join('');
+    return `<div class="${l.deleted?'tdel':''}"><span class="d">${pad(d.getDate())}/${pad(d.getMonth()+1)}:</span> <span class="c-${CARGO_L[l.c]||'X'}">${esc(l.c)}</span> ${esc(pj(l.fl)||'?')} → ${esc(pj(l.tl)||'?')}${l.fix?` <span class="tfix" title="${l.added?'Thêm tay':l.deleted?'Đã xoá':'Đã sửa'} bởi ${esc(capName(l.fix.by))}">${l.added?'thêm tay':l.deleted?'đã xoá':'đã sửa'}</span>`:''} ${ed.replace('KEY',esc(k))}</div>`}).join('')+add;
 }
 function tripTip(bid,a,b){
   const ls=legsOf(bid).filter(l=>l.ts>=a&&l.ts<b).sort((x,y)=>x.ts-y.ts);
@@ -962,12 +967,19 @@ function askEditor(then){
 }
 const ALL_PORTS=PICK_ORDER.flatMap(id=>RBY[id].ports);
 function portSel(id,val){return `<select id="${id}" style="width:100%">${ALL_PORTS.map(p=>`<option ${p===val?'selected':''}>${esc(p)}</option>`).join('')}</select>`}
+// Sửa / xoá / thêm lượt. key bắt đầu bằng "A" = lượt thêm tay.
 function editTrip(bid,key){
   askEditor(()=>{
-    const t=fixedTrips(bid,true).find(x=>x.key===key);if(!t)return toast('Không tìm thấy lượt này');
+    const isNew=!key;let t;
+    if(isNew){const last=fixedTrips(bid).sort((x,y)=>y.end-x.end)[0];
+      t={c:last?(last.c==='Xuất'?'Nhập':'Xuất'):'Xuất',fl:last?last.tl:[],tl:last?last.fl:[],end:Date.now(),added:true}}
+    else{t=fixedTrips(bid,true).find(x=>x.key===key);if(!t)return toast('Không tìm thấy lượt này')}
     const d=new Date(t.end);const dv=`${ymd(d)}T${hm(d)}`;
-    const o=modal(`<h3 style="margin:0 0 4px">✎ Sửa lượt – ${esc(bName(bid))}</h3>
-      <div class="sub" style="margin-bottom:12px">Gốc: ${esc(t.c)} ${esc(pj(t.fl)||'?')} → ${esc(pj(t.tl)||'?')}${t.fix?` · đã chỉnh bởi ${esc(capName(t.fix.by))}`:''}</div>
+    const title=isNew?`＋ Thêm lượt – ${esc(bName(bid))}`:`✎ Sửa lượt – ${esc(bName(bid))}`;
+    const info=isNew?'Dùng khi sà lan quên hoặc bỏ qua cập nhật một chuyến. Ngày giờ kết thúc quyết định lượt được tính vào tuần nào.'
+      :t.added?`Lượt thêm tay bởi ${esc(capName(t.fix?.by))}`:`Gốc: ${esc(t.c)} ${esc(pj(t.fl)||'?')} → ${esc(pj(t.tl)||'?')}${t.fix?` · đã chỉnh bởi ${esc(capName(t.fix.by))}`:''}`;
+    const o=modal(`<h3 style="margin:0 0 4px">${title}</h3>
+      <div class="sub" style="margin-bottom:12px">${info}</div>
       <div class="mgrid">
         <label>Loại hình<select id="mC">${CARGO.map(c=>`<option ${c===t.c?'selected':''}>${c}</option>`).join('')}</select></label>
         <label>Ngày giờ kết thúc<input type="datetime-local" id="mEnd" value="${dv}"></label>
@@ -975,27 +987,32 @@ function editTrip(bid,key){
         <label>Cảng dỡ / đến${portSel('mTl',(t.tl||[])[0])}</label>
       </div>
       <div class="row" style="margin-top:14px;justify-content:space-between">
-        <span><button class="btn danger" id="mDel">${t.deleted?'↺ Khôi phục lượt':'🗑 Xoá lượt'}</button>${t.fix&&!t.deleted?' <button class="btn" id="mReset">Bỏ chỉnh sửa</button>':''}</span>
-        <span><button class="btn" data-mclose>Huỷ</button> <button class="btn primary" id="mSave">Lưu</button></span>
+        <span>${isNew?'':`<button class="btn danger" id="mDel">${t.deleted?'↺ Khôi phục lượt':'🗑 Xoá lượt'}</button>`}${t.fix&&!t.deleted&&!t.added?' <button class="btn" id="mReset">Bỏ chỉnh sửa</button>':''}</span>
+        <span><button class="btn" data-mclose>Huỷ</button> <button class="btn primary" id="mSave">${isNew?'Thêm lượt':'Lưu'}</button></span>
       </div>`);
     let arm=false;
-    o.querySelector('#mDel').onclick=async()=>{
+    o.querySelector('#mDel')?.addEventListener('click',async()=>{
       if(t.deleted){await saveFix(bid,key,null).catch(()=>{});o.remove();toast('Đã khôi phục lượt');return}
       if(!arm){arm=true;o.querySelector('#mDel').textContent='Bấm lần nữa để xoá';return}
-      await saveFix(bid,key,{del:true}).catch(()=>{});o.remove();toast('Đã xoá 1 lượt của '+bName(bid));
-    };
+      await saveFix(bid,key,t.added?null:{del:true}).catch(()=>{});o.remove();toast('Đã xoá 1 lượt của '+bName(bid));
+    });
     o.querySelector('#mReset')?.addEventListener('click',async()=>{await saveFix(bid,key,null).catch(()=>{});o.remove();toast('Đã bỏ chỉnh sửa')});
     o.querySelector('#mSave').onclick=async()=>{
       const end=new Date(o.querySelector('#mEnd').value).getTime();if(isNaN(end))return toast('Nhập ngày giờ kết thúc');
+      if(end>Date.now()+5*60e3)return toast('Ngày giờ kết thúc không được ở tương lai');
       const fl=[o.querySelector('#mFl').value],tl=[o.querySelector('#mTl').value];if(fl[0]===tl[0])return toast('Cảng đi và cảng đến phải khác nhau');
-      await saveFix(bid,key,{c:o.querySelector('#mC').value,fl,tl,end}).catch(()=>{});o.remove();toast('Đã sửa lượt của '+bName(bid));
+      const v={c:o.querySelector('#mC').value,fl,tl,end};
+      if(t.added)v.add=true;
+      await saveFix(bid,isNew?'A'+Date.now().toString(36):key,v).catch(()=>{});o.remove();
+      toast((isNew?'Đã thêm 1 lượt cho ':'Đã sửa lượt của ')+bName(bid));
     };
   });
 }
 
 // ===================== PHẦN 2: DASHBOARD =====================
 let wOff=0;let BSORT={k:'name',d:1};
-$('#bargeTable').addEventListener('click',e=>{const b=e.target.closest('[data-trip]');if(!b)return;e.stopPropagation();const [bid,key]=b.dataset.trip.split('|');editTrip(bid,key)});
+$('#bargeTable').addEventListener('click',e=>{const a=e.target.closest('[data-addtrip]');if(a){e.stopPropagation();editTrip(a.dataset.addtrip,null);return}
+  const b=e.target.closest('[data-trip]');if(!b)return;e.stopPropagation();const [bid,key]=b.dataset.trip.split('|');editTrip(bid,key)});
 $('#bargeTable').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;
   if(BSORT.k===k)BSORT.d=-BSORT.d;else BSORT={k,d:['name','type','pos','st'].includes(k)?1:-1};renderDash()});const charts={};
 $('#wPrev').onclick=()=>{wOff--;renderDash()};$('#wNext').onclick=()=>{wOff++;renderDash()};$('#wNow').onclick=()=>{wOff=0;renderDash()};
