@@ -426,21 +426,51 @@ function cur(bid){
 }
 function eventsOf(bid){const out=[];for(const k in logs){const L=logs[k];if(L&&L.bid===bid&&Array.isArray(L.ev))out.push(...L.ev)}return out}
 // 1 lượt = kết thúc 1 hành trình (Di chuyển → tới cảng). Bỏ qua bước nào thì coi như đã làm xong bước đó.
-function legsOf(bid){
-  const now=Date.now();const out=[];const all=eventsOf(bid);
-  all.forEach(e=>{if(e&&e.k==='done'&&e.legId&&!e.auto)out.push({c:e.c,ts:e.ts,fl:[],tl:[]})}); // dữ liệu cũ
-  const evs=all.filter(e=>e&&e.k==='st2').sort((a,b)=>a.ts-b.ts);
-  let p=null;
+// ===== Tính lượt theo CHUYẾN =====
+// Mỗi chuyến = 1 lượt theo loại hình (Xuất / Nhập / Ballast).
+// Bắt đầu: khai Chờ xếp / Đang xếp / Chờ chốt, hoặc khai Di chuyển khi chưa có chuyến dở.
+// Kết thúc (tính lượt): khai Chờ dỡ / Đang dỡ, tới ETA, hoặc (chuyến đã chạy) khai bước xếp của chuyến mới.
+// Sửa lùi, sửa ETA, Chờ dỡ ↔ Đang dỡ sau khi đã kết thúc: không tính thêm.
+const LOADS=['Chờ xếp','Đang xếp','Chờ chốt'],UNLOADS=['Chờ dỡ','Đang dỡ'];
+function tripsOf(bid){
+  const evs=eventsOf(bid).filter(e=>e&&e.k==='st2').sort((a,b)=>a.ts-b.ts);
+  const out=[];let t=null,last=null;
+  const same=(a,b)=>(a||[]).length&&(b||[]).length&&a.every(p=>b.includes(p))&&b.every(p=>a.includes(p));
+  const end=(ts)=>{t.end=ts;out.push(t);last=t;t=null};
+  const start=e=>{t={c:e.c,fl:[...(e.fl||[])],tl:[...(e.tl||[])],start:e.ts,moved:false,eta:null,steps:new Set(),end:0};};
+  const upd=e=>{if(e.c&&e.c!=='Ballast'&&t.c!=='Ballast')t.c=e.c;if((e.fl||[]).length)t.fl=[...e.fl];if((e.tl||[]).length)t.tl=[...e.tl]};
   for(const e of evs){
-    if(p){
-      let pi=ST_IDX[p.s];
-      if(p.s==='Di chuyển'&&p.eta&&p.eta<=e.ts){out.push({c:p.c,ts:p.eta,fl:p.fl||[],tl:p.tl||[]});pi=3}
-      const ni=ST_IDX[e.s];const d=(ni-pi+5)%5;
-      if(d>0){let crossed=false;for(let k=1;k<=d;k++)if((pi+k)%5===3)crossed=true;if(crossed)out.push({c:pi<=2?p.c:e.c,ts:e.ts,fl:(e.fl&&e.fl.length?e.fl:p.fl)||[],tl:(e.tl&&e.tl.length?e.tl:p.tl)||[]})}
+    if(t&&t.moved&&t.eta&&t.eta<=e.ts)end(t.eta);           // đã tới ETA trước lần khai này
+    const s=e.s,ix=ST_IDX[s];
+    if(s==='Standby'){t=null;continue}                       // chuyến dở dang bị bỏ
+    if(LOADS.includes(s)){
+      if(t&&t.moved)end(e.ts);                              // tới nơi sớm hơn ETA, khai luôn chuyến mới
+      if(!t)start(e);else upd(e);
+      t.steps.add(ix);continue;
     }
-    p=e;
+    if(s==='Di chuyển'){
+      const bal=e.c==='Ballast';
+      if(t&&!t.moved&&bal&&t.c!=='Ballast')t=null;           // đang xếp mà chuyển sang Ballast: huỷ chuyến hàng
+      else if(t&&t.moved&&(bal!==(t.c==='Ballast')))end(e.ts); // đổi loại chuyến khi đang chạy: chuyến cũ coi như xong
+      // khai lại Di chuyển cùng loại, cùng cảng ngay sau chuyến vừa xong (vd. sửa ETA): không phải chuyến mới
+      if(!t&&last&&bal===(last.c==='Ballast')&&same(e.fl,last.fl)&&same(e.tl,last.tl)){last.steps.add(2);continue}
+      if(!t){start(e);if(bal)t.c='Ballast'}else upd(e);
+      t.moved=true;t.eta=e.eta||null;t.steps.add(2);continue;
+    }
+    if(UNLOADS.includes(s)){
+      if(t){upd(e);t.steps.add(ix);end(e.ts);continue}
+      if(last&&(!(e.tl||[]).length||same(e.tl,last.tl))){last.steps.add(ix);continue} // cùng chuyến đã kết thúc
+      if(last){start(e);t.steps.add(ix);end(e.ts)}           // dỡ ở cảng khác: chuyến mới (bỏ qua bước)
+      continue;
+    }
   }
-  if(p&&p.s==='Di chuyển'&&p.eta&&p.eta<=now)out.push({c:p.c,ts:p.eta,fl:p.fl||[],tl:p.tl||[]});
+  if(t&&t.moved&&t.eta&&t.eta<=Date.now())end(t.eta);
+  return out;
+}
+function legsOf(bid){
+  const out=[];
+  eventsOf(bid).forEach(e=>{if(e&&e.k==='done'&&e.legId&&!e.auto)out.push({c:e.c,ts:e.ts,fl:[],tl:[]})}); // dữ liệu cũ
+  tripsOf(bid).forEach(t=>out.push({c:t.c,ts:t.end,fl:t.fl,tl:t.tl}));
   return out;
 }
 const ROUTES=[['CM-SWC','Cái Mép – SWC'],['CM-ICD','Cái Mép – ICDs (+VICT)']];
@@ -457,6 +487,11 @@ function routeStats(ids,a,b){ // chỉ sà lan nội bộ
   // round/sà lan của tuyến = tổng lượt ÷ 2 ÷ số sà lan thực hiện tuyến đó
   ROUTES.forEach(([k])=>{const n=R[k].ids.size;R[k].n=n;R[k].rpb=n?R[k].all/2/n:0});
   return {R,B};
+}
+function tripTip(bid,a,b){
+  const ls=legsOf(bid).filter(l=>l.ts>=a&&l.ts<b).sort((x,y)=>x.ts-y.ts);
+  if(!ls.length)return 'Chưa có lượt nào trong tuần';
+  return ls.map((l,i)=>{const d=new Date(l.ts);return `${i+1}. ${l.c} ${pj(l.fl)||'?'} → ${pj(l.tl)||'?'} · xong ${hm(d)} ${WD[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth()+1)}`}).join('\n');
 }
 function statsOf(bid,a,b){
   const r={X:0,N:0,B:0,legs:0};
@@ -632,22 +667,9 @@ $('#standbyBtn').onclick=async()=>{
 // Mỗi lượt chuẩn 5 bước: Chờ xếp → Đang xếp → Di chuyển → Chờ dỡ → Đang dỡ (Chờ chốt không bắt buộc).
 // % đầy đủ = bước sà lan tự khai ÷ bước chuẩn của các lượt hoàn thành trong tuần. Ballast: 1 bước (Di chuyển).
 function honorOf(bid,a,b){
-  const evs=eventsOf(bid).filter(e=>e&&e.k==='st2').sort((x,y)=>x.ts-y.ts);
-  const cycles=[];let cyc=null,pi=-1;
-  const close=()=>{if(cyc)cycles.push(cyc);cyc=null;pi=-1};
-  for(const e of evs){
-    const ni=ST_IDX[e.s];if(ni===undefined){close();continue}
-    if(cyc&&cyc.dc&&cyc.dc.eta&&cyc.dc.eta<=e.ts&&!cyc.done){cyc.done=cyc.dc.eta} // tới ETA trước lần khai tiếp
-    if(!cyc||ni<pi||(ni===2&&pi===2&&e.c==='Ballast'))close(),cyc={steps:new Set(),ballast:false,dc:null,done:0};
-    cyc.steps.add(ni);pi=ni;
-    if(ni===2){cyc.dc=e;if(e.c==='Ballast')cyc.ballast=true}
-    if(ni>=3&&!cyc.done)cyc.done=e.ts;
-  }
-  if(cyc&&cyc.dc&&cyc.dc.eta&&cyc.dc.eta<=Date.now()&&!cyc.done)cyc.done=cyc.dc.eta;
-  close();
   let got=0,need=0,legs=0;
-  cycles.forEach(c=>{if(!c.done||c.done<a||c.done>=b)return;legs++;if(c.ballast){need+=1;got+=1}else{need+=5;got+=Math.min(5,c.steps.size)}});
-  const upd=evs.filter(e=>e.ts>=a&&e.ts<b).length;
+  tripsOf(bid).forEach(t=>{if(t.end<a||t.end>=b)return;legs++;if(t.c==='Ballast'){need+=1;got+=1}else{need+=5;got+=Math.min(5,t.steps.size)}});
+  const upd=eventsOf(bid).filter(e=>e&&e.k==='st2'&&e.ts>=a&&e.ts<b).length;
   return {legs,got,need,pct:need?got/need:0,upd};
 }
 function honorRank(a,b){
@@ -947,7 +969,7 @@ function renderDash(){
     bt+=`<tr><td><b>${esc(x.b.name)}</b></td><td>${esc(x.b.type||'')}</td><td class="n">${x.b.teu||'—'}</td>
     <td><span class="pill" style="color:var(${ST_VAR[c.s]})"><span class="sw"></span>${esc(c.s)}</span>${c.auto?' <span class="auto">tự động</span>':''}</td>
     <td>${c.moving?`${esc(pj(c.fl)||'?')} → ${esc(pj(c.tl))} · ETA ${fmt(c.eta)}`:esc(pj(c.pl)||'—')}${c.c?` <span class="sub">(${esc(c.c)})</span>`:''}</td>
-    <td class="n">${x.w.X||''}</td><td class="n">${x.w.N||''}</td><td class="n">${x.w.B||''}</td><td class="n">${x.w.legs}</td><td class="n"><b>${num(x.w.round)}</b></td><td class="n">${num(x.m.round)}</td>
+    <td class="n">${x.w.X||''}</td><td class="n">${x.w.N||''}</td><td class="n">${x.w.B||''}</td><td class="n" title="${esc(tripTip(x.b.id,A,B))}" style="cursor:help">${x.w.legs}</td><td class="n"><b>${num(x.w.round)}</b></td><td class="n">${num(x.m.round)}</td>
     <td class="${stale?'stale':'sub'}" title="${c.upd?fmt(c.upd):''}">${c.upd?ago(c.upd):'—'}</td></tr>`});
   $('#bargeTable').innerHTML=list.length?bt:'<tr><td class="empty">Chưa có sà lan.</td></tr>';
 
