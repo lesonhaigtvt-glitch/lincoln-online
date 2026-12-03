@@ -79,6 +79,22 @@ aside.chat{border-left:1px solid var(--line);background:var(--surface);display:f
 .warnbox{background:#FFF4D6;border:1px solid #F0C75E;color:#5B4300;border-radius:8px;padding:9px 12px;margin:0 0 8px;font-size:13px}
 .sugrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:7px}.sugrow span{font-weight:600}
 .btn.sug{border-color:#1b6b2f;color:#1b6b2f;font-weight:600}.btn.sug.on{background:#1b6b2f;color:#fff}
+.pod{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:10px;align-items:end;margin-bottom:10px}
+.pd{border-radius:10px;text-align:center;padding:10px 6px}.pd .md{font-size:24px;line-height:1.1}.pd .n{font-weight:700;font-size:16px;margin-top:3px}.pd .s{font-size:14px;font-weight:600}.pd .x{font-size:11px;opacity:.85}
+.pd.g1{background:#FAEEDA;border:1px solid #EF9F27;color:#633806;padding-top:18px}.pd.g2{background:#F1EFE8;border:1px solid #B4B2A9;color:#444441}.pd.g3{background:#FAECE7;border:1px solid #F0997B;color:#712B13}
+.hrw{display:grid;grid-template-columns:22px 60px 1fr 46px 64px;gap:10px;align-items:center;font-size:13px;padding:7px 2px;border-top:1px solid var(--line);color:var(--text2)}
+.hrw b{color:var(--text)}.hbr{height:7px;border-radius:4px;background:#E3EBF4;overflow:hidden}.hbr i{display:block;height:100%}
+.bargeBtn .hb{position:absolute;top:-9px;left:-6px;font-size:14px;line-height:1}
+.hme{margin:10px 0 0;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px;color:var(--text2)}
+.hme.top{background:#FAEEDA;border-color:#EF9F27;color:#633806}
+.hpopwrap{position:fixed;inset:0;z-index:80;background:rgba(11,37,69,.45);display:grid;place-items:center;padding:16px}
+.hpop{background:#fff;border-radius:14px;padding:22px 24px;width:min(420px,94vw);text-align:center;box-shadow:0 20px 50px rgba(11,37,69,.3);animation:hpop .35s ease-out}
+@keyframes hpop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.hpop .ic{width:56px;height:56px;border-radius:50%;background:#FAEEDA;display:grid;place-items:center;margin:0 auto 10px;font-size:30px}
+.hpop h4{margin:0 0 4px;font-size:17px}.hpop p{margin:0;font-size:13px;color:var(--text2)}
+.hpop .nm{font-size:30px;font-weight:700;color:#854F0B;margin:8px 0 4px}
+.hpop .tg{display:inline-block;background:#EAF3DE;color:#27500A;border-radius:999px;padding:2px 10px;font-size:12px;margin:2px;font-weight:600}
+.hpop .bt{margin-top:14px;display:flex;justify-content:center;gap:8px}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;border:1.5px solid currentColor;white-space:nowrap}
 .pill .sw{width:8px;height:8px;border-radius:50%;background:currentColor}
 .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:0 6px;font-weight:600}
@@ -190,6 +206,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
     <div class="card" id="bargePanel" hidden>
       <h2 id="panelTitle"></h2>
       <div id="curState"></div>
+      <div id="honorMe"></div>
       <div id="bargeMsgs"></div>
 
       <h3>Loại hình</h3>
@@ -227,9 +244,10 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
     </div>
     <div class="kpis" id="kpis"></div>
     <div class="grid2">
-      <div class="card">
-        <h2>Tình trạng theo khu vực</h2>
-        <div class="tablewrap"><table id="regTable"></table></div>
+      <div class="card" id="honorCard">
+        <h2>🏅 Vinh danh cập nhật đầy đủ <span class="sub" id="honorSub"></span></h2>
+        <div id="honor"></div>
+        <div class="sub" style="margin-top:8px">% đầy đủ = số bước sà lan tự khai ÷ 5 bước chuẩn mỗi lượt (Chờ xếp → Đang xếp → Di chuyển → Chờ dỡ → Đang dỡ). Bước bỏ qua hoặc hệ thống tự chuyển không được tính.</div>
       </div>
       <div class="card">
         <h2>Phân bổ sà lan hiện tại theo khu vực <span class="sub" id="distSub"></span></h2>
@@ -486,7 +504,8 @@ function nameCmp(a,b){const rk=b=>{const v=b.type==='Vendor'?1:0;const i=NAME_OR
 function renderBargePick(){
   const list=bargeList().filter(b=>!b.standby&&(typeF==='Tất cả'||b.type===typeF)).sort(nameCmp);
   if(!list.length){$('#bargePick').innerHTML=`<div class="empty">${Object.keys(barges).length?'Không có sà lan loại này.':'Chưa có sà lan nào. Người quản lý tạo sà lan ở tab Danh mục.'}</div>`;return}
-  $('#bargePick').innerHTML=list.map(b=>{const c=cur(b.id);return `<button class="btn bargeBtn ${b.id===F.bid?'on':''}" data-id="${esc(b.id)}" title="${esc(c.s)}">${esc(b.name)}<span class="tdot" style="background:var(${ST_VAR[c.s]})"></span></button>`}).join('');
+  const top=thisWeekRank().slice(0,3).map(x=>x.b.id);
+  $('#bargePick').innerHTML=list.map(b=>{const c=cur(b.id);const ti=top.indexOf(b.id);return `<button class="btn bargeBtn ${b.id===F.bid?'on':''}" data-id="${esc(b.id)}" title="${esc(c.s)}${ti>=0?' · hạng '+(ti+1)+' vinh danh tuần này':''}">${esc(b.name)}${ti>=0?`<span class="hb">${MEDAL[ti]}</span>`:''}<span class="tdot" style="background:var(${ST_VAR[c.s]})"></span></button>`}).join('');
 }
 $('#bargePick').onclick=e=>{const b=e.target.closest('button');if(!b)return;selectBarge(b.dataset.id)};
 
@@ -572,7 +591,7 @@ function renderCurState(){
   renderForm();
 }
 function renderBargeMsgs(){
-  if(!F.bid)return;
+  if(!F.bid)return;honorMe();
   const ms=chat.filter(c=>c.ts>=Date.now()-24*3600e3&&(c.tags||[]).includes(F.bid)).sort((a,b)=>b.ts-a.ts).slice(0,1);
   $('#bargeMsgs').innerHTML=ms.length?`<h3>Chỉ thị từ điều độ</h3>`+ms.map(m=>`<div class="msg" style="margin-bottom:6px"><div class="meta"><span><b>${esc(nameOf(m.by,m))}</b> · ${fmt(m.ts)}</span>${m.note?`<span class="notechip">${esc(m.note)}</span>`:''}</div><div class="body">${fmtMsg(m.text)}</div></div>`).join(''):'';
 }
@@ -603,6 +622,75 @@ $('#standbyBtn').onclick=async()=>{
   const ns={v2:true,s:'Standby',c:prev?.c||F.c,fl:[],tl:[],eta:null,time:now,upd:now,by:myId||'local'};
   try{await saveState(bid,ns,[ev]);F.s='Chờ xếp';F.fl=[];F.tl=[];renderForm();toast(bName(bid)+' đã chuyển sang Standby – ẩn khỏi bản đồ')}catch(e){}
 };
+
+// ===================== VINH DANH CẬP NHẬT ĐẦY ĐỦ =====================
+// Mỗi lượt chuẩn 5 bước: Chờ xếp → Đang xếp → Di chuyển → Chờ dỡ → Đang dỡ (Chờ chốt không bắt buộc).
+// % đầy đủ = bước sà lan tự khai ÷ bước chuẩn của các lượt hoàn thành trong tuần. Ballast: 1 bước (Di chuyển).
+function honorOf(bid,a,b){
+  const evs=eventsOf(bid).filter(e=>e&&e.k==='st2').sort((x,y)=>x.ts-y.ts);
+  const cycles=[];let cyc=null,pi=-1;
+  const close=()=>{if(cyc)cycles.push(cyc);cyc=null;pi=-1};
+  for(const e of evs){
+    const ni=ST_IDX[e.s];if(ni===undefined){close();continue}
+    if(cyc&&cyc.dc&&cyc.dc.eta&&cyc.dc.eta<=e.ts&&!cyc.done){cyc.done=cyc.dc.eta} // tới ETA trước lần khai tiếp
+    if(!cyc||ni<pi||(ni===2&&pi===2&&e.c==='Ballast'))close(),cyc={steps:new Set(),ballast:false,dc:null,done:0};
+    cyc.steps.add(ni);pi=ni;
+    if(ni===2){cyc.dc=e;if(e.c==='Ballast')cyc.ballast=true}
+    if(ni>=3&&!cyc.done)cyc.done=e.ts;
+  }
+  if(cyc&&cyc.dc&&cyc.dc.eta&&cyc.dc.eta<=Date.now()&&!cyc.done)cyc.done=cyc.dc.eta;
+  close();
+  let got=0,need=0,legs=0;
+  cycles.forEach(c=>{if(!c.done||c.done<a||c.done>=b)return;legs++;if(c.ballast){need+=1;got+=1}else{need+=5;got+=Math.min(5,c.steps.size)}});
+  const upd=evs.filter(e=>e.ts>=a&&e.ts<b).length;
+  return {legs,got,need,pct:need?got/need:0,upd};
+}
+function honorRank(a,b){
+  return bargeList().filter(x=>x.type!=='Vendor'&&!x.standby).map(x=>({b:x,...honorOf(x.id,a,b)}))
+    .filter(r=>r.legs>=2).sort((x,y)=>y.pct-x.pct||y.legs-x.legs||y.upd-x.upd||nameCmp(x.b,y.b));
+}
+const pctTxt=p=>Math.round(p*100)+'%';
+const MEDAL=['🏆','🥈','🥉'];
+function thisWeekRank(){const a=monday(Date.now()).getTime();return honorRank(a,a+7*864e5)}
+function renderHonor(A,B){
+  const el=$('#honor');if(!el)return;
+  const r=honorRank(A,B);const last=new Date(B-864e5);
+  $('#honorSub').textContent=`tuần ${fmtD(new Date(A))} – ${fmtD(last)} · sà lan nội bộ có từ 2 lượt`;
+  if(!r.length){el.innerHTML='<div class="empty">Chưa có sà lan nội bộ nào đủ 2 lượt trong tuần này để xếp hạng.</div>';return}
+  const pod=(x,cls,md)=>x?`<div class="pd ${cls}"><div class="md">${md}</div><div class="n">${esc(x.b.name)}</div><div class="s">${pctTxt(x.pct)}</div><div class="x">${x.legs} lượt · ${x.upd} cập nhật</div></div>`:'<div></div>';
+  const bar=p=>`<div class="hbr"><i style="width:${Math.round(p*100)}%;background:${p>=.85?'#639922':p>=.6?'#EF9F27':'#E24B4A'}"></i></div>`;
+  el.innerHTML=`<div class="pod">${pod(r[1],'g2',MEDAL[1])}${pod(r[0],'g1',MEDAL[0])}${pod(r[2],'g3',MEDAL[2])}</div>`+
+    r.slice(3,6).map((x,i)=>`<div class="hrw"><span>${i+4}</span><b>${esc(x.b.name)}</b>${bar(x.pct)}<b>${pctTxt(x.pct)}</b><span>${x.legs} lượt</span></div>`).join('');
+}
+function honorMe(){
+  const el=$('#honorMe');if(!el)return;const bid=F.bid;
+  if(!bid||barges[bid]?.type==='Vendor'){el.innerHTML='';return}
+  const a=monday(Date.now()).getTime();const r=thisWeekRank();const i=r.findIndex(x=>x.b.id===bid);
+  const me=i>=0?r[i]:honorOf(bid,a,a+7*864e5);const nm=esc(bName(bid));
+  let t;
+  if(i===0)t=`🏆 <b>${nm} đang dẫn đầu tuần này</b> – ${pctTxt(me.pct)} các bước được cập nhật đầy đủ. Giữ vững nhé!`;
+  else if(i>0&&i<3)t=`${MEDAL[i]} <b>${nm} đang hạng ${i+1} tuần này</b> – ${pctTxt(me.pct)} đầy đủ. Cập nhật đủ 5 bước mỗi lượt để vươn lên dẫn đầu!`;
+  else if(i>=3)t=`<b>${nm} đang hạng ${i+1} tuần này</b> – ${pctTxt(me.pct)} đầy đủ. Cập nhật đủ các bước để vào top 3!`;
+  else t=`Tuần này: <b>${me.legs} lượt</b>${me.legs?` · ${pctTxt(me.pct)} đầy đủ`:''}. Cần từ 2 lượt để được xếp hạng vinh danh.`;
+  el.innerHTML=`<div class="hme ${i>=0&&i<3?'top':''}">${t}</div>`;
+}
+let honorShown=false;
+function maybeHonorPopup(){
+  if(honorShown||!dataReady)return;honorShown=true;
+  const a=monday(Date.now()).getTime()-7*864e5,b=a+7*864e5;const key=wkKey(a);
+  try{if(localStorage.getItem('salan.honor')===key)return}catch(e){}
+  const r=honorRank(a,b);if(!r.length)return;
+  try{localStorage.setItem('salan.honor',key)}catch(e){}
+  const w=r[0],last=new Date(b-864e5);
+  const o=document.createElement('div');o.className='hpopwrap';
+  o.innerHTML=`<div class="hpop"><div class="ic">🏆</div><h4>Vinh danh tuần ${fmtD(new Date(a))} – ${fmtD(last)}</h4><p>Sà lan cập nhật đầy đủ các bước nhất</p>
+    <div class="nm">${esc(w.b.name)}</div><span class="tg">${pctTxt(w.pct)} đầy đủ</span><span class="tg">${w.legs} lượt</span><span class="tg">${w.upd} lần cập nhật</span>
+    ${r.length>1?`<p style="margin-top:8px">${r.slice(1,3).map((x,i)=>`Hạng ${i+2}: <b>${esc(x.b.name)}</b> ${pctTxt(x.pct)}`).join(' · ')}</p>`:''}
+    <div class="bt"><button class="btn" data-h="view">Xem bảng vinh danh</button><button class="btn primary" data-h="ok">Tuyệt vời!</button></div></div>`;
+  document.body.appendChild(o);
+  o.onclick=e=>{const h=e.target.closest('[data-h]')?.dataset.h;if(e.target!==o&&!h)return;o.remove();
+    if(h==='view'){wOff=-1;setView('dash');setTimeout(()=>$('#honorCard')?.scrollIntoView({behavior:'smooth',block:'center'}),150)}};
+}
 
 // ===================== BẢN ĐỒ =====================
 const PICK_ORDER=['SWC','ICD','VICT','CM','SPITC','HP'];
@@ -832,12 +920,7 @@ function renderDash(){
     <div class="seg"><div class="lb">Ballast tuần nội bộ</div><div class="vl">${bTot}</div>${BROUTES.map(([k])=>ln(bShort[k],RS.B[k])).join('')}</div>
   </div>`;
 
-  // bảng khu vực
-  const sts=PORT_ST;
-  let rt=`<tr><th>Khu vực</th><th class="n">Sà lan</th><th class="n">TEU</th>${sts.map(s=>`<th class="n">${s}</th>`).join('')}<th class="n">Đang tới</th></tr>`;
-  REGIONS.forEach(r=>{const xs=atp.filter(x=>x.c.region===r.id);rt+=`<tr><td><b>${esc(r.name)}</b></td><td class="n">${xs.length}</td><td class="n">${teu(xs)||'—'}</td>${sts.map(s=>`<td class="n">${xs.filter(x=>x.c.s===s).length||''}</td>`).join('')}<td class="n">${mov.filter(m=>PORT_REGION[m.c.pl[0]]===r.id).length||''}</td></tr>`});
-  rt+=`<tr><td><b>Trên sông</b></td><td class="n">${mov.length}</td><td class="n">${teu(mov)||'—'}</td><td colspan="${sts.length+1}"></td></tr>`;
-  $('#regTable').innerHTML=rt;
+  renderHonor(A,B);
 
   // bảng sà lan
   const mName=`T${wa.getMonth()+1}`;
@@ -1007,11 +1090,13 @@ window.addEventListener('hashchange',()=>setView(location.hash.slice(1)));
 
 function renderAll(){
   renderTypeFilter();renderBargePick();
-  if(F.bid&&barges[F.bid]&&!barges[F.bid].standby){$('#bargePanel').hidden=false;renderCurState();renderBargeMsgs()}else $('#bargePanel').hidden=true;
+  if(F.bid&&barges[F.bid]&&!barges[F.bid].standby){$('#bargePanel').hidden=false;renderCurState();renderBargeMsgs();honorMe()}else $('#bargePanel').hidden=true;
   if(view==='dash'){renderMap();renderDash()}
   if(view==='fleet')renderFleet();
   renderChat();
+  maybeHonorPopup();
 }
+let dataReady=false;
 let rq=0;function scheduleRender(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;renderAll()})}
 setInterval(()=>{if(view==='dash'){renderMap();renderDash()}if(F.bid)renderCurState()},60000);
 
@@ -1022,7 +1107,7 @@ function demoMode(msg){
   if(saved&&saved.barges&&Object.keys(saved.barges).length){barges=saved.barges;statuses=saved.statuses||{};logs=saved.logs||{};chat=saved.chat||[]}
   else{DEMO.forEach((n,i)=>barges[n]={name:n,type:'Nội bộ',teu:null,order:i});persistLocal()}
   myId=localId();cleanup();
-  $('#banner').innerHTML=`<div class="banner">${msg}</div>`;setSync('Chế độ 1 máy','warn');showName();renderAll();
+  $('#banner').innerHTML=`<div class="banner">${msg}</div>`;setSync('Chế độ 1 máy','warn');showName();dataReady=true;renderAll();
 }
 function pinOk(){if(!MANAGER_PIN)return true;try{return localStorage.getItem('salan.pin')===MANAGER_PIN}catch(e){return false}}
 function localId(){let id=null;try{id=localStorage.getItem('salan.uid');if(!id){id='u'+Math.random().toString(36).slice(2,10);localStorage.setItem('salan.uid',id)}}catch(e){id='u'+Math.random().toString(36).slice(2,10)}return id}
@@ -1037,7 +1122,7 @@ function subscribe(){
     if(MODE==='firebase'&&!seeded&&!s.metadata.fromCache&&s.empty){seeded=true;DEFAULT_BARGES.forEach((n,i)=>DB.collection('barges').doc(n).set({name:n,type:'Nội bộ',teu:null,order:i}).catch(()=>{}))}},err);
   DB.collection('status').onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());statuses=o;ok(s);scheduleRender()},err);
   const minW=wkKey(Date.now()-10*7*864e5);
-  DB.collection('logs').where('wk','>=',minW).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());logs=o;ok(s);scheduleRender()},err);
+  DB.collection('logs').where('wk','>=',minW).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());logs=o;ok(s);if(!s.metadata.fromCache)setTimeout(()=>{dataReady=true;scheduleRender()},1500);scheduleRender()},err);
   let firstChat=true;
   DB.collection('chat').orderBy('ts','desc').limit(300).onSnapshot(s=>{chat=s.docs.map(d=>({id:d.id,...d.data()})).filter(m=>m&&typeof m.text==='string');ok(s);scheduleRender();resolveNames();
     if(firstChat&&!s.metadata.fromCache){firstChat=false;cleanup()}},err);
