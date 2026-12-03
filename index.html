@@ -83,7 +83,16 @@ aside.chat{border-left:1px solid var(--line);background:var(--surface);display:f
 .pill .sw{width:8px;height:8px;border-radius:50%;background:currentColor}
 .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:0 6px;font-weight:600}
 .notechip{display:inline-block;background:var(--note);color:var(--note-text);border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600}
-.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpis{margin-bottom:16px}
+.kbar{display:grid;grid-template-columns:0.9fr 1.2fr 1.6fr 1.1fr;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.kbar .seg{padding:10px 16px;border-left:1px solid var(--line);min-width:0}
+.kbar .seg:first-child{border-left:0}
+.kbar .lb{font-size:12px;color:var(--muted)}
+.kbar .vl{font-size:24px;font-weight:700;color:var(--text);line-height:1.2;margin:1px 0 3px;font-variant-numeric:tabular-nums}
+.kbar .vl small{font-size:12px;font-weight:400;color:var(--muted)}
+.kbar .ln{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--text2);white-space:nowrap}
+.kbar .ln b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.kbar .ln i{font-style:normal;color:var(--muted);font-size:11px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow)}
 .kpi .l{font-size:12px;color:var(--text2)}
 .kpi .v{font-size:26px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
@@ -140,7 +149,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
 .stale{color:var(--warn);font-weight:600}
 .auto{font-size:11px;color:var(--muted);font-style:italic}
 .ro{opacity:.7}
-@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}
+@media (max-width:1100px){.kbar{grid-template-columns:repeat(2,minmax(0,1fr))}.kbar .seg:nth-child(3){border-left:0}.kbar .seg:nth-child(n+3){border-top:1px solid var(--line)}.grid2{grid-template-columns:1fr}}
 @media (max-width:900px){
   .layout{grid-template-columns:1fr}
   aside.chat{position:fixed;inset:57px 0 0 0;z-index:30;display:none}
@@ -150,7 +159,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
   header{flex-wrap:wrap;gap:8px}
   .sync{margin-left:0}
   main{padding:12px}
-  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kbar .ln{white-space:normal}
 }
 </style>
 </head>
@@ -810,13 +819,18 @@ function renderDash(){
   const swcAll=[...inReg(['SWC']),...toReg(['SWC'])],icdAll=[...inReg(['ICD','VICT']),...toReg(['ICD','VICT'])];
   const mainAll=[...inReg(['SWC','ICD','CM','VICT']),...toReg(['SWC','ICD','CM','VICT'])];
   const rr=rows=>`<div class="kl two">${rows.map(([n,v])=>`<div><span>${n}</span><b>${v}</b></div>`).join('')}</div>`;
-  $('#kpis').innerHTML=[
-    ['Sà lan khai thác',list.filter(x=>!x.c.standby).length,`${list.filter(x=>!x.c.standby&&x.b.type!=='Vendor').length} nội bộ · ${list.filter(x=>!x.c.standby&&x.b.type==='Vendor').length} vendor${list.filter(x=>x.c.standby).length?` · ${list.filter(x=>x.c.standby).length} standby`:''}`],
-    ['Di chuyển',mov.length,`<div class="kl">${row('Đi Cái Mép',toReg(['CM']))}${row('Về SWC',toReg(['SWC']))}</div>`],
-    ['Tại khu vực cảng',`${mainAll.length} <span class="sub" style="font-size:14px">SL · ${teu(mainAll)} TEU</span>`,`<div class="kl">${row('SWC',swcAll)}${row('ICDs + VICT',icdAll)}</div><div style="margin-top:3px;font-size:11px">Gồm cả sà lan đang hành trình về khu vực</div>`],
-    ['Round tuần <span class="sub">nội bộ</span>',`${num2(rTot)} <span class="sub" style="font-size:12px">round/sà lan</span>`,`<div class="kl two">${ROUTES.map(([k,n])=>`<div title="${RS.R[k].all} lượt ÷ 2 ÷ ${RS.R[k].n} sà lan"><span>${n.replace(' (+VICT)','')} <span style="font-size:11px">(${RS.R[k].all} lượt · ${RS.R[k].n} SL)</span></span><b>${num2(RS.R[k].rpb)}</b></div>`).join('')}</div>`],
-    ['Ballast tuần <span class="sub">nội bộ</span>',bTot,rr(BROUTES.map(([k,n])=>[n,RS.B[k]]))],
-  ].map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="d">${k[2]}</div></div>`).join('');
+  const act=list.filter(x=>!x.c.standby),nSby=list.length-act.length;
+  const ln=(a,b)=>`<div class="ln"><span>${a}</span><b>${b}</b></div>`;
+  const sl=a=>`${a.length} SL · ${teu(a)} TEU`;
+  const rShort={'CM-SWC':'CM – SWC','CM-ICD':'CM – ICDs'},bShort={'CM-SWC':'CM – SWC','ICD-CM':'ICDs – CM'};
+  $('#kpis').innerHTML=`<div class="kbar">
+    <div class="seg"><div class="lb">Sà lan khai thác</div><div class="vl">${act.length}</div>
+      <div class="ln"><span>${act.filter(x=>x.b.type!=='Vendor').length} nội bộ · ${act.filter(x=>x.b.type==='Vendor').length} vendor</span></div>${nSby?`<div class="ln"><span>${nSby} standby</span></div>`:''}</div>
+    <div class="seg"><div class="lb">Di chuyển</div><div class="vl">${mov.length}</div>${ln('Đi Cái Mép',sl(toReg(['CM'])))}${ln('Về SWC',sl(toReg(['SWC'])))}</div>
+    <div class="seg"><div class="lb">Round tuần nội bộ</div><div class="vl">${num2(rTot)} <small>round/sà lan</small></div>
+      ${ROUTES.map(([k])=>`<div class="ln" title="${RS.R[k].all} lượt ÷ 2 ÷ ${RS.R[k].n} sà lan"><span>${rShort[k]} <i>${RS.R[k].all} lượt · ${RS.R[k].n} SL</i></span><b>${num2(RS.R[k].rpb)}</b></div>`).join('')}</div>
+    <div class="seg"><div class="lb">Ballast tuần nội bộ</div><div class="vl">${bTot}</div>${BROUTES.map(([k])=>ln(bShort[k],RS.B[k])).join('')}</div>
+  </div>`;
 
   // bảng khu vực
   const sts=PORT_ST;
