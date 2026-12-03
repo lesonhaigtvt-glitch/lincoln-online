@@ -245,7 +245,8 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
     <div class="kpis" id="kpis"></div>
     <div class="grid2">
       <div class="card" id="honorCard">
-        <h2>🏅 Vinh danh cập nhật đầy đủ <span class="sub" id="honorSub"></span></h2>
+        <h2 style="margin-bottom:2px">🏅 Vinh danh cập nhật đầy đủ<span style="margin-left:auto;display:flex;gap:4px;white-space:nowrap"><button class="btn small" data-hw="-1" title="Tuần trước">‹</button><button class="btn small" data-hw="0">Tuần này</button><button class="btn small" data-hw="1" title="Tuần sau">›</button></span></h2>
+        <div class="sub" id="honorSub" style="margin-bottom:12px"></div>
         <div id="honor"></div>
         <div class="sub" style="margin-top:8px">% đầy đủ = số bước sà lan tự khai ÷ 5 bước chuẩn mỗi lượt (Chờ xếp → Đang xếp → Di chuyển → Chờ dỡ → Đang dỡ). Bước bỏ qua hoặc hệ thống tự chuyển không được tính.</div>
       </div>
@@ -652,10 +653,13 @@ function honorRank(a,b){
 const pctTxt=p=>Math.round(p*100)+'%';
 const MEDAL=['🏆','🥈','🥉'];
 function thisWeekRank(){const a=monday(Date.now()).getTime();return honorRank(a,a+7*864e5)}
-function renderHonor(A,B){
+let hOff=0; // bảng vinh danh: mặc định tuần hiện tại, độc lập với tuần của các chỉ số
+$('#honorCard').addEventListener('click',e=>{const b=e.target.closest('[data-hw]');if(!b)return;const v=+b.dataset.hw;hOff=v===0?0:hOff+v;renderDash()});
+function renderHonor(){
+  const [wa,wb]=weekRange(hOff);const A=wa.getTime(),B=wb.getTime();
   const el=$('#honor');if(!el)return;
   const r=honorRank(A,B);const last=new Date(B-864e5);
-  $('#honorSub').textContent=`tuần ${fmtD(new Date(A))} – ${fmtD(last)} · sà lan nội bộ có từ 2 lượt`;
+  $('#honorSub').textContent=`tuần ${fmtD(new Date(A))} – ${fmtD(last)}${hOff===0?' (tuần này)':''} · sà lan nội bộ có từ 2 lượt`;
   if(!r.length){el.innerHTML='<div class="empty">Chưa có sà lan nội bộ nào đủ 2 lượt trong tuần này để xếp hạng.</div>';return}
   const pod=(x,cls,md)=>x?`<div class="pd ${cls}"><div class="md">${md}</div><div class="n">${esc(x.b.name)}</div><div class="s">${pctTxt(x.pct)}</div><div class="x">${x.legs} lượt · ${x.upd} cập nhật</div></div>`:'<div></div>';
   const bar=p=>`<div class="hbr"><i style="width:${Math.round(p*100)}%;background:${p>=.85?'#639922':p>=.6?'#EF9F27':'#E24B4A'}"></i></div>`;
@@ -689,7 +693,7 @@ function maybeHonorPopup(){
     <div class="bt"><button class="btn" data-h="view">Xem bảng vinh danh</button><button class="btn primary" data-h="ok">Tuyệt vời!</button></div></div>`;
   document.body.appendChild(o);
   o.onclick=e=>{const h=e.target.closest('[data-h]')?.dataset.h;if(e.target!==o&&!h)return;o.remove();
-    if(h==='view'){wOff=-1;setView('dash');setTimeout(()=>$('#honorCard')?.scrollIntoView({behavior:'smooth',block:'center'}),150)}};
+    if(h==='view'){hOff=-1;setView('dash');setTimeout(()=>$('#honorCard')?.scrollIntoView({behavior:'smooth',block:'center'}),150)}};
 }
 
 // ===================== BẢN ĐỒ =====================
@@ -920,7 +924,7 @@ function renderDash(){
     <div class="seg"><div class="lb">Ballast tuần nội bộ</div><div class="vl">${bTot}</div>${BROUTES.map(([k])=>ln(bShort[k],RS.B[k])).join('')}</div>
   </div>`;
 
-  renderHonor(A,B);
+  renderHonor();
 
   // bảng sà lan
   const mName=`T${wa.getMonth()+1}`;
