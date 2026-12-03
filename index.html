@@ -95,6 +95,10 @@ aside.chat{border-left:1px solid var(--line);background:var(--surface);display:f
 .hpop .nm{font-size:30px;font-weight:700;color:#854F0B;margin:8px 0 4px}
 .hpop .tg{display:inline-block;background:#EAF3DE;color:#27500A;border-radius:999px;padding:2px 10px;font-size:12px;margin:2px;font-weight:600}
 .hpop .bt{margin-top:14px;display:flex;justify-content:center;gap:8px}
+.trl{font-size:11.5px;line-height:1.45;color:var(--text2);white-space:nowrap}
+.trl .d{color:var(--muted);font-variant-numeric:tabular-nums}
+.trl .c-X{color:#1b6b2f;font-weight:600}.trl .c-N{color:#a11d1d;font-weight:600}.trl .c-B{color:#185FA5;font-weight:600}
+#bargeTable td{vertical-align:top}#bargeTable td:nth-child(2),#bargeTable td:last-child{white-space:nowrap}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;border:1.5px solid currentColor;white-space:nowrap}
 .pill .sw{width:8px;height:8px;border-radius:50%;background:currentColor}
 .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:0 6px;font-weight:600}
@@ -487,6 +491,11 @@ function routeStats(ids,a,b){ // chỉ sà lan nội bộ
   // round/sà lan của tuyến = tổng lượt ÷ 2 ÷ số sà lan thực hiện tuyến đó
   ROUTES.forEach(([k])=>{const n=R[k].ids.size;R[k].n=n;R[k].rpb=n?R[k].all/2/n:0});
   return {R,B};
+}
+function tripLines(bid,a,b){
+  const ls=legsOf(bid).filter(l=>l.ts>=a&&l.ts<b).sort((x,y)=>x.ts-y.ts);
+  if(!ls.length)return '<span class="sub">—</span>';
+  return ls.map(l=>{const d=new Date(l.ts);return `<div><span class="d">${pad(d.getDate())}/${pad(d.getMonth()+1)}:</span> <span class="c-${CARGO_L[l.c]||'X'}">${esc(l.c)}</span> ${esc(pj(l.fl)||'?')} → ${esc(pj(l.tl)||'?')}</div>`}).join('');
 }
 function tripTip(bid,a,b){
   const ls=legsOf(bid).filter(l=>l.ts>=a&&l.ts<b).sort((x,y)=>x.ts-y.ts);
@@ -955,9 +964,9 @@ function renderDash(){
 
   // bảng sà lan
   const mName=`T${wa.getMonth()+1}`;
-  const COLS=[['name','Sà lan'],['type','Loại'],['teu','TEU','n'],['st','Tình trạng'],['pos','Vị trí / hành trình'],['X','Xuất','n'],['N','Nhập','n'],['B','Ballast','n'],['legs','Lượt tuần','n'],['rw','Round/tuần','n'],['rm','Round/'+mName,'n'],['upd','Cập nhật']];
+  const COLS=[['name','Sà lan'],['type','Loại'],['teu','TEU','n'],['st','Tình trạng'],['trips','Lượt trong tuần'],['X','Xuất','n'],['N','Nhập','n'],['B','Ballast','n'],['legs','Lượt tuần','n'],['rw','Round/tuần','n'],['rm','Round/'+mName,'n'],['upd','Cập nhật']];
   const posTxt=c=>c.moving?`${pj(c.fl)||'?'} → ${pj(c.tl)}`:pj(c.pl);
-  const val={name:null,type:x=>x.b.type||'',teu:x=>+x.b.teu||0,st:x=>{const i=STATUSES.indexOf(x.c.moving?'Di chuyển':x.c.s);return i<0?99:i},pos:x=>posTxt(x.c)||null,
+  const val={name:null,type:x=>x.b.type||'',teu:x=>+x.b.teu||0,st:x=>{const i=STATUSES.indexOf(x.c.moving?'Di chuyển':x.c.s);return i<0?99:i},trips:x=>{const l=legsOf(x.b.id).filter(q=>q.ts>=A&&q.ts<B).map(q=>q.ts);return l.length?Math.min(...l):null},
     X:x=>x.w.X,N:x=>x.w.N,B:x=>x.w.B,legs:x=>x.w.legs,rw:x=>x.w.round,rm:x=>x.m.round,upd:x=>x.c.upd||null};
   const rows=list.filter(x=>!x.c.catalog||x.w.legs||x.m.legs);
   rows.sort((a,b)=>{const k=BSORT.k;let r;
@@ -968,7 +977,7 @@ function renderDash(){
   rows.forEach(x=>{const c=x.c;const stale=c.upd&&Date.now()-c.upd>12*3600e3;
     bt+=`<tr><td><b>${esc(x.b.name)}</b></td><td>${esc(x.b.type||'')}</td><td class="n">${x.b.teu||'—'}</td>
     <td><span class="pill" style="color:var(${ST_VAR[c.s]})"><span class="sw"></span>${esc(c.s)}</span>${c.auto?' <span class="auto">tự động</span>':''}</td>
-    <td>${c.moving?`${esc(pj(c.fl)||'?')} → ${esc(pj(c.tl))} · ETA ${fmt(c.eta)}`:esc(pj(c.pl)||'—')}${c.c?` <span class="sub">(${esc(c.c)})</span>`:''}</td>
+    <td class="trl">${tripLines(x.b.id,A,B)}</td>
     <td class="n">${x.w.X||''}</td><td class="n">${x.w.N||''}</td><td class="n">${x.w.B||''}</td><td class="n" title="${esc(tripTip(x.b.id,A,B))}" style="cursor:help">${x.w.legs}</td><td class="n"><b>${num(x.w.round)}</b></td><td class="n">${num(x.m.round)}</td>
     <td class="${stale?'stale':'sub'}" title="${c.upd?fmt(c.upd):''}">${c.upd?ago(c.upd):'—'}</td></tr>`});
   $('#bargeTable').innerHTML=list.length?bt:'<tr><td class="empty">Chưa có sà lan.</td></tr>';
