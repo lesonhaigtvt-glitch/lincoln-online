@@ -667,7 +667,8 @@ function renderHonor(){
     r.slice(3,6).map((x,i)=>`<div class="hrw"><span>${i+4}</span><b>${esc(x.b.name)}</b>${bar(x.pct)}<b>${pctTxt(x.pct)}</b><span>${x.legs} lượt</span></div>`).join('');
 }
 function honorMe(){
-  const el=$('#honorMe');if(!el)return;const bid=F.bid;
+  const el=$('#honorMe');if(!el)return;
+  el.innerHTML='';return; // đã tắt dòng thứ hạng trên trang sà lanconst bid=F.bid;
   if(!bid||barges[bid]?.type==='Vendor'){el.innerHTML='';return}
   const a=monday(Date.now()).getTime();const r=thisWeekRank();const i=r.findIndex(x=>x.b.id===bid);
   const me=i>=0?r[i]:honorOf(bid,a,a+7*864e5);const nm=esc(bName(bid));
