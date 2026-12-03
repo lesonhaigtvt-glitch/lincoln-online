@@ -280,10 +280,13 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
 
   <!-- DANH MỤC -->
   <section id="v-fleet" hidden>
-    <div class="card" id="pinCard" hidden>
-      <h2>Mở quyền quản lý</h2>
-      <div class="row"><div class="field"><label>Mã PIN quản lý</label><input id="pinIn" type="password" style="width:160px"></div><button class="btn primary" id="pinBtn" style="align-self:flex-end">Mở khoá</button></div>
+    <div class="card" id="gateCard" hidden>
+      <h2>🔒 Vào danh mục sà lan</h2>
+      <div class="sub" style="margin-bottom:10px">Nhập tên người cập nhật để xem, tạo và chỉnh sửa danh mục.</div>
+      <div class="row"><div class="field"><label>Tên người cập nhật</label><input id="gateIn" placeholder="Nhập tên của bạn" autocomplete="off" style="width:220px"></div><button class="btn primary" id="gateBtn" style="align-self:flex-end">Vào danh mục</button></div>
+      <div id="gateErr" style="color:var(--s8);font-size:13px;margin-top:6px"></div>
     </div>
+    <div id="fleetBody">
     <div class="card" id="addCard">
       <h2>Thêm sà lan</h2>
       <div class="row">
@@ -294,8 +297,9 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       </div>
     </div>
     <div class="card">
-      <h2>Danh mục sà lan <span class="sub" id="fleetSub"></span></h2>
+      <h2>Danh mục sà lan <span class="sub" id="fleetSub"></span><span id="whoBox" style="margin-left:auto;font-size:13px;font-weight:400;color:var(--text2);white-space:nowrap"></span></h2>
       <div class="tablewrap"><table id="fleetTable"></table></div>
+    </div>
     </div>
   </section>
 </main>
@@ -988,15 +992,30 @@ function renderCharts(list,A,B){
 
 // ===================== DANH MỤC =====================
 let delArm=null;
+const EDITORS=['thomas','lincoln','eric','tony','ethan']; // người được vào Danh mục
+const capName=n=>n?String(n).charAt(0).toUpperCase()+String(n).slice(1):'';
+let editor=null;try{const v=(localStorage.getItem('salan.editor')||'').toLowerCase();if(EDITORS.includes(v))editor=v}catch(e){}
+$('#gateBtn').onclick=()=>{const v=$('#gateIn').value.trim().toLowerCase();
+  if(!EDITORS.includes(v)){$('#gateErr').textContent='Tên không có trong danh sách người cập nhật.';return}
+  editor=v;try{localStorage.setItem('salan.editor',v)}catch(e){}$('#gateIn').value='';$('#gateErr').textContent='';toast('Xin chào '+capName(v));renderFleet()};
+$('#gateIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#gateBtn').click()});
+$('#gateIn').addEventListener('input',()=>$('#gateErr').textContent='');
+$('#whoBox').addEventListener('click',e=>{if(!e.target.closest('[data-logout]'))return;editor=null;try{localStorage.removeItem('salan.editor')}catch(e){}renderFleet()});
+function catEdit(){return MODE==='claude'?canAdmin:true} // trên Claude: chỉ Editor/Owner; trên website: người đã nhập tên
 function renderFleet(){
+  $('#gateCard').hidden=!!editor;$('#fleetBody').hidden=!editor;
+  if(!editor)return;
+  const canAdmin=catEdit();
+  $('#whoBox').innerHTML=`Người cập nhật: <b>${esc(capName(editor))}</b> · <a href="#fleet" data-logout style="color:var(--accent)">Đổi người</a>`;
   const list=bargeList();
   const ns=list.filter(b=>b.standby).length;
   $('#fleetSub').textContent=`${list.length} sà lan${ns?` · ${ns} đang Standby (ẩn khỏi hệ thống)`:''}`;
-  $('#addCard').hidden=!canAdmin;$('#pinCard').hidden=canAdmin||!(MODE!=='claude'&&MANAGER_PIN);
-  let h=`<tr><th>Tên</th><th>Loại hình</th><th>Sức chở (TEU)</th><th>Tình trạng</th><th title="Tích để tạm ngưng khai thác: sà lan bị ẩn khỏi trang cập nhật, bản đồ và chỉ số">Standby</th>${canAdmin?'<th></th>':''}</tr>`;
+  $('#addCard').hidden=!canAdmin;
+  let h=`<tr><th>Tên</th><th>Loại hình</th><th>Sức chở (TEU)</th><th>Người tạo</th><th>Tình trạng</th><th title="Tích để tạm ngưng khai thác: sà lan bị ẩn khỏi trang cập nhật, bản đồ và chỉ số">Standby</th>${canAdmin?'<th></th>':''}</tr>`;
   list.forEach(b=>{const c=cur(b.id);h+=`<tr class="${b.standby?'sbyRow':''}"><td><b>${esc(b.name)}</b></td>
     <td>${canAdmin?`<select data-type="${esc(b.id)}"><option ${b.type==='Nội bộ'?'selected':''}>Nội bộ</option><option ${b.type==='Vendor'?'selected':''}>Vendor</option></select>`:esc(b.type)}</td>
     <td>${canAdmin?`<input type="number" min="0" style="width:90px" data-teu="${esc(b.id)}" value="${b.teu??''}" placeholder="—">`:(b.teu||'—')}</td>
+    <td title="${b.createdAt?fmt(b.createdAt):''}">${b.createdBy?esc(capName(b.createdBy)):'<span class="sub">—</span>'}</td>
     <td><span class="pill" style="color:var(${ST_VAR[c.s]})">${esc(c.s)}</span></td>
     <td>${canAdmin?`<label class="sw"><input type="checkbox" data-sby="${esc(b.id)}" ${b.standby?'checked':''}><span>${b.standby?'Standby':'Khai thác'}</span></label>`:(b.standby?'Standby':'—')}</td>
     ${canAdmin?`<td><button class="btn small danger" data-del="${esc(b.id)}">${delArm===b.id?'Bấm lần nữa để xoá':'Xoá'}</button></td>`:''}</tr>`});
@@ -1011,7 +1030,8 @@ $('#addBtn').onclick=async()=>{
   const name=$('#nName').value.trim().toUpperCase();if(!name)return toast('Nhập tên sà lan');
   const id=slug(name);if(!id)return toast('Tên không hợp lệ');if(barges[id])return toast('Sà lan '+name+' đã có');
   const teu=$('#nTeu').value===''?null:Math.max(0,+$('#nTeu').value);
-  try{await bargeWrite(id,{name,type:$('#nType').value,teu,order:Date.now()});$('#nName').value='';$('#nTeu').value='';toast('Đã thêm '+name)}catch(e){}
+  if(!editor)return toast('Nhập tên người cập nhật trước');
+  try{await bargeWrite(id,{name,type:$('#nType').value,teu,order:Date.now(),createdBy:editor,createdAt:Date.now()});$('#nName').value='';$('#nTeu').value='';toast('Đã thêm '+name)}catch(e){}
 };
 $('#fleetTable').addEventListener('change',e=>{
   const t=e.target;
@@ -1078,7 +1098,6 @@ async function sendChat(){
   if(!DB){chat.unshift(msg);persistLocal();renderAll();return}
   try{await queue(()=>DB.collection('chat').add(msg))}catch(e){ta.value=text}
 }
-$('#pinBtn').onclick=()=>{if($('#pinIn').value===MANAGER_PIN){canAdmin=true;try{localStorage.setItem('salan.pin',MANAGER_PIN)}catch(e){}toast('Đã mở quyền quản lý');renderFleet()}else toast('Sai mã PIN')};
 $('#myName').addEventListener('change',e=>{myName=e.target.value.trim();try{localStorage.setItem('salan.name',myName)}catch(e){}});
 $('#fab').onclick=()=>$('#chat').classList.add('open');$('#chatClose').onclick=()=>$('#chat').classList.remove('open');
 
