@@ -109,6 +109,7 @@ aside.chat.open{display:flex}
 .mwrap{position:fixed;inset:0;z-index:90;background:rgba(11,37,69,.45);display:grid;place-items:center;padding:16px}
 .mbox{background:var(--surface);border-radius:14px;padding:18px 20px;width:min(480px,96vw);box-shadow:0 20px 50px rgba(11,37,69,.3)}
 .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mgrid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text2)}
+.mgrid label select+select{margin-top:4px}
 .mgrid select,.mgrid input{border:1px solid var(--line2);border-radius:8px;padding:7px 9px;background:var(--surface)}
 .wlg{display:flex;gap:14px;font-size:12px;color:var(--text2);margin-bottom:8px;flex-wrap:wrap}.wlg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .wbr{display:grid;grid-template-columns:90px 1fr 80px;gap:10px;align-items:center;font-size:13px;margin:6px 0;cursor:help}
@@ -1084,7 +1085,9 @@ function askEditor(then){
   o.querySelector('#mOk').onclick=go;inp.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
 }
 const ALL_PORTS=PICK_ORDER.flatMap(id=>RBY[id].ports);
-function portSel(id,val){return `<select id="${id}" style="width:100%">${ALL_PORTS.map(p=>`<option ${p===val?'selected':''}>${esc(p)}</option>`).join('')}</select>`}
+function portSel(id,val,opt){return `<select id="${id}" style="width:100%">${opt?`<option value="" ${val?'':'selected'}>— không có cảng thứ 2 —</option>`:''}${ALL_PORTS.map(p=>`<option ${p===val?'selected':''}>${esc(p)}</option>`).join('')}</select>`}
+function portPair(id,arr,lbl){return `<label>${lbl}${portSel(id,(arr||[])[0])}${portSel(id+'2',(arr||[])[1],true)}</label>`}
+const readPair=(o,id)=>[o.querySelector('#'+id).value,o.querySelector('#'+id+'2').value].filter((p,i,a)=>p&&a.indexOf(p)===i);
 // Sửa / xoá / thêm lượt. key bắt đầu bằng "A" = lượt thêm tay.
 function editTrip(bid,key){
   askEditor(()=>{
@@ -1095,14 +1098,14 @@ function editTrip(bid,key){
     const d=new Date(t.end);const dv=`${ymd(d)}T${hm(d)}`;
     const title=isNew?`＋ Thêm lượt – ${esc(bName(bid))}`:`✎ Sửa lượt – ${esc(bName(bid))}`;
     const info=isNew?'Dùng khi sà lan quên hoặc bỏ qua cập nhật một chuyến. Ngày giờ kết thúc quyết định lượt được tính vào tuần nào.'
-      :t.added?`Lượt thêm tay bởi ${esc(capName(t.fix?.by))}`:`Gốc: ${esc(t.c)} ${esc(pj(t.fl)||'?')} → ${esc(pj(t.tl)||'?')}${t.fix?` · đã chỉnh bởi ${esc(capName(t.fix.by))}`:''}`;
+      :t.added?`Lượt thêm tay bởi ${esc(capName(t.fix?.by))}`:((g=>`Gốc (sà lan khai): ${esc(g.c)} ${esc(pj(g.fl)||'?')} → ${esc(pj(g.tl)||'?')}`)(tripsOf(bid).find(x=>String(x.start)===key)||t))+`${t.fix?` · đã chỉnh bởi ${esc(capName(t.fix.by))}`:''}`;
     const o=modal(`<h3 style="margin:0 0 4px">${title}</h3>
       <div class="sub" style="margin-bottom:12px">${info}</div>
       <div class="mgrid">
         <label>Loại hình<select id="mC">${CARGO.map(c=>`<option ${c===t.c?'selected':''}>${c}</option>`).join('')}</select></label>
         <label>Ngày giờ kết thúc<input type="datetime-local" id="mEnd" value="${dv}"></label>
-        <label>Cảng xếp / đi${portSel('mFl',(t.fl||[])[0])}</label>
-        <label>Cảng dỡ / đến${portSel('mTl',(t.tl||[])[0])}</label>
+        ${portPair('mFl',t.fl,'Cảng xếp / đi (tối đa 2)')}
+        ${portPair('mTl',t.tl,'Cảng dỡ / đến (tối đa 2)')}
       </div>
       <div class="row" style="margin-top:14px;justify-content:space-between">
         <span>${isNew?'':`<button class="btn danger" id="mDel">${t.deleted?'↺ Khôi phục lượt':'🗑 Xoá lượt'}</button>`}${t.fix&&!t.deleted&&!t.added?' <button class="btn" id="mReset">Bỏ chỉnh sửa</button>':''}</span>
@@ -1118,7 +1121,7 @@ function editTrip(bid,key){
     o.querySelector('#mSave').onclick=async()=>{
       const end=new Date(o.querySelector('#mEnd').value).getTime();if(isNaN(end))return toast('Nhập ngày giờ kết thúc');
       if(end>Date.now()+5*60e3)return toast('Ngày giờ kết thúc không được ở tương lai');
-      const fl=[o.querySelector('#mFl').value],tl=[o.querySelector('#mTl').value];if(fl[0]===tl[0])return toast('Cảng đi và cảng đến phải khác nhau');
+      const fl=readPair(o,'mFl'),tl=readPair(o,'mTl');if(fl.some(p=>tl.includes(p)))return toast('Cảng đi và cảng đến không được trùng nhau');
       const v={c:o.querySelector('#mC').value,fl,tl,end};
       if(t.added)v.add=true;
       await saveFix(bid,isNew?'A'+Date.now().toString(36):key,v).catch(()=>{});o.remove();
