@@ -116,6 +116,8 @@ aside.chat.open{display:flex}
 .wbr .v{text-align:right;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}.wbr .v small{color:var(--muted);font-weight:400}
 .arow{display:grid;grid-template-columns:52px 1fr auto 44px 20px;gap:8px;align-items:center;font-size:13px;padding:7px 4px;border-top:1px solid var(--line);cursor:pointer;border-radius:6px}
 .arow:first-child{border-top:0}.arow:hover{background:var(--accent-soft)}.arow .ah{text-align:right;font-variant-numeric:tabular-nums}.arow .ap{opacity:.45}.arow:hover .ap{opacity:1}
+.anote{grid-column:1/-1;font-size:12px;color:var(--text);background:#FFF8E6;border:1px solid #F3DCA0;border-radius:6px;padding:4px 8px;margin-top:2px}.anote span{color:var(--muted);font-size:11px}
+.rchips{display:flex;flex-wrap:wrap;gap:6px}
 .atg{display:inline-block;font-size:11px;padding:1px 7px;border-radius:4px;border:1.5px solid;white-space:nowrap}
 .ucell{display:flex;align-items:center;gap:6px;min-width:120px;cursor:help}.ucell b{font-size:12px;font-variant-numeric:tabular-nums;min-width:32px;text-align:right}
 .ubar{flex:1;display:flex;height:9px;border-radius:3px;overflow:hidden;background:var(--surface2)}.ubar i{display:block;height:100%}
@@ -300,7 +302,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
     <div class="card">
       <h2>🚨 Cần xử lý ngay</h2><div class="sub" id="alertSub" style="margin:-6px 0 10px"></div>
       <div id="alertBox"></div>
-      <div class="sub" style="margin-top:8px">Tính theo thời điểm hiện tại. Bấm vào sà lan để mở khung trao đổi và nhắn ngay.</div>
+      <div class="sub" style="margin-top:8px">Tính theo thời điểm hiện tại. Bấm vào sà lan để nêu lý do chờ / chậm (cần nhập tên người cập nhật).</div>
     </div>
     </div>
     <div class="gap"></div>
@@ -791,8 +793,9 @@ function renderAlert(){
   if(!rows.length){el.innerHTML='<div class="empty">✅ Không có sà lan nào cần xử lý.</div>';return}
   const tag=r=>{if(r.kind==='stale')return '<span class="atg" style="background:#F1EFE8;border-color:#888780;color:#444441">chưa cập nhật</span>';
     const s=r.c.s;const [bg,bd,t]=(CHIP[s]||CHIP['Chưa cập nhật']);return `<span class="atg" style="background:${bg};border-color:${bd};color:${t}">${esc(s.charAt(0).toLowerCase()+s.slice(1))}</span>`};
-  el.innerHTML=rows.slice(0,10).map(r=>`<div class="arow" data-ping="${esc(r.b.name)}" title="Bấm để nhắn cho ${esc(r.b.name)}">
-    <b>${esc(r.b.name)}</b><span>${esc(pj(r.c.pl)||pj(r.c.tl)||'—')}</span>${tag(r)}<b class="ah" style="color:${r.kind==='stale'?'#854F0B':'#A32D2D'}">${Math.round(r.h)}h</b><span class="ap">💬</span></div>`).join('')
+  el.innerHTML=rows.slice(0,10).map(r=>{const n=noteOf(r.b.id,r.c);return `<div class="arow" data-reason="${esc(r.b.id)}" title="Bấm để ${n?'sửa':'nêu'} lý do">
+    <b>${esc(r.b.name)}</b><span>${esc(pj(r.c.pl)||pj(r.c.tl)||'—')}</span>${tag(r)}<b class="ah" style="color:${r.kind==='stale'?'#854F0B':'#A32D2D'}">${Math.round(r.h)}h</b><span class="ap">📝</span>
+    ${n?`<div class="anote">💬 ${esc(n.text)} <span>— ${esc(capName(n.by))}, ${fmt(n.at)}</span></div>`:''}</div>`}).join('')
     +(rows.length>10?`<div class="sub" style="margin-top:6px">+${rows.length-10} sà lan khác</div>`:'');
 }
 // ===== Bảng D: tỷ lệ khai thác trong tuần (chạy / xếp-dỡ / chờ) =====
@@ -810,6 +813,32 @@ function utilCell(u){
   if(!u.tot)return '<span class="sub">—</span>';
   const p=k=>Math.round(u[k]/u.tot*100);const hh=k=>Math.round(u[k]/3600e3);
   return `<div class="ucell" title="Chạy ${hh('run')}h (${p('run')}%) · Xếp/dỡ ${hh('work')}h (${p('work')}%) · Chờ ${hh('wait')}h (${p('wait')}%)"><div class="ubar"><i style="width:${p('run')}%;background:#85B7EB"></i><i style="width:${p('work')}%;background:#639922"></i><i style="width:${p('wait')}%;background:#D3D1C7"></i></div><b>${Math.round(u.pct*100)}%</b></div>`;
+}
+// ===== Lý do chờ / chậm (điều độ nhập, cần tên người cập nhật) =====
+// Lưu vào status/<sà lan>.note, gắn với mốc hiện tại; khi sà lan khai tình trạng mới thì lý do tự hết.
+const REASONS=['Cảng kẹt cầu / chưa có cầu','Chờ hàng / chờ lệnh','Chờ con nước / thời tiết','Sà lan sửa chữa','Chờ chứng từ / chốt hàng','Sà lan quên cập nhật'];
+const epiKey=c=>String(c.since||c.upd||'');
+function noteOf(bid,c){const n=statuses[bid]?.note;return n&&n.for===epiKey(c)?n:null}
+async function saveNote(bid,note){
+  if(!DB){if(statuses[bid]){if(note)statuses[bid].note=note;else delete statuses[bid].note}persistLocal();renderAll();return}
+  await queue(()=>DB.collection('status').doc(bid).update({note:note||null}));
+}
+function editReason(bid){
+  askEditor(()=>{
+    const c=cur(bid);const n=noteOf(bid,c);
+    const o=modal(`<h3 style="margin:0 0 4px">📝 Lý do – ${esc(bName(bid))}</h3>
+      <div class="sub" style="margin-bottom:10px">${esc(c.s)}${pj(c.pl)?' tại '+esc(pj(c.pl)):''}. Lý do sẽ tự xoá khi sà lan cập nhật tình trạng mới.</div>
+      <div class="rchips">${REASONS.map(r=>`<button class="btn small" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+      <textarea id="mR" rows="3" maxlength="200" placeholder="Nhập lý do / hướng xử lý" style="width:100%;margin-top:8px;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;resize:vertical">${esc(n?.text||'')}</textarea>
+      <div class="row" style="margin-top:12px;justify-content:space-between">
+        <span>${n?'<button class="btn danger" id="mRDel">Xoá lý do</button>':''}</span>
+        <span><button class="btn" data-mclose>Huỷ</button> <button class="btn primary" id="mRSave">Lưu</button></span></div>`);
+    const ta=o.querySelector('#mR');ta.focus();
+    o.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ta.value=ta.value.trim()?ta.value.trim()+'; '+b.dataset.r:b.dataset.r;ta.focus()});
+    o.querySelector('#mRSave').onclick=async()=>{const t=ta.value.trim();if(!t)return toast('Nhập lý do');
+      await saveNote(bid,{text:t.slice(0,200),by:editor,at:Date.now(),for:epiKey(c)}).catch(()=>{});o.remove();toast('Đã lưu lý do cho '+bName(bid))};
+    o.querySelector('#mRDel')?.addEventListener('click',async()=>{await saveNote(bid,null).catch(()=>{});o.remove();toast('Đã xoá lý do')});
+  });
 }
 function renderHonor(){
   const [wa,wb]=weekRange(hOff);const A=wa.getTime(),B=wb.getTime();
@@ -1100,8 +1129,7 @@ function editTrip(bid,key){
 
 // ===================== PHẦN 2: DASHBOARD =====================
 let wOff=0;let BSORT={k:'name',d:1};
-document.addEventListener('click',e=>{const r=e.target.closest('[data-ping]');if(!r)return;const c=$('#chat');if(!c.classList.contains('open'))$('#fab').click();
-  const t=$('#chatText');t.value='@'+r.dataset.ping+' '+t.value.replace(/^@\S+\s*/,'');t.focus();t.setSelectionRange(t.value.length,t.value.length)});
+document.addEventListener('click',e=>{const r=e.target.closest('[data-reason]');if(r)editReason(r.dataset.reason)});
 $('#bargeTable').addEventListener('click',e=>{const a=e.target.closest('[data-addtrip]');if(a){e.stopPropagation();editTrip(a.dataset.addtrip,null);return}
   const b=e.target.closest('[data-trip]');if(!b)return;e.stopPropagation();const [bid,key]=b.dataset.trip.split('|');editTrip(bid,key)});
 $('#bargeTable').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;
