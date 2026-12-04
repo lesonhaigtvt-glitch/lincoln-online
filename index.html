@@ -100,7 +100,7 @@ aside.chat.open{display:flex}
 .trl{font-size:11.5px;line-height:1.45;color:var(--text2);white-space:nowrap}
 .trl .d{color:var(--muted);font-variant-numeric:tabular-nums}
 .trl .c-X{color:#1b6b2f;font-weight:600}.trl .c-N{color:#a11d1d;font-weight:600}.trl .c-B{color:#185FA5;font-weight:600}
-#bargeTable td{vertical-align:top}#bargeTable td:nth-child(2),#bargeTable td:last-child{white-space:nowrap}
+#bargeTable td{vertical-align:top}#bargeTable td:nth-child(1),#bargeTable td:nth-child(2),#bargeTable td:last-child{white-space:nowrap}
 .tadd{border:1px dashed var(--line2);background:transparent;color:var(--accent);cursor:pointer;padding:0 6px;font-size:11px;border-radius:5px;margin-top:2px}
 .tadd:hover{background:var(--accent-soft);border-style:solid}
 .tedit{border:0;background:transparent;color:var(--muted);cursor:pointer;padding:0 3px;font-size:12px;border-radius:4px}
@@ -110,6 +110,16 @@ aside.chat.open{display:flex}
 .mbox{background:var(--surface);border-radius:14px;padding:18px 20px;width:min(480px,96vw);box-shadow:0 20px 50px rgba(11,37,69,.3)}
 .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mgrid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text2)}
 .mgrid select,.mgrid input{border:1px solid var(--line2);border-radius:8px;padding:7px 9px;background:var(--surface)}
+.wlg{display:flex;gap:14px;font-size:12px;color:var(--text2);margin-bottom:8px;flex-wrap:wrap}.wlg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.wbr{display:grid;grid-template-columns:90px 1fr 80px;gap:10px;align-items:center;font-size:13px;margin:6px 0;cursor:help}
+.wbr .nm{font-weight:600;color:var(--text)}.wbr .tr{display:flex;height:16px;border-radius:5px;overflow:hidden;background:var(--surface2)}
+.wbr .v{text-align:right;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}.wbr .v small{color:var(--muted);font-weight:400}
+.arow{display:grid;grid-template-columns:52px 1fr auto 44px 20px;gap:8px;align-items:center;font-size:13px;padding:7px 4px;border-top:1px solid var(--line);cursor:pointer;border-radius:6px}
+.arow:first-child{border-top:0}.arow:hover{background:var(--accent-soft)}.arow .ah{text-align:right;font-variant-numeric:tabular-nums}.arow .ap{opacity:.45}.arow:hover .ap{opacity:1}
+.atg{display:inline-block;font-size:11px;padding:1px 7px;border-radius:4px;border:1.5px solid;white-space:nowrap}
+.ucell{display:flex;align-items:center;gap:6px;min-width:120px;cursor:help}.ucell b{font-size:12px;font-variant-numeric:tabular-nums;min-width:32px;text-align:right}
+.ubar{flex:1;display:flex;height:9px;border-radius:3px;overflow:hidden;background:var(--surface2)}.ubar i{display:block;height:100%}
+.vtag{font-size:10px;background:var(--surface2);border:1px solid var(--line2);color:var(--muted);border-radius:4px;padding:0 4px;font-weight:600}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;border:1.5px solid currentColor;white-space:nowrap}
 .pill .sw{width:8px;height:8px;border-radius:50%;background:currentColor}
 .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:0 6px;font-weight:600}
@@ -281,14 +291,23 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       </div>
     </div>
     <div class="gap"></div>
+    <div class="grid2">
     <div class="card">
-      <h2>Xu hướng round 8 tuần <span class="sub">tổng round của đội · Nội bộ vs Vendor</span></h2>
-      <div class="chartbox"><canvas id="chTrend"></canvas></div>
+      <h2>⏱ Thời gian chờ tại cảng</h2><div class="sub" id="waitSub" style="margin:-6px 0 10px"></div>
+      <div id="waitBox"></div>
+      <div class="sub" style="margin-top:8px">Chờ xếp = từ lúc khai Chờ xếp đến Đang xếp; chờ dỡ = từ lúc khai Chờ dỡ (hoặc tới ETA) đến Đang dỡ. Rê chuột vào từng cảng để xem chi tiết.</div>
     </div>
+    <div class="card">
+      <h2>🚨 Cần xử lý ngay</h2><div class="sub" id="alertSub" style="margin:-6px 0 10px"></div>
+      <div id="alertBox"></div>
+      <div class="sub" style="margin-top:8px">Tính theo thời điểm hiện tại. Bấm vào sà lan để mở khung trao đổi và nhắn ngay.</div>
+    </div>
+    </div>
+    <div class="gap"></div>
     <div class="card">
       <h2>Chỉ số từng sà lan</h2>
       <div class="tablewrap"><table id="bargeTable"></table></div>
-      <div class="sub" style="margin-top:8px">Mỗi chuyến Xuất / Nhập / Ballast = 1 lượt, tính khi chuyến kết thúc (khai Chờ dỡ / Đang dỡ hoặc tới ETA). Round = tổng lượt ÷ 2. Tuần tính từ Thứ 2 đến Chủ nhật. Bấm ✎ cạnh từng lượt để sửa hoặc xoá, ＋ Thêm lượt để bổ sung chuyến sà lan quên cập nhật (cần nhập tên người cập nhật).</div>
+      <div class="sub" style="margin-top:8px">Khai thác tuần = % thời gian sà lan chạy (xanh dương) + xếp/dỡ (xanh lá) so với tổng thời gian, phần xám là nằm chờ. Mỗi chuyến Xuất / Nhập / Ballast = 1 lượt, tính khi chuyến kết thúc (khai Chờ dỡ / Đang dỡ hoặc tới ETA). Round = tổng lượt ÷ 2. Tuần tính từ Thứ 2 đến Chủ nhật. Bấm ✎ cạnh từng lượt để sửa hoặc xoá, ＋ Thêm lượt để bổ sung chuyến sà lan quên cập nhật (cần nhập tên người cập nhật).</div>
     </div>
   </section>
 
@@ -722,6 +741,76 @@ const MEDAL=['🏆','🥈','🥉'];
 function thisWeekRank(){const a=monday(Date.now()).getTime();return honorRank(a,a+7*864e5)}
 let hOff=0; // bảng vinh danh: mặc định tuần hiện tại, độc lập với tuần của các chỉ số
 $('#honorCard').addEventListener('click',e=>{const b=e.target.closest('[data-hw]');if(!b)return;const v=+b.dataset.hw;hOff=v===0?0:hOff+v;renderDash()});
+// ===== Thời gian chờ tại cảng =====
+// Chờ xếp → Đang xếp (cảng xếp); Chờ dỡ hoặc tới ETA → Đang dỡ (cảng dỡ). Chỉ tính khi sà lan khai đủ 2 mốc; bỏ qua lần chờ > 96 giờ (thường do quên cập nhật).
+function waitsOf(bid){
+  const evs=eventsOf(bid).filter(e=>e&&e.k==='st2').sort((a,b)=>a.ts-b.ts);
+  const out=[];let lw=null,uw=null,dc=null;
+  const push=(kind,w,end)=>{const h=(end-w.start)/3600e3;if(h>0&&h<=96)out.push({kind,port:w.port,h,end})};
+  for(const e of evs){
+    if(dc&&dc.eta&&dc.eta<=e.ts&&e.c!=='Ballast'&&dc.c!=='Ballast'&&!uw)uw={port:(dc.tl||[])[0],start:dc.eta};
+    switch(e.s){
+      case 'Chờ xếp': if(!lw||lw.port!==(e.fl||[])[0])lw={port:(e.fl||[])[0],start:e.ts};uw=null;dc=null;break;
+      case 'Đang xếp': case 'Chờ chốt': if(lw&&e.s==='Đang xếp')push('load',lw,e.ts);lw=null;uw=null;dc=null;break;
+      case 'Di chuyển': lw=null;uw=null;dc=e;break;
+      case 'Chờ dỡ': if(!uw)uw={port:(e.tl||[])[0],start:e.ts};dc=null;lw=null;break;
+      case 'Đang dỡ': if(uw)push('unload',uw,e.ts);uw=null;dc=null;lw=null;break;
+      default: lw=null;uw=null;dc=null;
+    }
+  }
+  return out;
+}
+function renderWait(A,B){
+  const el=$('#waitBox');if(!el)return;
+  const P={};
+  bargeList().forEach(b=>waitsOf(b.id).forEach(w=>{if(!w.port||w.end<A||w.end>=B)return;
+    const p=P[w.port]||(P[w.port]={l:0,nl:0,u:0,nu:0});if(w.kind==='load'){p.l+=w.h;p.nl++}else{p.u+=w.h;p.nu++}}));
+  const rows=Object.entries(P).map(([port,p])=>({port,...p,avg:(p.l+p.u)/(p.nl+p.nu),n:p.nl+p.nu})).sort((a,b)=>b.avg-a.avg).slice(0,8);
+  const last=new Date(B-864e5);
+  $('#waitSub').textContent=`tuần ${fmtD(new Date(A))} – ${fmtD(last)} · giờ trung bình mỗi lần chờ · xếp từ lâu nhất`;
+  if(!rows.length){el.innerHTML='<div class="empty">Chưa có dữ liệu chờ trong tuần này. Bảng cần sà lan khai đủ Chờ xếp → Đang xếp hoặc Chờ dỡ → Đang dỡ.</div>';return}
+  const max=Math.max(...rows.map(r=>r.avg));const h1=x=>(Math.round(x*10)/10).toLocaleString('vi-VN');
+  el.innerHTML=`<div class="wlg"><span><i style="background:#97C459"></i>Chờ xếp</span><span><i style="background:#F09595"></i>Chờ dỡ</span><span class="sub">· số sau dấu chấm = số lần chờ</span></div>`+
+    rows.map(r=>{const tot=r.l+r.u||1;const w=r.avg/max*100;
+      const tip=`${r.port}: ${r.nl?`chờ xếp TB ${h1(r.l/r.nl)}h (${r.nl} lần)`:'không có chờ xếp'} · ${r.nu?`chờ dỡ TB ${h1(r.u/r.nu)}h (${r.nu} lần)`:'không có chờ dỡ'}`;
+      return `<div class="wbr" title="${esc(tip)}"><span class="nm">${esc(r.port)}</span><div class="tr"><div style="width:${w*r.l/tot}%;background:#97C459"></div><div style="width:${w*r.u/tot}%;background:#F09595"></div></div><span class="v">${h1(r.avg)}h <small>·${r.n}</small></span></div>`}).join('');
+}
+// ===== Bảng C: Cần xử lý ngay =====
+const ALERT_H=12; // ngưỡng giờ
+function renderAlert(){
+  const el=$('#alertBox');if(!el)return;const now=Date.now();
+  const rows=[];
+  bargeList().forEach(b=>{const c=cur(b.id);if(c.standby||c.s==='Chưa cập nhật')return;
+    const sinceUpd=c.upd?(now-c.upd)/3600e3:0;
+    if(['Chờ xếp','Chờ dỡ','Chờ chốt'].includes(c.s)&&c.since){const h=(now-c.since)/3600e3;if(h>=ALERT_H){rows.push({b,c,h,kind:'wait'});return}}
+    if(sinceUpd>=ALERT_H&&!c.moving)rows.push({b,c,h:sinceUpd,kind:'stale'});
+    else if(c.moving&&c.eta&&now-c.eta>=ALERT_H*3600e3)rows.push({b,c,h:(now-c.eta)/3600e3,kind:'late'});
+  });
+  rows.sort((a,b)=>b.h-a.h);
+  $('#alertSub').textContent=`chờ ≥ ${ALERT_H} giờ hoặc chưa cập nhật ≥ ${ALERT_H} giờ · ${rows.length} sà lan`;
+  if(!rows.length){el.innerHTML='<div class="empty">✅ Không có sà lan nào cần xử lý.</div>';return}
+  const tag=r=>{if(r.kind==='stale')return '<span class="atg" style="background:#F1EFE8;border-color:#888780;color:#444441">chưa cập nhật</span>';
+    const s=r.c.s;const [bg,bd,t]=(CHIP[s]||CHIP['Chưa cập nhật']);return `<span class="atg" style="background:${bg};border-color:${bd};color:${t}">${esc(s.charAt(0).toLowerCase()+s.slice(1))}</span>`};
+  el.innerHTML=rows.slice(0,10).map(r=>`<div class="arow" data-ping="${esc(r.b.name)}" title="Bấm để nhắn cho ${esc(r.b.name)}">
+    <b>${esc(r.b.name)}</b><span>${esc(pj(r.c.pl)||pj(r.c.tl)||'—')}</span>${tag(r)}<b class="ah" style="color:${r.kind==='stale'?'#854F0B':'#A32D2D'}">${Math.round(r.h)}h</b><span class="ap">💬</span></div>`).join('')
+    +(rows.length>10?`<div class="sub" style="margin-top:6px">+${rows.length-10} sà lan khác</div>`:'');
+}
+// ===== Bảng D: tỷ lệ khai thác trong tuần (chạy / xếp-dỡ / chờ) =====
+function utilOf(bid,A,B){
+  const evs=eventsOf(bid).filter(e=>e&&e.k==='st2').sort((a,b)=>a.ts-b.ts);
+  const end=Math.min(B,Date.now());const r={run:0,work:0,wait:0};
+  const add=(k,s,e)=>{s=Math.max(s,A);e=Math.min(e,end);if(e>s)r[k]+=(e-s)};
+  for(let i=0;i<evs.length;i++){const e=evs[i];const nx=i+1<evs.length?evs[i+1].ts:end;if(nx<=A||e.ts>=end)continue;
+    if(e.s==='Di chuyển'){const eta=e.eta&&e.eta<nx?e.eta:nx;add('run',e.ts,eta);add('wait',eta,nx)}
+    else if(e.s==='Đang xếp'||e.s==='Đang dỡ')add('work',e.ts,Math.min(nx,e.ts+24*3600e3)); // xếp/dỡ quá 24h không cập nhật: phần dư không tính
+    else if(e.s==='Chờ xếp'||e.s==='Chờ dỡ'||e.s==='Chờ chốt')add('wait',e.ts,nx);}
+  const tot=r.run+r.work+r.wait;return {...r,tot,pct:tot?(r.run+r.work)/tot:null};
+}
+function utilCell(u){
+  if(!u.tot)return '<span class="sub">—</span>';
+  const p=k=>Math.round(u[k]/u.tot*100);const hh=k=>Math.round(u[k]/3600e3);
+  return `<div class="ucell" title="Chạy ${hh('run')}h (${p('run')}%) · Xếp/dỡ ${hh('work')}h (${p('work')}%) · Chờ ${hh('wait')}h (${p('wait')}%)"><div class="ubar"><i style="width:${p('run')}%;background:#85B7EB"></i><i style="width:${p('work')}%;background:#639922"></i><i style="width:${p('wait')}%;background:#D3D1C7"></i></div><b>${Math.round(u.pct*100)}%</b></div>`;
+}
 function renderHonor(){
   const [wa,wb]=weekRange(hOff);const A=wa.getTime(),B=wb.getTime();
   const el=$('#honor');if(!el)return;
@@ -1011,6 +1100,8 @@ function editTrip(bid,key){
 
 // ===================== PHẦN 2: DASHBOARD =====================
 let wOff=0;let BSORT={k:'name',d:1};
+document.addEventListener('click',e=>{const r=e.target.closest('[data-ping]');if(!r)return;const c=$('#chat');if(!c.classList.contains('open'))$('#fab').click();
+  const t=$('#chatText');t.value='@'+r.dataset.ping+' '+t.value.replace(/^@\S+\s*/,'');t.focus();t.setSelectionRange(t.value.length,t.value.length)});
 $('#bargeTable').addEventListener('click',e=>{const a=e.target.closest('[data-addtrip]');if(a){e.stopPropagation();editTrip(a.dataset.addtrip,null);return}
   const b=e.target.closest('[data-trip]');if(!b)return;e.stopPropagation();const [bid,key]=b.dataset.trip.split('|');editTrip(bid,key)});
 $('#bargeTable').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;
@@ -1055,12 +1146,14 @@ function renderDash(){
   </div>`;
 
   renderHonor();
+  renderWait(A,B);
+  renderAlert();
 
   // bảng sà lan
   const mName=`T${wa.getMonth()+1}`;
-  const COLS=[['name','Sà lan'],['type','Loại'],['teu','TEU','n'],['st','Tình trạng'],['trips','Lượt trong tuần'],['X','Xuất','n'],['N','Nhập','n'],['B','Ballast','n'],['legs','Lượt tuần','n'],['rw','Round/tuần','n'],['rm','Round/'+mName,'n'],['upd','Cập nhật']];
+  const COLS=[['name','Sà lan'],['st','Tình trạng'],['util','Khai thác tuần'],['trips','Lượt trong tuần'],['X','Xuất','n'],['N','Nhập','n'],['B','Ballast','n'],['legs','Lượt tuần','n'],['rw','Round/tuần','n'],['rm','Round/'+mName,'n'],['upd','Cập nhật']];
   const posTxt=c=>c.moving?`${pj(c.fl)||'?'} → ${pj(c.tl)}`:pj(c.pl);
-  const val={name:null,type:x=>x.b.type||'',teu:x=>+x.b.teu||0,st:x=>{const i=STATUSES.indexOf(x.c.moving?'Di chuyển':x.c.s);return i<0?99:i},trips:x=>{const l=legsOf(x.b.id).filter(q=>q.ts>=A&&q.ts<B).map(q=>q.ts);return l.length?Math.min(...l):null},
+  const val={name:null,util:x=>{const u=utilOf(x.b.id,A,B);return u.tot?u.pct:null},st:x=>{const i=STATUSES.indexOf(x.c.moving?'Di chuyển':x.c.s);return i<0?99:i},trips:x=>{const l=legsOf(x.b.id).filter(q=>q.ts>=A&&q.ts<B).map(q=>q.ts);return l.length?Math.min(...l):null},
     X:x=>x.w.X,N:x=>x.w.N,B:x=>x.w.B,legs:x=>x.w.legs,rw:x=>x.w.round,rm:x=>x.m.round,upd:x=>x.c.upd||null};
   const rows=list.filter(x=>!x.c.catalog||x.w.legs||x.m.legs);
   rows.sort((a,b)=>{const k=BSORT.k;let r;
@@ -1069,8 +1162,9 @@ function renderDash(){
     return r*BSORT.d});
   let bt=`<tr>${COLS.map(([k,t,n])=>`<th class="${n||''} sortable${BSORT.k===k?' on':''}" data-k="${k}" title="Bấm để sắp xếp">${t}<span class="ar">${BSORT.k===k?(BSORT.d>0?'▲':'▼'):'↕'}</span></th>`).join('')}</tr>`;
   rows.forEach(x=>{const c=x.c;const stale=c.upd&&Date.now()-c.upd>12*3600e3;
-    bt+=`<tr><td><b>${esc(x.b.name)}</b></td><td>${esc(x.b.type||'')}</td><td class="n">${x.b.teu||'—'}</td>
+    bt+=`<tr><td><b>${esc(x.b.name)}</b>${x.b.type==='Vendor'?' <span class="vtag">VD</span>':''}</td>
     <td><span class="pill" style="color:var(${ST_VAR[c.s]})"><span class="sw"></span>${esc(c.s)}</span>${c.auto?' <span class="auto">tự động</span>':''}</td>
+    <td>${utilCell(utilOf(x.b.id,A,B))}</td>
     <td class="trl">${tripLines(x.b.id,A,B)}</td>
     <td class="n">${x.w.X||''}</td><td class="n">${x.w.N||''}</td><td class="n">${x.w.B||''}</td><td class="n" title="${esc(tripTip(x.b.id,A,B))}" style="cursor:help">${x.w.legs}</td><td class="n"><b>${num(x.w.round)}</b></td><td class="n">${num(x.m.round)}</td>
     <td class="${stale?'stale':'sub'}" title="${c.upd?fmt(c.upd):''}">${c.upd?ago(c.upd):'—'}</td></tr>`});
@@ -1107,12 +1201,6 @@ function renderCharts(list,A,B){
   list.forEach(x=>legsOf(x.b.id).forEach(l=>{if(l.ts>=A&&l.ts<B){const i=Math.floor((l.ts-A)/864e5);if(i>=0&&i<7)dc[CARGO_L[l.c]||'X'][i]++}}));
   const sb={...bar,borderSkipped:false,borderWidth:{top:2},borderColor:css('--surface')};
   up('chDay',{type:'bar',data:{labels:days,datasets:[{label:'Xuất',data:dc.X,backgroundColor:S1,...sb},{label:'Nhập',data:dc.N,backgroundColor:S2,...sb},{label:'Ballast',data:dc.B,backgroundColor:S3,...sb}]},options:base(true)});
-  // xu hướng 8 tuần
-  const labels=[],ni=[],ve=[];
-  for(let k=7;k>=0;k--){const[a,b]=weekRange(wOff-k);labels.push(fmtD(a));let n=0,v=0;list.forEach(x=>{const s=statsOf(x.b.id,a.getTime(),b.getTime());if(x.b.type==='Vendor')v+=s.round;else n+=s.round});ni.push(n);ve.push(v)}
-  const ln={borderWidth:2,pointRadius:4,pointHoverRadius:6,tension:.25,pointBorderColor:css('--surface'),pointBorderWidth:2};
-  up('chTrend',{type:'line',data:{labels,datasets:[{label:'Nội bộ',data:ni,borderColor:S1,backgroundColor:S1,...ln},{label:'Vendor',data:ve,borderColor:S2,backgroundColor:S2,...ln}]},
-    options:base(false,{scales:{x:{grid:{display:false},title:{display:true,text:'Tuần bắt đầu (Thứ 2)'}},y:{beginAtZero:true,grid:{color:grid},border:{display:false},title:{display:true,text:'Round'}}}})});
 }
 
 // ===================== DANH MỤC =====================
