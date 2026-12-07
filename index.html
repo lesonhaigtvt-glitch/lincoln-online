@@ -123,6 +123,9 @@ aside.chat.open{display:flex}
 .ucell{display:flex;align-items:center;gap:6px;min-width:120px;cursor:help}.ucell b{font-size:12px;font-variant-numeric:tabular-nums;min-width:32px;text-align:right}
 .ubar{flex:1;display:flex;height:9px;border-radius:3px;overflow:hidden;background:var(--surface2)}.ubar i{display:block;height:100%}
 .vtag{font-size:10px;background:var(--surface2);border:1px solid var(--line2);color:var(--muted);border-radius:4px;padding:0 4px;font-weight:600}
+.pwbox{position:relative}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--muted);cursor:pointer;padding:6px;border-radius:6px;display:grid;place-items:center}
+.eye:hover{color:var(--accent);background:var(--accent-soft)}.eye .slash{display:none}.eye.on .slash{display:inline}.eye.on{color:var(--accent)}
 .gatewrap{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:16px}
 .gatebox{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px 24px;width:min(360px,94vw);box-shadow:var(--shadow)}
 .lockbtn{margin-left:8px;background:transparent;color:var(--navy-text,#9DB4D3);border-color:var(--navy-line,#22406B)}
@@ -404,11 +407,13 @@ function showAdminGate(){
   const o=document.createElement('div');o.className='gatewrap';
   o.innerHTML=`<div class="gatebox"><div class="logo" style="width:46px;height:46px;border-radius:12px;background:#2E6DB4;color:#fff;display:grid;place-items:center;font-size:24px;margin:0 auto 10px">⚓</div>
     <h3 style="margin:0 0 4px;text-align:center">Trang điều hành sà lan</h3><div class="sub" style="text-align:center;margin-bottom:14px">Nhập mật khẩu điều hành để tiếp tục</div>
-    <input type="password" id="gPw" placeholder="Mật khẩu" style="width:100%;border:1px solid var(--line2);border-radius:8px;padding:10px 12px;font-size:15px">
+    <div class="pwbox"><input type="password" id="gPw" placeholder="Mật khẩu" autocomplete="current-password" style="width:100%;border:1px solid var(--line2);border-radius:8px;padding:10px 44px 10px 12px;font-size:15px"><button type="button" class="eye" id="gEye" aria-label="Hiện mật khẩu" title="Hiện mật khẩu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><line class="slash" x1="3" y1="3" x2="21" y2="21"/></svg></button></div>
     <div id="gErr" style="color:var(--s8);font-size:13px;margin-top:6px;min-height:18px"></div>
     <button class="btn primary" id="gGo" style="width:100%;margin-top:4px">Vào trang điều hành</button></div>`;
   document.body.appendChild(o);const i=o.querySelector('#gPw');setTimeout(()=>i.focus(),50);
   const go=()=>{if(i.value===ADMIN_PASSWORD){try{localStorage.setItem('salan.adminpw',i.value)}catch(e){}o.remove();init()}else{o.querySelector('#gErr').textContent='Sai mật khẩu.';i.select()}};
+  const eye=o.querySelector('#gEye');eye.onclick=()=>{const show=i.type==='password';i.type=show?'text':'password';eye.classList.toggle('on',show);
+    eye.title=eye.ariaLabel=show?'Ẩn mật khẩu':'Hiện mật khẩu';i.focus();i.setSelectionRange(i.value.length,i.value.length)};
   o.querySelector('#gGo').onclick=go;i.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
 }
 function applyRole(){
