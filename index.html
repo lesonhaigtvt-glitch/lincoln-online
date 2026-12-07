@@ -123,6 +123,12 @@ aside.chat.open{display:flex}
 .ucell{display:flex;align-items:center;gap:6px;min-width:120px;cursor:help}.ucell b{font-size:12px;font-variant-numeric:tabular-nums;min-width:32px;text-align:right}
 .ubar{flex:1;display:flex;height:9px;border-radius:3px;overflow:hidden;background:var(--surface2)}.ubar i{display:block;height:100%}
 .vtag{font-size:10px;background:var(--surface2);border:1px solid var(--line2);color:var(--muted);border-radius:4px;padding:0 4px;font-weight:600}
+.gatewrap{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:16px}
+.gatebox{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px 24px;width:min(360px,94vw);box-shadow:var(--shadow)}
+.lockbtn{margin-left:8px;background:transparent;color:var(--navy-text,#9DB4D3);border-color:var(--navy-line,#22406B)}
+.lrow{display:grid;grid-template-columns:220px 1fr auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.lrow:first-child{border-top:0}
+.lrow code{font-size:12px;background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:5px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:900px){.lrow{grid-template-columns:1fr}}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;border:1.5px solid currentColor;white-space:nowrap}
 .pill .sw{width:8px;height:8px;border-radius:50%;background:currentColor}
 .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:0 6px;font-weight:600}
@@ -186,6 +192,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
 #chatText{width:100%;resize:none;border:1px solid var(--line2);border-radius:9px;padding:9px 10px;background:var(--surface);height:62px}
 .hint{font-size:11px;color:var(--muted);margin-top:4px;display:flex;justify-content:space-between;align-items:center}
 .empty{color:var(--muted);font-size:13px;padding:10px 0}
+.fab,aside.chat{display:none!important}
 .fab{display:grid;place-items:center;position:fixed;right:20px;bottom:20px;width:56px;height:56px;border-radius:50%;background:var(--navy,#0B2545);color:#fff;border:0;font-size:24px;z-index:35;box-shadow:0 8px 22px rgba(11,37,69,.35);cursor:pointer}
 .fab:hover{transform:scale(1.05)}
 .fab .ub{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;border-radius:10px;background:#E24B4A;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px;border:2px solid #fff}
@@ -323,6 +330,11 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div id="gateErr" style="color:var(--s8);font-size:13px;margin-top:6px"></div>
     </div>
     <div id="fleetBody">
+    <div class="card" id="linkCard">
+      <h2>🔗 Đường link chia sẻ</h2>
+      <div class="sub" style="margin:-6px 0 10px">Gửi đúng link cho từng nhóm. Link sà lan chỉ mở trang cập nhật, không thấy trang điều hành.</div>
+      <div id="linkList"></div>
+    </div>
     <div class="card" id="addCard">
       <h2>Thêm sà lan</h2>
       <div class="row">
@@ -377,6 +389,42 @@ const FIREBASE_CONFIG = {
 // (2) Mã PIN để mở quyền sửa Danh mục sà lan cho người quản lý. Để '' thì ai cũng sửa được.
 //     Lưu ý: đây chỉ là khoá giao diện, không phải bảo mật thật.
 const MANAGER_PIN = '';
+// ===================== PHÂN QUYỀN THEO ĐƯỜNG LINK =====================
+// 3 đường link: ...#nb-6jmxht (sà lan nội bộ), ...#vd-vkki8d (sà lan Vendor), link gốc (điều độ, cần mật khẩu).
+// Đổi mã link: sửa 2 dòng dưới, rồi gửi lại link mới cho sà lan.
+const LINK_NOIBO='nb-6jmxht', LINK_VENDOR='vd-vkki8d';
+// Mật khẩu vào trang điều hành (link gốc). Để '' = chưa đặt mật khẩu (ai mở link gốc cũng vào được).
+const ADMIN_PASSWORD='Dieudo@2026';
+const ROLE=(h=>h===LINK_NOIBO?'nb':h===LINK_VENDOR?'vd':'admin')(location.hash.slice(1));
+const isBargeLink=ROLE!=='admin';
+const allowedBarge=b=>ROLE==='nb'?b.type!=='Vendor':ROLE==='vd'?b.type==='Vendor':true;
+function linkOf(code){return location.origin+location.pathname+(code?'#'+code:'')}
+function adminOk(){if(isBargeLink)return false;if(!ADMIN_PASSWORD)return true;try{return localStorage.getItem('salan.adminpw')===ADMIN_PASSWORD}catch(e){return false}}
+function showAdminGate(){
+  const o=document.createElement('div');o.className='gatewrap';
+  o.innerHTML=`<div class="gatebox"><div class="logo" style="width:46px;height:46px;border-radius:12px;background:#2E6DB4;color:#fff;display:grid;place-items:center;font-size:24px;margin:0 auto 10px">⚓</div>
+    <h3 style="margin:0 0 4px;text-align:center">Trang điều hành sà lan</h3><div class="sub" style="text-align:center;margin-bottom:14px">Nhập mật khẩu điều hành để tiếp tục</div>
+    <input type="password" id="gPw" placeholder="Mật khẩu" style="width:100%;border:1px solid var(--line2);border-radius:8px;padding:10px 12px;font-size:15px">
+    <div id="gErr" style="color:var(--s8);font-size:13px;margin-top:6px;min-height:18px"></div>
+    <button class="btn primary" id="gGo" style="width:100%;margin-top:4px">Vào trang điều hành</button></div>`;
+  document.body.appendChild(o);const i=o.querySelector('#gPw');setTimeout(()=>i.focus(),50);
+  const go=()=>{if(i.value===ADMIN_PASSWORD){try{localStorage.setItem('salan.adminpw',i.value)}catch(e){}o.remove();init()}else{o.querySelector('#gErr').textContent='Sai mật khẩu.';i.select()}};
+  o.querySelector('#gGo').onclick=go;i.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+}
+function applyRole(){
+  document.body.classList.add('role-'+ROLE);
+  if(isBargeLink){
+    $('#tabs').remove();
+    $('.brand').lastChild.textContent=ROLE==='nb'?'Cập nhật sà lan nội bộ':'Cập nhật sà lan Vendor';
+    $('#typeFilter').closest('.row').hidden=true;
+    if(F.bid&&!(barges[F.bid]&&allowedBarge(barges[F.bid]))){/* kiểm tra lại khi có danh mục */}
+  }else{
+    const h=document.createElement('button');h.className='btn small lockbtn';h.textContent='🔒 Khoá';h.title='Khoá trang điều hành trên máy này';
+    h.onclick=()=>{try{localStorage.removeItem('salan.adminpw');localStorage.removeItem('salan.editor')}catch(e){}location.reload()};
+    if(ADMIN_PASSWORD)$('header').appendChild(h);
+  }
+}
+
 const DEFAULT_BARGES=['S10','S11','S12','S14','S15','S16','S17','S18','S20','S24','S26','EXP','DIS','HEA','LEA','VEN','PIO','MAS','JUP','PLA1','PLA2'];
 
 // ===================== CẤU HÌNH =====================
@@ -605,9 +653,9 @@ const NAME_ORD=['S10','S11','S12','S14','S15','S16','S17','S18','S20','S24','S26
 function nameCmp(a,b){const rk=b=>{const v=b.type==='Vendor'?1:0;const i=NAME_ORD.indexOf(String(b.name).toUpperCase());return [v,v||i<0?999:i]};
   const x=rk(a),y=rk(b);return x[0]-y[0]||x[1]-y[1]||String(a.name).localeCompare(String(b.name),'vi',{numeric:true})}
 function renderBargePick(){
-  const list=bargeList().filter(b=>!b.standby&&(typeF==='Tất cả'||b.type===typeF)).sort(nameCmp);
+  const list=bargeList().filter(b=>!b.standby&&allowedBarge(b)&&(typeF==='Tất cả'||b.type===typeF)).sort(nameCmp);
   if(!list.length){$('#bargePick').innerHTML=`<div class="empty">${Object.keys(barges).length?'Không có sà lan loại này.':'Chưa có sà lan nào. Người quản lý tạo sà lan ở tab Danh mục.'}</div>`;return}
-  const top=thisWeekRank().slice(0,3).map(x=>x.b.id);
+  const top=ROLE==='vd'?[]:thisWeekRank().slice(0,3).map(x=>x.b.id);
   $('#bargePick').innerHTML=list.map(b=>{const c=cur(b.id);const ti=top.indexOf(b.id);return `<button class="btn bargeBtn ${b.id===F.bid?'on':''}" data-id="${esc(b.id)}" title="${esc(c.s)}${ti>=0?' · hạng '+(ti+1)+' vinh danh tuần này':''}">${esc(b.name)}${ti>=0?`<span class="hb">${MEDAL[ti]}</span>`:''}<span class="tdot" style="background:var(${ST_VAR[c.s]})"></span></button>`}).join('');
 }
 $('#bargePick').onclick=e=>{const b=e.target.closest('button');if(!b)return;selectBarge(b.dataset.id)};
@@ -694,7 +742,7 @@ function renderCurState(){
   renderForm();
 }
 function renderBargeMsgs(){
-  if(!F.bid)return;honorMe();
+  if(!F.bid)return;honorMe();$('#bargeMsgs').innerHTML='';return;
   const ms=chat.filter(c=>c.ts>=Date.now()-24*3600e3&&(c.tags||[]).includes(F.bid)).sort((a,b)=>b.ts-a.ts).slice(0,1);
   $('#bargeMsgs').innerHTML=ms.length?`<h3>Chỉ thị từ điều độ</h3>`+ms.map(m=>`<div class="msg" style="margin-bottom:6px"><div class="meta"><span><b>${esc(nameOf(m.by,m))}</b> · ${fmt(m.ts)}</span>${m.note?`<span class="notechip">${esc(m.note)}</span>`:''}</div><div class="body">${fmtMsg(m.text)}</div></div>`).join(''):'';
 }
@@ -867,7 +915,7 @@ function honorMe(){
 }
 let honorShown=false;
 function maybeHonorPopup(){
-  if(honorShown||!dataReady)return;honorShown=true;
+  if(isBargeLink||honorShown||!dataReady)return;honorShown=true;
   const a=monday(Date.now()).getTime()-7*864e5,b=a+7*864e5;const key=wkKey(a);
   try{if(localStorage.getItem('salan.honor')===key)return}catch(e){}
   const r=honorRank(a,b);if(!r.length)return;
@@ -1247,8 +1295,14 @@ $('#gateIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('#gateBtn').cli
 $('#gateIn').addEventListener('input',()=>$('#gateErr').textContent='');
 $('#whoBox').addEventListener('click',e=>{if(!e.target.closest('[data-logout]'))return;editor=null;try{localStorage.removeItem('salan.editor')}catch(e){}renderFleet()});
 function catEdit(){return MODE==='claude'?canAdmin:true} // trên Claude: chỉ Editor/Owner; trên website: người đã nhập tên
+function renderLinks(){
+  const L=[['🚢 Sà lan nội bộ',LINK_NOIBO,'Chỉ chọn được sà lan nội bộ'],['🛳 Sà lan Vendor',LINK_VENDOR,'Chỉ chọn được sà lan Vendor, không thấy đội nội bộ'],['📊 Điều độ / quản lý','',ADMIN_PASSWORD?'Cần mật khẩu điều hành':'⚠ Chưa đặt mật khẩu (ADMIN_PASSWORD trong file)']];
+  $('#linkList').innerHTML=L.map(([n,c,d])=>`<div class="lrow"><div><b>${n}</b><div class="sub">${d}</div></div><code>${esc(linkOf(c))}</code><button class="btn small" data-copy="${esc(linkOf(c))}">Copy</button></div>`).join('');
+}
+$('#linkList').addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.copy);toast('Đã copy link')}catch(x){toast(b.dataset.copy)}});
 function renderFleet(){
-  $('#gateCard').hidden=!!editor;$('#fleetBody').hidden=!editor;
+  $('#gateCard').hidden=!!editor;$('#fleetBody').hidden=!editor;$('#linkCard').hidden=!editor;
+  if(editor)renderLinks();
   if(!editor)return;
   const canAdmin=catEdit();
   $('#whoBox').innerHTML=`Người cập nhật: <b>${esc(capName(editor))}</b> · <a href="#fleet" data-logout style="color:var(--accent)">Đổi người</a>`;
@@ -1354,17 +1408,19 @@ $('#chatClose').onclick=()=>{$('#chat').classList.remove('open');updUnread()};
 
 // ===================== ĐIỀU HƯỚNG =====================
 function setView(v){
+  if(isBargeLink)v='barge';
   view=['barge','dash','fleet'].includes(v)?v:'barge';
   ['barge','dash','fleet'].forEach(k=>$('#v-'+k).hidden=k!==view);
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
-  if(location.hash!=='#'+view)history.replaceState(null,'','#'+view);
+  if(!isBargeLink&&location.hash!=='#'+view)history.replaceState(null,'','#'+view);
   renderAll();
 }
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)};
-window.addEventListener('hashchange',()=>setView(location.hash.slice(1)));
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if((h===LINK_NOIBO||h===LINK_VENDOR)!==isBargeLink)location.reload();else setView(h)});
 
 function renderAll(){
   renderTypeFilter();renderBargePick();
+  if(F.bid&&barges[F.bid]&&!allowedBarge(barges[F.bid])){F.bid=null}
   if(F.bid&&barges[F.bid]&&!barges[F.bid].standby){$('#bargePanel').hidden=false;renderCurState();renderBargeMsgs();honorMe()}else $('#bargePanel').hidden=true;
   if(view==='dash'){renderMap();renderDash()}
   if(view==='fleet')renderFleet();
@@ -1403,7 +1459,7 @@ function subscribe(){
     if(firstChat&&!s.metadata.fromCache){firstChat=false;cleanup()}},err);
 }
 async function init(){
-  setView(location.hash.slice(1)||'barge');
+  setView(isBargeLink?'barge':(location.hash.slice(1)||'barge'));
   if(window.claude&&typeof window.claude.use==='function'){
     let db=null;try{db=await window.claude.use('db')}catch(e){}
     if(db){
@@ -1437,7 +1493,8 @@ async function cleanup(){ // xoá tin nhắn > 24h; người quản lý dọn th
 }
 setInterval(cleanup,30*60e3);
 window.__appOK=true;
-init();
+applyRole();
+if(!isBargeLink&&!adminOk())showAdminGate();else init();
 </script>
 </body>
 </html>
