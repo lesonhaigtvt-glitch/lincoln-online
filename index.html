@@ -132,6 +132,9 @@ aside.chat.open{display:flex}
 .lrow{display:grid;grid-template-columns:220px 1fr auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.lrow:first-child{border-top:0}
 .lrow code{font-size:12px;background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:5px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:900px){.lrow{grid-template-columns:1fr}}
+.mport{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:var(--surface)}
+.mport b{min-width:90px;color:#a11d1d}.mport.here{border-color:#a11d1d;background:#FCEBEB}.mport.dn{opacity:.75;background:#EAF3DE;border-color:#97C459}.mport.dn b{color:#1b6b2f;text-decoration:line-through}
+.btn.ok{background:#1b6b2f;border-color:#1b6b2f;color:#fff}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;border:1.5px solid currentColor;white-space:nowrap}
 .pill .sw{width:8px;height:8px;border-radius:50%;background:currentColor}
 .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:0 6px;font-weight:600}
@@ -254,6 +257,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div id="fFrom"><h3 id="lFrom"></h3><div id="fromWarn"></div><div id="pickFrom"></div></div>
       <div id="fTo"><h3 id="lTo"></h3><div id="pickTo"></div></div>
       <div id="fSum"></div>
+      <div id="fMulti"></div>
       <div id="fEta"><h3>ETA đến</h3>
         <div class="row"><div class="field"><label>Ngày</label><input type="date" id="etaD"></div><div class="field"><label>Giờ</label><input type="time" id="etaT"></div></div>
       </div>
@@ -261,7 +265,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
         <button class="btn primary" id="submitBtn">Cập nhật tình trạng</button>
         <button class="btn" id="standbyBtn" hidden title="Chỉ dành cho sà lan Vendor">⏸ Chuyển sang Standby</button>
       </div>
-      <div class="sub" style="margin-top:8px">Quy trình: Chờ xếp → Đang xếp → Di chuyển → Chờ dỡ → Đang dỡ → Chờ xếp… Kết thúc mỗi <b>hành trình</b> (tới ETA hoặc khai Chờ dỡ / Đang dỡ) được tính <b>1 lượt</b>. Khai bỏ qua bước nào thì coi như đã làm xong bước đó.</div>
+      <div class="sub" style="margin-top:8px">Quy trình: Chờ xếp → Đang xếp → Di chuyển → Chờ dỡ → Đang dỡ. Mỗi chuyến Xuất / Nhập / Ballast tính <b>1 lượt</b> khi tới cảng dỡ (khai Chờ dỡ / Đang dỡ hoặc tới ETA). Sà lan dỡ nhiều cảng: chọn cảng đang ở và đánh dấu cảng đã dỡ xong, vẫn tính 1 lượt.</div>
     </div>
   </section>
 
@@ -457,6 +461,7 @@ const INLAND=['SWC','ICD','VICT'],SEA=['CM','SPITC','HP'];
 const ST_SHORT={'Đang di chuyển':'Chạy','Đang xếp':'Xếp','Đang dỡ':'Dỡ','Chờ xếp':'Chờ xếp','Chờ dỡ':'Chờ dỡ','Chờ giao':'Chờ giao','Chưa cập nhật':'—','Standby':'Standby'};
 const ST_VAR={'Chờ chốt':'--s6','Di chuyển':'--s1','Đang di chuyển':'--s1','Đang xếp':'--s3','Đang dỡ':'--s2','Chờ xếp':'--s7','Chờ dỡ':'--s8','Chờ giao':'--s4','Chưa cập nhật':'--muted','Standby':'--muted'};
 const LOAD_ST=['Đang xếp','Chờ chốt','Chờ xếp'];
+const UNLOAD_ST=['Chờ dỡ','Đang dỡ'];
 // Chỉ dùng khi trang chạy ngoài hệ thống dữ liệu dùng chung (xem thử)
 const DEMO=DEFAULT_BARGES;
 
@@ -507,8 +512,12 @@ function cur(bid){
   if(st.s==='Standby') return {...st,standby:true,pl:[],fl:[],tl:[],region:null,since:st.time};
   if(st.s==='Di chuyển'){
     const target=st.c==='Ballast'?'Chờ xếp':'Chờ dỡ';
-    if(st.eta&&st.eta<=now){const pl=st.tl;const r={...st,s:target,pl,p:pl[0],region:PORT_REGION[pl[0]]||null,since:st.eta,auto:true};if(target==='Chờ xếp'){r.fl=pl;r.tl=[]}return r}
+    if(st.eta&&st.eta<=now){const pl=target==='Chờ dỡ'?[st.tl[0]].filter(Boolean):st.tl;const r={...st,s:target,pl,p:pl[0],region:PORT_REGION[pl[0]]||null,since:st.eta,auto:true,done:[],rem:target==='Chờ dỡ'?st.tl.slice(1):undefined};if(target==='Chờ xếp'){r.fl=pl;r.tl=[]}return r}
     return {...st,pl:st.tl,p:st.tl[0],moving:true,target,region:null};
+  }
+  if(UNLOAD_ST.includes(st.s)&&(st.tl||[]).length>1){ // dỡ nhiều cảng: hiện ở cảng đang làm, ghi nhớ cảng đã dỡ xong
+    const done=(st.done||[]).filter(p=>st.tl.includes(p));const at=st.at&&st.tl.includes(st.at)?st.at:st.tl.find(p=>!done.includes(p))||st.tl[0];
+    return {...st,pl:[at],p:at,at,done,rem:st.tl.filter(p=>p!==at&&!done.includes(p)),region:PORT_REGION[at]||null,since:st.time};
   }
   const pl=LOAD_ST.includes(st.s)?st.fl:st.tl;
   return {...st,pl,p:pl[0],region:PORT_REGION[pl[0]]||null,since:st.time};
@@ -670,6 +679,7 @@ function selectBarge(id){
   const st=norm(statuses[id]);
   F.c=st?.c||'Xuất';F.s=st?.s&&STATUSES.includes(st.s)?st.s:'Chờ xếp';
   F.fl=[...(st?.fl||[])];F.tl=[...(st?.tl||[])];F.editTo=false;F.editFrom=false;
+  {const c0=cur(id);F.done=[...(c0.done||[])];F.at=c0.at||null}
   const a=new Date(Date.now()+6*3600e3);$('#etaD').value=ymd(a);$('#etaT').value=hm(a);
   if(st&&st.s==='Di chuyển'&&st.eta>Date.now()){const d=new Date(st.eta);$('#etaD').value=ymd(d);$('#etaT').value=hm(d)}
   renderBargePick();renderForm();renderCurState();renderBargeMsgs();
@@ -722,14 +732,25 @@ function renderForm(){
   }else $('#fromWarn').innerHTML='';
   if(sp.to)$('#pickTo').innerHTML=portPicker(F.tl,'tl',gU);
   $('#fSum').innerHTML=sp.sum&&F.tl.length&&!sp.to?`<div class="state" style="padding:8px 12px;margin-top:10px"><span>${F.s==='Di chuyển'?`Hành trình: <b class="c-load">${esc(pj(F.fl)||'?')}</b> → <b class="c-unload">${esc(pj(F.tl))}</b>`:`Cảng dỡ: <b class="c-unload">${esc(pj(F.tl))}</b>`}</span><button class="btn small" data-edit="1">Đổi cảng</button></div>`:'';
+  // sà lan dỡ nhiều cảng
+  const multi=UNLOAD_ST.includes(F.s)&&F.c!=='Ballast'&&F.tl.length>1;
+  if(multi){F.done=(F.done||[]).filter(p=>F.tl.includes(p));if(!F.at||!F.tl.includes(F.at)||F.done.includes(F.at))F.at=F.tl.find(p=>!F.done.includes(p))||null;
+    $('#fMulti').innerHTML=`<h3>Dỡ nhiều cảng <span class="sub">— chọn cảng đang ${F.s==='Đang dỡ'?'dỡ':'chờ dỡ'} và đánh dấu cảng đã dỡ xong</span></h3>`+
+      F.tl.map(p=>{const dn=F.done.includes(p),here=F.at===p;return `<div class="mport ${dn?'dn':''} ${here?'here':''}"><b>${esc(p)}</b>
+        <button class="btn small ${here?'on':''}" data-at="${esc(p)}" ${dn?'disabled':''}>📍 Đang ở đây</button>
+        <button class="btn small ${dn?'ok':''}" data-done="${esc(p)}">${dn?'✓ Đã dỡ xong':'Đánh dấu đã dỡ xong'}</button></div>`}).join('');
+  }else $('#fMulti').innerHTML='';
   $('#submitBtn').disabled=!canWrite;
   $('#standbyBtn').hidden=barges[F.bid].type!=='Vendor';$('#standbyBtn').disabled=!canWrite||cur(F.bid).standby;
 }
 $('#bargePanel').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.c){F.c=b.dataset.c;renderForm()}
-  else if(b.dataset.s){const prevS=F.s;F.s=b.dataset.s;if(F.s==='Chờ xếp'&&prevS!=='Chờ xếp'&&ST_IDX[prevS]>=3)F.tl=[];renderForm()}
+  else if(b.dataset.s){const prevS=F.s;F.s=b.dataset.s;if(LOAD_ST.includes(F.s)){F.done=[];F.at=null}if(F.s==='Chờ xếp'&&prevS!=='Chờ xếp'&&ST_IDX[prevS]>=3)F.tl=[];renderForm()}
   else if(b.dataset.edit){F.editTo=true;renderForm()}
+  else if(b.dataset.at){F.at=b.dataset.at;renderForm()}
+  else if(b.dataset.done){const p=b.dataset.done;F.done=F.done||[];const i=F.done.indexOf(p);if(i>=0)F.done.splice(i,1);else{F.done.push(p);if(F.at===p)F.at=null}
+    if(F.tl.every(x=>F.done.includes(x))){F.done.pop();return toast('Còn ít nhất 1 cảng chưa dỡ xong. Dỡ xong hết thì cập nhật tình trạng Chờ xếp cho chuyến mới.')}renderForm()}
   else if(b.dataset.k){const a=F[b.dataset.k];const p=b.dataset.p;const i=a.indexOf(p);if(i>=0)a.splice(i,1);else a.push(p);renderForm()}
 });
 function renderCurState(){
@@ -738,6 +759,7 @@ function renderCurState(){
   let where='';
   if(c.standby) where=`Đang <b>Standby</b> – ẩn khỏi bản đồ khu vực cảng. Cập nhật một tình trạng bất kỳ để đưa sà lan hoạt động trở lại.`;
   else if(c.moving) where=`Hành trình <b>${esc(pj(c.fl)||'?')}</b> → <b>${esc(pj(c.tl))}</b> · ETA ${fmt(c.eta)}`;
+  else if(c.rem&&(c.done?.length||c.rem.length)) where=`tại <b>${esc(c.at||c.p)}</b> (${esc(RBY[c.region]?.name||'')}) · từ ${fmt(c.since)}${c.done?.length?` · <span style="color:#1b6b2f">✓ đã dỡ xong ${esc(pj(c.done))}</span>`:''}${c.rem.length?` · <span class="sub">còn dỡ ${esc(pj(c.rem))}</span>`:''}`;
   else if(c.pl.length) where=`tại <b>${esc(pj(c.pl))}</b> (${esc(RBY[c.region]?.name||'')}) · từ ${fmt(c.since)}${!LOAD_ST.includes(c.s)&&c.fl?.length?` <span class="sub">(xếp tại ${esc(pj(c.fl))})</span>`:LOAD_ST.includes(c.s)&&c.tl?.length?` <span class="sub">(dỡ tại ${esc(pj(c.tl))})</span>`:''}`;
   $('#curState').innerHTML=`<div class="state">
     <div><div class="sub">Tình trạng hiện tại</div><div class="big" style="color:var(${ST_VAR[c.s]})">${esc(c.s)}</div></div>
@@ -762,8 +784,10 @@ $('#submitBtn').onclick=async()=>{
   if(F.c==='Ballast'&&F.fl.length===1&&F.tl.length===1&&F.fl[0]===F.tl[0])return toast('Cảng đi và cảng đến phải khác nhau');
   const fl=[...F.fl],tl=[...F.tl];
   const before=legsOf(bid).length;
-  const ev={k:'st2',s,c:F.c,fl,tl,eta,ts:now};
-  const ns={v2:true,s,c:F.c,fl,tl,eta,time:now,upd:now,by:myId||'local'};
+  const mu=UNLOAD_ST.includes(s)&&tl.length>1;const at=mu?F.at:null,done=mu?[...(F.done||[])]:[];
+  if(mu&&!at)return toast('Chọn cảng sà lan đang ở');
+  const ev={k:'st2',s,c:F.c,fl,tl,eta,ts:now,...(mu?{at,done}:{})};
+  const ns={v2:true,s,c:F.c,fl,tl,eta,time:now,upd:now,by:myId||'local',...(mu?{at,done}:{})};
   try{await saveState(bid,ns,[ev]);
     const after=legsOf(bid).length;
     toast('Đã cập nhật '+bName(bid)+': '+s+(eta?' · ETA '+fmt(eta):'')+(after>before?' · tính '+(after-before)+' lượt':''));
@@ -809,7 +833,7 @@ function waitsOf(bid){
       case 'Chờ xếp': if(!lw||lw.port!==(e.fl||[])[0])lw={port:(e.fl||[])[0],start:e.ts};uw=null;dc=null;break;
       case 'Đang xếp': case 'Chờ chốt': if(lw&&e.s==='Đang xếp')push('load',lw,e.ts);lw=null;uw=null;dc=null;break;
       case 'Di chuyển': lw=null;uw=null;dc=e;break;
-      case 'Chờ dỡ': if(!uw)uw={port:(e.tl||[])[0],start:e.ts};dc=null;lw=null;break;
+      case 'Chờ dỡ': if(!uw||(e.at&&uw.port!==e.at))uw={port:e.at||(e.tl||[])[0],start:e.ts};dc=null;lw=null;break;
       case 'Đang dỡ': if(uw)push('unload',uw,e.ts);uw=null;dc=null;lw=null;break;
       default: lw=null;uw=null;dc=null;
     }
@@ -940,7 +964,7 @@ function maybeHonorPopup(){
 const PICK_ORDER=['SWC','ICD','VICT','CM','SPITC','HP'];
 const fmtEtaD=t=>{const d=new Date(t);return `${d.getHours()}h${d.getMinutes()?pad(d.getMinutes()):''} ${pad(d.getDate())}`};
 const fmtEta=t=>{const d=new Date(t);return `${d.getHours()}h${d.getMinutes()?pad(d.getMinutes()):''} ${pad(d.getDate())}/${pad(d.getMonth()+1)}`};
-const multiTo=c=>(c.tl||[]).length>1; // sà lan giao từ 2 cảng dỡ trở lên
+const multiTo=c=>c.rem?c.rem.length>0:(c.tl||[]).length>1; // sà lan còn cảng dỡ khác cần giao
 function chipInfo(b,c){
   const st=c.s.charAt(0).toLowerCase()+c.s.slice(1);
   const rest=c.moving?' ETA '+fmtEtaD(c.eta):' '+st;
@@ -1081,7 +1105,7 @@ function mapText(){
   const byPort={};
   bargeList().forEach(b=>{const c=cur(b.id);if(c.standby)return;
     const ps=c.moving?[c.pl[0]]:c.pl;ps.forEach(p=>{if(p&&PORT_REGION[p])(byPort[p]=byPort[p]||[]).push({b,c})})});
-  const tail=(c,p)=>{if(!multiTo(c))return '';const o=c.tl.filter(x=>x!==p);return o.length?` (${o.join(', ')})`:''};
+  const tail=(c,p)=>{if(!multiTo(c))return '';const o=(c.rem||c.tl).filter(x=>x!==p);return o.length?` (${o.join(', ')})`:''};
   const lbl=({b,c})=>{if(c.moving){const d=new Date(c.eta);return `${b.name} ${d.getHours()}h${pad(d.getMinutes())} ${WD[d.getDay()]}`}return `${b.name} ${c.s.charAt(0).toLowerCase()+c.s.slice(1)}`};
   const d=new Date();const head=`TÌNH TRẠNG SÀ LAN ${hm(d)} ${WD[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth()+1)}`;
   const T=[head],H=[`<b>${esc(head)}</b>`];
