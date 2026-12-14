@@ -142,6 +142,7 @@ aside.chat.open{display:flex}
 .xl input{width:100%;min-width:52px;border:0;background:transparent;padding:6px 5px;font:inherit;text-align:center}
 .xl input.b{font-weight:700}.xl input[data-f=name]{min-width:210px}.xl input[data-f=code]{min-width:72px}.xl input[data-f=from]{min-width:100px}.xl input[data-f=to]{min-width:130px}.xl input[data-f=remark]{min-width:230px}.xl input[data-f=warn]{min-width:140px}.xl input[data-f=eta]{min-width:175px}.xl input.nm{font-size:14px;text-align:left}.xl input.to{color:#E00000;font-weight:700}.xl input.n{min-width:44px}
 .xl input:focus,.xl textarea:focus{outline:2px solid var(--accent);background:#fff}
+.xl textarea.to{min-width:130px;text-align:center;color:#E00000}
 .xl textarea{display:block;width:100%;min-width:230px;border:0;background:transparent;padding:6px 5px;font:inherit;font-weight:700;resize:none;overflow:hidden;line-height:1.35;text-align:left}
 .xl td.teu{background:#D9D9D9;text-align:center;font-weight:700;min-width:46px}
 .xl tr.sum td{background:#F2F2F2;text-align:center;font-weight:700;padding:6px 4px}.xl tr.sum td:first-child{color:#7F3F00;font-weight:400}
@@ -1249,8 +1250,8 @@ function renderPlan(){
     <tr>${PL_Q.map(k=>`<th class="${k.includes('RF')?'rf':''}">${k}</th>`).join('')}<th>Teu</th></tr>`;
   const inp=(i,f,v,cls='',type='text',list='')=>`<input class="${cls}" data-i="${i}" data-f="${f}" value="${esc(v||'')}" type="${type}" ${list?`list="${list}"`:''}>`;
   const body=PL.rows.map((r,i)=>`<tr><td class="c">${i+1}</td><td>${inp(i,'code',r.code,'b','text','plCodes')}</td><td>${inp(i,'name',r.name,'b nm')}</td>
-    <td>${inp(i,'from',r.from,'','text','plPorts')}</td><td>${inp(i,'to',r.to,'to','text','plPorts')}</td><td>${inp(i,'berth',r.berth)}</td><td>${inp(i,'eta',r.eta,'','datetime-local')}</td>
-    ${PL_Q.map(k=>`<td>${inp(i,'q.'+k,r.q[k],'n','number')}</td>`).join('')}<td class="teu" data-teu="${i}">${plTeu(r)||''}</td>
+    <td>${inp(i,'from',r.from,'','text','plPorts')}</td><td><textarea class="to" data-i="${i}" data-f="to" rows="1">${esc(r.to||'')}</textarea></td><td>${inp(i,'berth',r.berth)}</td><td>${inp(i,'eta',r.eta,'','datetime-local')}</td>
+    ${PL_Q.map(k=>`<td>${inp(i,'q.'+k,r.q[k],k.includes('RF')?'n to':'n','number')}</td>`).join('')}<td class="teu" data-teu="${i}">${plTeu(r)||''}</td>
     <td><textarea data-i="${i}" data-f="remark" rows="1" placeholder="Enter để xuống dòng">${esc(r.remark||'')}</textarea></td><td>${inp(i,'warn',r.warn,'b')}</td><td><button class="tedit" data-del="${i}" title="Xoá dòng">✕</button></td></tr>`).join('');
   $('#plTable').innerHTML=head+body+`<tr class="sum"><td colspan="7">Subtotal Barge</td>${PL_Q.map(k=>`<td data-sum="${k}"></td>`).join('')}<td data-sum="teu"></td><td></td><td></td><td></td></tr>`
     +`<datalist id="plCodes">${bargeList().map(b=>`<option value="${esc(b.name)}">`).join('')}</datalist><datalist id="plPorts">${PL_PORTS.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`;
@@ -1286,12 +1287,12 @@ function plHtml(){
   h+=`<tr>${PL_Q.map(k=>th(k,W.q,k.includes('RF')?'color:#FF0000;':'')).join('')}${th('Teu',W.teu)}</tr>`;
   const td=(v,ex='',nw=0)=>`<td${nw?' nowrap':''} style="${B}text-align:center;vertical-align:middle;${nw?'white-space:nowrap;':''}${ex}">${v}</td>`;
   rows.forEach((r,i)=>{
-    h+=`<tr style="height:30px">${td(i+1)}${td(esc(r.code),'font-weight:bold',1)}${td(esc(r.name),'font-weight:bold;font-size:11pt;text-align:left;padding-left:6px',1)}${td(esc(r.from),'',1)}${td(esc(r.to),'color:#FF0000;font-weight:bold',1)}${td(esc(r.berth),'',1)}${td(plEta(r.eta),'',1)}`
-      +PL_Q.map(k=>td(r.q[k]===''||r.q[k]==null||+r.q[k]===0?'':r.q[k])).join('')
+    h+=`<tr style="height:30px">${td(i+1)}${td(esc(r.code),'font-weight:bold',1)}${td(esc(r.name),'font-weight:bold;font-size:11pt;text-align:left;padding-left:6px',1)}${td(esc(r.from),'',1)}${td(r.to?`<font color="#E00000"><span style="color:#E00000;font-weight:bold">${esc(r.to).replace(/\n/g,'<br>')}</span></font>`:'','color:#E00000;font-weight:bold')}${td(esc(r.berth),'',1)}${td(plEta(r.eta),'',1)}`
+      +PL_Q.map(k=>{const v=r.q[k]===''||r.q[k]==null||+r.q[k]===0?'':r.q[k];return k.includes('RF')&&v!==''?td(`<font color="#E00000"><span style="color:#E00000;font-weight:bold">${v}</span></font>`,'color:#E00000;font-weight:bold'):td(v)}).join('')
       +`${td(plTeu(r)||'',GR+'font-weight:bold')}${td(esc(r.remark).replace(/\n/g,'<br>'),'text-align:left;font-weight:bold;padding-left:6px')}${td(esc(r.warn),'text-align:left;font-weight:bold;padding-left:6px')}</tr>`});
   h+=`<tr style="height:24px"><td colspan="7" style="${B}${GR}text-align:center;color:#833C0B;font-weight:bold">Subtotal Barge</td>${PL_Q.map(k=>td(t[k]||'',GR+'font-weight:bold')).join('')}${td(t.teu,GR+'font-weight:bold')}<td style="${B}${GR}"></td><td style="${B}${GR}"></td></tr></table>`;
   const txt=[['STT','CODE','BARGE','FROM','TO','BERTH','ETA',...PL_Q,'Teu','Remark','Cảnh báo'].join('\t'),
-    ...rows.map((r,i)=>[i+1,r.code,r.name,r.from,r.to,r.berth,plEta(r.eta),...PL_Q.map(k=>r.q[k]||''),plTeu(r)||'',(r.remark||'').replace(/\n/g,' / '),r.warn].join('\t')),
+    ...rows.map((r,i)=>[i+1,r.code,r.name,r.from,(r.to||'').replace(/\n/g,' / '),r.berth,plEta(r.eta),...PL_Q.map(k=>r.q[k]||''),plTeu(r)||'',(r.remark||'').replace(/\n/g,' / '),r.warn].join('\t')),
     ['','Subtotal Barge','','','','','',...PL_Q.map(k=>t[k]),t.teu,'',''].join('\t')].join('\n');
   return {h,txt,n:rows.length};
 }
