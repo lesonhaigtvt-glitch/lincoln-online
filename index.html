@@ -559,7 +559,8 @@ function tripsOf(bid){
   const evs=eventsOf(bid).filter(e=>e&&e.k==='st2').sort((a,b)=>a.ts-b.ts);
   const out=[];let t=null,last=null;
   const same=(a,b)=>(a||[]).length&&(b||[]).length&&a.every(p=>b.includes(p))&&b.every(p=>a.includes(p));
-  const end=(ts)=>{t.end=ts;out.push(t);last=t;t=null};
+  // Lượt được tính vào thời điểm sà lan bấm Di chuyển (khai ETA) lần đầu; t.arr = lúc tới nơi thực tế
+  const end=(ts)=>{t.arr=ts;t.end=t.cnt||ts;out.push(t);last=t;t=null};
   const start=e=>{t={c:e.c,fl:[...(e.fl||[])],tl:[...(e.tl||[])],start:e.ts,moved:false,eta:null,steps:new Set(),end:0};};
   const upd=e=>{if(e.c&&e.c!=='Ballast'&&t.c!=='Ballast')t.c=e.c;if((e.fl||[]).length)t.fl=[...e.fl];if((e.tl||[]).length)t.tl=[...e.tl]};
   for(const e of evs){
@@ -578,7 +579,7 @@ function tripsOf(bid){
       // khai lại Di chuyển cùng loại, cùng cảng ngay sau chuyến vừa xong (vd. sửa ETA): không phải chuyến mới
       if(!t&&last&&bal===(last.c==='Ballast')&&same(e.fl,last.fl)&&same(e.tl,last.tl)){last.steps.add(2);continue}
       if(!t){start(e);if(bal)t.c='Ballast'}else upd(e);
-      t.moved=true;t.eta=e.eta||null;t.steps.add(2);continue;
+      if(!t.moved)t.cnt=e.ts;t.moved=true;t.eta=e.eta||null;t.steps.add(2);continue;
     }
     if(UNLOADS.includes(s)){
       if(t){upd(e);t.steps.add(ix);end(e.ts);continue}
@@ -587,7 +588,7 @@ function tripsOf(bid){
       continue;
     }
   }
-  if(t&&t.moved&&t.eta&&t.eta<=Date.now())end(t.eta);
+  if(t&&t.moved){if(t.eta&&t.eta<=Date.now())end(t.eta);else{t.end=t.cnt;t.running=true;out.push(t)}} // đang chạy: đã tính lượt
   return out;
 }
 // ===== Sửa / xoá lượt (điều chỉnh của người quản lý) =====
@@ -636,7 +637,7 @@ function tripLines(bid,a,b){
   const add=`<button class="tadd" data-addtrip="${esc(bid)}" title="Thêm lượt sà lan quên cập nhật">＋ Thêm lượt</button>`;
   if(!ls.length)return '<span class="sub">—</span> '+add;
   return ls.map(l=>{const d=new Date(l.end);const k=String(l.key);
-    return `<div class="${l.deleted?'tdel':''}"><span class="d">${pad(d.getDate())}/${pad(d.getMonth()+1)}:</span> <span class="c-${CARGO_L[l.c]||'X'}">${esc(l.c)}</span> ${esc(pj(l.fl)||'?')} → ${esc(pj(l.tl)||'?')}${l.fix?` <span class="tfix" title="${l.added?'Thêm tay':l.deleted?'Đã xoá':'Đã sửa'} bởi ${esc(capName(l.fix.by))}">${l.added?'thêm tay':l.deleted?'đã xoá':'đã sửa'}</span>`:''} ${ed.replace('KEY',esc(k))}</div>`}).join('')+add;
+    return `<div class="${l.deleted?'tdel':''}"><span class="d">${pad(d.getDate())}/${pad(d.getMonth()+1)}:</span> <span class="c-${CARGO_L[l.c]||'X'}">${esc(l.c)}</span> ${esc(pj(l.fl)||'?')} → ${esc(pj(l.tl)||'?')}${l.running?' <span class="tfix" style="background:#DCEBFA;color:#1B5E9E" title="Đã tính lượt từ lúc khai Di chuyển, sà lan đang trên đường">đang chạy</span>':''}${l.fix?` <span class="tfix" title="${l.added?'Thêm tay':l.deleted?'Đã xoá':'Đã sửa'} bởi ${esc(capName(l.fix.by))}">${l.added?'thêm tay':l.deleted?'đã xoá':'đã sửa'}</span>`:''} ${ed.replace('KEY',esc(k))}</div>`}).join('')+add;
 }
 function tripTip(bid,a,b){
   const ls=legsOf(bid).filter(l=>l.ts>=a&&l.ts<b).sort((x,y)=>x.ts-y.ts);
