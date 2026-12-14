@@ -136,12 +136,14 @@ aside.chat.open{display:flex}
 .mport{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:var(--surface)}
 .mport b{min-width:90px;color:#a11d1d}.mport.here{border-color:#a11d1d;background:#FCEBEB}.mport.dn{opacity:.75;background:#EAF3DE;border-color:#97C459}.mport.dn b{color:#1b6b2f;text-decoration:line-through}
 .btn.ok{background:#1b6b2f;border-color:#1b6b2f;color:#fff}
-.xl{border-collapse:collapse;font-size:12px;min-width:1500px}
+.xl{border-collapse:collapse;font-size:12px;table-layout:fixed;width:100%;min-width:1290px}
+.xl input.n{padding:6px 2px;-moz-appearance:textfield}.xl input.n::-webkit-outer-spin-button,.xl input.n::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.xl input,.xl textarea{box-sizing:border-box;min-width:0!important}
 .xl th{background:#FFC000;color:#000;border:1px solid #9a7a00;text-align:center;padding:4px 3px;font-weight:400;font-size:12px}
 .xl th.rf{color:#E00000}.xl th.rm{background:#9BC2E6}.xl th.wn{background:#FFFF00}
 .xl td{border:1px solid #c9c9c9;padding:0}.xl td.c{text-align:center;width:34px;font-weight:600}
 .xl input{width:100%;min-width:52px;border:0;background:transparent;padding:6px 5px;font:inherit;text-align:center}
-.xl input.b{font-weight:700}.xl input[data-f=name]{min-width:210px}.xl input[data-f=code]{min-width:72px}.xl input[data-f=from]{min-width:100px}.xl input[data-f=to]{min-width:130px}.xl input[data-f=remark]{min-width:230px}.xl input[data-f=warn]{min-width:140px}.xl td.eta{white-space:nowrap;text-align:center;width:170px}.xl td.eta input{display:inline-block}.xl input[data-f=etaT]{min-width:58px;width:58px;font-weight:700}.xl input[data-f=etaD]{min-width:96px;width:96px}.xl input.nm{font-size:14px;text-align:left}.xl input.to{color:#E00000;font-weight:700}.xl input.n{min-width:44px}
+.xl input.b{font-weight:700}.xl input[data-f=name]{min-width:210px}.xl input[data-f=code]{min-width:72px}.xl input[data-f=from]{min-width:100px}.xl input[data-f=to]{min-width:130px}.xl input[data-f=remark]{min-width:230px}.xl input[data-f=warn]{min-width:140px}.xl td.eta{white-space:nowrap;text-align:center}.xl td.eta input{display:inline-block}.xl input[data-f=etaT]{width:40%;font-weight:700;padding:6px 2px}.xl input[data-f=etaD]{width:60%;padding:6px 2px}.xl input.nm{font-size:14px;text-align:left}.xl input.to{color:#E00000;font-weight:700}.xl input.n{min-width:44px}
 .xl input:focus,.xl textarea:focus{outline:2px solid var(--accent);background:#fff}
 .xl textarea.to{min-width:130px;text-align:center;color:#E00000}
 .xl textarea{display:block;width:100%;min-width:230px;border:0;background:transparent;padding:6px 5px;font:inherit;font-weight:700;resize:none;overflow:hidden;line-height:1.35;text-align:left}
@@ -1257,15 +1259,15 @@ function plNormT(v){v=String(v||'').trim().toLowerCase().replace(/[h.]/g,':');if
 function plNormD(v){v=String(v||'').trim();if(!v)return plToday();const m=v.match(/^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?$/);if(!m)return v;let y=m[3]?+m[3]:new Date().getFullYear();if(y<100)y+=2000;return `${pad(+m[1])}/${pad(+m[2])}/${y}`}
 function plTotals(){const t={};PL_Q.forEach(k=>t[k]=PL.rows.reduce((s,r)=>s+(+r.q[k]||0),0));t.teu=PL.rows.reduce((s,r)=>s+plTeu(r),0);return t}
 function renderPlan(){
-  const head=`<tr><th rowspan="2">STT</th><th rowspan="2">CODE</th><th rowspan="2" style="min-width:150px">BARGE</th><th rowspan="2">FROM</th><th rowspan="2">TO</th><th rowspan="2" style="width:170px">ETA</th>
-    <th colspan="9">LOAD</th><th rowspan="2" class="rm" style="min-width:180px">Remark</th><th rowspan="2" class="wn" style="min-width:130px">CẢNH BÁO</th><th rowspan="2"></th></tr>
+  const head=`<tr><th rowspan="2">STT</th><th rowspan="2">CODE</th><th rowspan="2">BARGE</th><th rowspan="2">FROM</th><th rowspan="2">TO</th><th rowspan="2">ETA</th>
+    <th colspan="9">LOAD</th><th rowspan="2" class="rm">Remark</th><th rowspan="2" class="wn">CẢNH BÁO</th><th rowspan="2"></th></tr>
     <tr>${PL_Q.map(k=>`<th class="${k.includes('RF')?'rf':''}">${k}</th>`).join('')}<th>Teu</th></tr>`;
   const inp=(i,f,v,cls='',type='text',list='')=>`<input class="${cls}" data-i="${i}" data-f="${f}" value="${esc(v||'')}" type="${type}" ${list?`list="${list}"`:''} ${f==='etaT'?'placeholder="hh:mm" inputmode="numeric"':f==='etaD'?'placeholder="dd/mm/yyyy"':''}>`;
   const body=PL.rows.map((r,i)=>`<tr><td class="c">${i+1}</td><td>${inp(i,'code',r.code,'b','text','plCodes')}</td><td>${inp(i,'name',r.name,'b nm')}</td>
     <td>${inp(i,'from',r.from,'','text','plPorts')}</td><td><textarea class="to" data-i="${i}" data-f="to" rows="1">${esc(r.to||'')}</textarea></td><td class="eta">${inp(i,'etaT',r.etaT,'','text')}${inp(i,'etaD',r.etaD,'','text')}</td>
     ${PL_Q.map(k=>`<td>${inp(i,'q.'+k,r.q[k],k.includes('RF')?'n to':'n','number')}</td>`).join('')}<td class="teu" data-teu="${i}">${plTeu(r)||''}</td>
     <td><textarea data-i="${i}" data-f="remark" rows="1" placeholder="Enter để xuống dòng">${esc(r.remark||'')}</textarea></td><td>${inp(i,'warn',r.warn,'b')}</td><td><button class="tedit" data-del="${i}" title="Xoá dòng">✕</button></td></tr>`).join('');
-  $('#plTable').innerHTML=head+body+`<tr class="sum"><td colspan="6">Subtotal Barge</td>${PL_Q.map(k=>`<td data-sum="${k}"></td>`).join('')}<td data-sum="teu"></td><td></td><td></td><td></td></tr>`
+  $('#plTable').innerHTML=`<colgroup>${[34,58,160,75,100,140,...PL_Q.map(()=>42),46,200,110,28].map(w=>`<col style="width:${w}px">`).join('')}</colgroup>`+head+body+`<tr class="sum"><td colspan="6">Subtotal Barge</td>${PL_Q.map(k=>`<td data-sum="${k}"></td>`).join('')}<td data-sum="teu"></td><td></td><td></td><td></td></tr>`
     +`<datalist id="plCodes">${bargeList().map(b=>`<option value="${esc(b.name)}">`).join('')}</datalist><datalist id="plPorts">${PL_PORTS.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`;
   plSums();$$('#plTable textarea').forEach(plGrow);
 }
