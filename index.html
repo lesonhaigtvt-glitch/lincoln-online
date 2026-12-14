@@ -135,6 +135,15 @@ aside.chat.open{display:flex}
 .mport{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:var(--surface)}
 .mport b{min-width:90px;color:#a11d1d}.mport.here{border-color:#a11d1d;background:#FCEBEB}.mport.dn{opacity:.75;background:#EAF3DE;border-color:#97C459}.mport.dn b{color:#1b6b2f;text-decoration:line-through}
 .btn.ok{background:#1b6b2f;border-color:#1b6b2f;color:#fff}
+.xl{border-collapse:collapse;font-size:12px;min-width:1500px}
+.xl th{background:#FFC000;color:#000;border:1px solid #9a7a00;text-align:center;padding:4px 3px;font-weight:700}
+.xl th.rf{color:#E00000}.xl th.rm{background:#9BC2E6}.xl th.wn{background:#FFFF00}
+.xl td{border:1px solid #c9c9c9;padding:0}.xl td.c{text-align:center;width:34px;font-weight:600}
+.xl input{width:100%;min-width:52px;border:0;background:transparent;padding:6px 5px;font:inherit;text-align:center}
+.xl input.b{font-weight:700}.xl input[data-f=name]{min-width:210px}.xl input[data-f=code]{min-width:72px}.xl input[data-f=to],.xl input[data-f=from]{min-width:100px}.xl input[data-f=remark]{min-width:230px}.xl input[data-f=warn]{min-width:140px}.xl input[data-f=eta]{min-width:175px}.xl input.nm{font-size:14px;text-align:left}.xl input.to{color:#E00000;font-weight:700}.xl input.n{min-width:44px}
+.xl input:focus{outline:2px solid var(--accent);background:#fff}
+.xl td.teu{background:#D9D9D9;text-align:center;font-weight:700;min-width:46px}
+.xl tr.sum td{background:#F2F2F2;text-align:center;font-weight:700;padding:6px 4px}.xl tr.sum td:first-child{color:#7F3F00;font-weight:400}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;border:1.5px solid currentColor;white-space:nowrap}
 .pill .sw{width:8px;height:8px;border-radius:50%;background:currentColor}
 .tag{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:0 6px;font-weight:600}
@@ -226,6 +235,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
     <button data-v="barge">🚢 Sà lan cập nhật</button>
     <button data-v="dash">📊 Điều hành</button>
     <button data-v="fleet">⚙️ Danh mục</button>
+    <button data-v="plan">📝 Kế hoạch</button>
   </nav>
   <div class="sync" id="sync"><span class="dot"></span><span id="syncTxt">Đang kết nối…</span></div>
 </header>
@@ -329,6 +339,19 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
   </section>
 
   <!-- DANH MỤC -->
+  <!-- KẾ HOẠCH (chỉ link điều hành, lưu trên máy này) -->
+  <section id="v-plan" hidden>
+    <div class="card">
+      <h2>📝 Kế hoạch sà lan <span class="sub">— dữ liệu lưu riêng trên máy này</span>
+        <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn small" id="plAdd">＋ Thêm dòng</button>
+          <button class="btn small primary" id="plCopy">📋 Copy gửi email</button>
+          <button class="btn small danger" id="plClear">🗑 Xoá hết</button></span></h2>
+      <div class="row" style="margin-bottom:10px"><div class="field" style="flex:1;max-width:520px"><label>Tiêu đề bảng</label><input id="plTitle"></div></div>
+      <div class="tablewrap"><table id="plTable" class="xl"></table></div>
+      <div class="sub" style="margin-top:8px">Teu tự tính: 20' = 1 teu, 40' = 2 teu, 45' = 2 teu (F = hàng, RF = lạnh, E = rỗng). Gõ CODE để tự điền tên sà lan đã dùng trước đó. Bấm “Copy gửi email” rồi dán (Ctrl+V) vào email.</div>
+    </div>
+  </section>
   <section id="v-fleet" hidden>
     <div class="card" id="gateCard" hidden>
       <h2>🔒 Vào danh mục sà lan</h2>
@@ -467,6 +490,7 @@ const DEMO=DEFAULT_BARGES;
 
 // ===================== TIỆN ÍCH =====================
 const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -1207,6 +1231,68 @@ function editTrip(bid,key){
   });
 }
 
+// ===================== KẾ HOẠCH SÀ LAN (gửi email) =====================
+const PL_Q=['20F','40F','45F','20RF','40RF','20E','40E','45E'];
+const PL_TEU={'20F':1,'40F':2,'45F':2,'20RF':1,'40RF':2,'20E':1,'40E':2,'45E':2};
+const PL_PORTS=['SOWATCO',...PICK_ORDER.flatMap(id=>RBY[id].ports)];
+let PL={title:'KẾ HOẠCH SÀ LAN SOWATCO',rows:[]},PLN={};
+try{const v=JSON.parse(localStorage.getItem('salan.plan')||'null');if(v&&Array.isArray(v.rows))PL=v;PLN=JSON.parse(localStorage.getItem('salan.planNames')||'{}')||{}}catch(e){}
+const plNew=()=>({code:'',name:'',from:'',to:'',berth:'',eta:'',q:{},remark:'',warn:''});
+if(!PL.rows.length)PL.rows.push(plNew());
+let plT=0;function plSave(){clearTimeout(plT);plT=setTimeout(()=>{try{localStorage.setItem('salan.plan',JSON.stringify(PL));localStorage.setItem('salan.planNames',JSON.stringify(PLN))}catch(e){}},300)}
+const plTeu=r=>PL_Q.reduce((s,k)=>s+(+r.q[k]||0)*PL_TEU[k],0);
+const plEta=v=>{if(!v)return '';const d=new Date(v);return isNaN(d)?v:`${hm(d)} ${pad(d.getDate())}/${pad(d.getMonth()+1)}`};
+function plTotals(){const t={};PL_Q.forEach(k=>t[k]=PL.rows.reduce((s,r)=>s+(+r.q[k]||0),0));t.teu=PL.rows.reduce((s,r)=>s+plTeu(r),0);return t}
+function renderPlan(){
+  $('#plTitle').value=PL.title;
+  const head=`<tr><th rowspan="2">STT</th><th rowspan="2">CODE</th><th rowspan="2" style="min-width:150px">BARGE</th><th rowspan="2">FROM</th><th rowspan="2">TO</th><th rowspan="2">BERTH</th><th rowspan="2" style="min-width:150px">ETA</th>
+    <th colspan="9">LOAD</th><th rowspan="2" class="rm" style="min-width:180px">Remark</th><th rowspan="2" class="wn" style="min-width:130px">CẢNH BÁO</th><th rowspan="2"></th></tr>
+    <tr>${PL_Q.map(k=>`<th class="${k.includes('RF')?'rf':''}">${k}</th>`).join('')}<th>Teu</th></tr>`;
+  const inp=(i,f,v,cls='',type='text',list='')=>`<input class="${cls}" data-i="${i}" data-f="${f}" value="${esc(v||'')}" type="${type}" ${list?`list="${list}"`:''}>`;
+  const body=PL.rows.map((r,i)=>`<tr><td class="c">${i+1}</td><td>${inp(i,'code',r.code,'b','text','plCodes')}</td><td>${inp(i,'name',r.name,'b nm')}</td>
+    <td>${inp(i,'from',r.from,'','text','plPorts')}</td><td>${inp(i,'to',r.to,'to','text','plPorts')}</td><td>${inp(i,'berth',r.berth)}</td><td>${inp(i,'eta',r.eta,'','datetime-local')}</td>
+    ${PL_Q.map(k=>`<td>${inp(i,'q.'+k,r.q[k],'n','number')}</td>`).join('')}<td class="teu" data-teu="${i}">${plTeu(r)||''}</td>
+    <td>${inp(i,'remark',r.remark,'b')}</td><td>${inp(i,'warn',r.warn,'b')}</td><td><button class="tedit" data-del="${i}" title="Xoá dòng">✕</button></td></tr>`).join('');
+  $('#plTable').innerHTML=head+body+`<tr class="sum"><td colspan="7">Subtotal Barge</td>${PL_Q.map(k=>`<td data-sum="${k}"></td>`).join('')}<td data-sum="teu"></td><td></td><td></td><td></td></tr>`
+    +`<datalist id="plCodes">${bargeList().map(b=>`<option value="${esc(b.name)}">`).join('')}</datalist><datalist id="plPorts">${PL_PORTS.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`;
+  plSums();
+}
+function plSums(){const t=plTotals();Object.entries(t).forEach(([k,v])=>{const c=$(`#plTable [data-sum="${k}"]`);if(c)c.textContent=v});
+  PL.rows.forEach((r,i)=>{const c=$(`#plTable [data-teu="${i}"]`);if(c)c.textContent=plTeu(r)||''})}
+$('#plTable').addEventListener('input',e=>{const t=e.target;if(t.dataset.i===undefined)return;const r=PL.rows[+t.dataset.i];const f=t.dataset.f;
+  if(f.startsWith('q.')){const k=f.slice(2);r.q[k]=t.value===''?'':Math.max(0,+t.value);plSums()}
+  else{r[f]=f==='code'?t.value.toUpperCase():t.value;if(f==='code'){t.value=r[f];const nm=PLN[r.code];if(nm&&!r.name){r.name=nm;const n=t.closest('tr').querySelector('[data-f=name]');n.value=nm}}
+    if(f==='name'&&r.code&&r.name)PLN[r.code]=r.name}
+  plSave()});
+$('#plTable').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(!d)return;PL.rows.splice(+d.dataset.del,1);if(!PL.rows.length)PL.rows.push(plNew());plSave();renderPlan()});
+$('#plTitle').addEventListener('input',e=>{PL.title=e.target.value;plSave()});
+$('#plAdd').onclick=()=>{PL.rows.push(plNew());plSave();renderPlan();const l=$$('#plTable [data-f=code]');l[l.length-1]?.focus()};
+let plArm=false;$('#plClear').onclick=()=>{if(!plArm){plArm=true;$('#plClear').textContent='Bấm lần nữa để xoá hết';setTimeout(()=>{plArm=false;$('#plClear').textContent='🗑 Xoá hết'},4000);return}
+  plArm=false;$('#plClear').textContent='🗑 Xoá hết';PL.rows=[plNew()];plSave();renderPlan();toast('Đã xoá bảng kế hoạch')};
+function plHtml(){
+  const B='border:1px solid #000;padding:3px 6px;font-family:Arial,sans-serif;font-size:11pt;',Y='background:#FFC000;',BL='background:#9BC2E6;',YW='background:#FFFF00;';
+  const th=(t,extra='',attr='')=>`<th ${attr} style="${B}${Y}font-weight:bold;text-align:center;${extra}">${t}</th>`;
+  const rows=PL.rows.filter(r=>r.code||r.name||plTeu(r)||r.from||r.to);const t={};PL_Q.forEach(k=>t[k]=rows.reduce((s,r)=>s+(+r.q[k]||0),0));t.teu=rows.reduce((s,r)=>s+plTeu(r),0);
+  let h=`<table style="border-collapse:collapse;font-family:Arial,sans-serif">`;
+  h+=`<tr><td colspan="16" style="${B}${Y}font-weight:bold;font-size:12pt">${esc(PL.title)}</td><td colspan="2" style="${B}${BL}"></td></tr>`;
+  h+=`<tr>${th('STT','','rowspan="2"')}${th('CODE','','rowspan="2"')}${th('BARGE','min-width:220px','rowspan="2"')}${th('FROM','','rowspan="2"')}${th('TO','min-width:120px','rowspan="2"')}${th('BERTH','font-size:8pt','rowspan="2"')}${th('ETA','min-width:110px','rowspan="2"')}${th('LOAD','','colspan="9"')}${th('Remark','min-width:220px;'+BL,'rowspan="2"')}${th('CẢNH BÁO','min-width:130px;'+YW,'rowspan="2"')}</tr>`;
+  h+=`<tr>${PL_Q.map(k=>th(k,'min-width:44px;'+(k.includes('RF')?'color:#FF0000;':''))).join('')}${th('Teu')}</tr>`;
+  rows.forEach((r,i)=>{const td=(v,ex='')=>`<td style="${B}text-align:center;vertical-align:middle;${ex}">${v}</td>`;
+    h+=`<tr style="height:40px">${td(i+1)}${td(esc(r.code),'font-weight:bold')}${td(esc(r.name),'font-weight:bold;font-size:14pt;white-space:nowrap')}${td(esc(r.from))}${td(esc(r.to),'color:#FF0000;font-weight:bold')}${td(esc(r.berth))}${td(plEta(r.eta))}
+      ${PL_Q.map(k=>td(r.q[k]===''||r.q[k]==null?'':r.q[k])).join('')}${td(plTeu(r)||'','background:#D9D9D9')}${td(esc(r.remark),'text-align:left;font-weight:bold')}${td(esc(r.warn),'text-align:left;font-weight:bold')}</tr>`});
+  h+=`<tr><td colspan="7" style="${B}text-align:center;color:#7F3F00">Subtotal Barge</td>${PL_Q.map(k=>`<td style="${B}text-align:center;background:#D9D9D9">${t[k]}</td>`).join('')}<td style="${B}text-align:center;background:#D9D9D9;font-weight:bold">${t.teu}</td><td style="${B}"></td><td style="${B}"></td></tr></table>`;
+  const txt=[PL.title,['STT','CODE','BARGE','FROM','TO','BERTH','ETA',...PL_Q,'Teu','Remark','Cảnh báo'].join('\t'),
+    ...rows.map((r,i)=>[i+1,r.code,r.name,r.from,r.to,r.berth,plEta(r.eta),...PL_Q.map(k=>r.q[k]||''),plTeu(r)||'',r.remark,r.warn].join('\t')),
+    ['','Subtotal Barge','','','','','',...PL_Q.map(k=>t[k]),t.teu,'',''].join('\t')].join('\n');
+  return {h,txt,n:rows.length};
+}
+$('#plCopy').onclick=async()=>{
+  const {h,txt,n}=plHtml();if(!n)return toast('Chưa có dòng nào có dữ liệu');
+  try{if(!window.ClipboardItem)throw 0;await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([h],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);toast('Đã copy bảng kế hoạch – dán (Ctrl+V) vào email')}
+  catch(e){const o=modal(`<h3 style="margin:0 0 6px">Copy bảng kế hoạch</h3><div class="sub" style="margin-bottom:8px">Bôi đen bảng bên dưới (hoặc nhấn Ctrl+A trong khung) rồi Ctrl+C, dán vào email.</div><div id="plPrev" contenteditable="true" style="overflow:auto;max-height:60vh;border:1px solid var(--line);padding:8px;background:#fff">${h}</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary" data-mclose>Đóng</button></div>`);
+    o.querySelector('.mbox').style.width='min(1200px,96vw)';const r=document.createRange();r.selectNodeContents(o.querySelector('#plPrev'));const s=getSelection();s.removeAllRanges();s.addRange(r)}
+};
+
 // ===================== PHẦN 2: DASHBOARD =====================
 let wOff=0;let BSORT={k:'name',d:1};
 document.addEventListener('click',e=>{const r=e.target.closest('[data-reason]');if(r)editReason(r.dataset.reason)});
@@ -1438,8 +1524,8 @@ $('#chatClose').onclick=()=>{$('#chat').classList.remove('open');updUnread()};
 // ===================== ĐIỀU HƯỚNG =====================
 function setView(v){
   if(isBargeLink)v='barge';
-  view=['barge','dash','fleet'].includes(v)?v:'barge';
-  ['barge','dash','fleet'].forEach(k=>$('#v-'+k).hidden=k!==view);
+  view=['barge','dash','fleet','plan'].includes(v)?v:'barge';
+  ['barge','dash','fleet','plan'].forEach(k=>$('#v-'+k).hidden=k!==view);
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   if(!isBargeLink&&location.hash!=='#'+view)history.replaceState(null,'','#'+view);
   renderAll();
@@ -1453,6 +1539,7 @@ function renderAll(){
   if(F.bid&&barges[F.bid]&&!barges[F.bid].standby){$('#bargePanel').hidden=false;renderCurState();renderBargeMsgs();honorMe()}else $('#bargePanel').hidden=true;
   if(view==='dash'){renderMap();renderDash()}
   if(view==='fleet')renderFleet();
+  if(view==='plan'&&!document.activeElement?.closest?.('#v-plan'))renderPlan();
   renderChat();
   maybeHonorPopup();
 }
