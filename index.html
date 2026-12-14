@@ -1301,12 +1301,12 @@ function plHtml(){
   h+=`<colgroup>${COLW.map(w=>`<col width="${w}" style="width:${w}px">`).join('')}</colgroup>`;
   h+=`<tr>${th('STT',W.stt,'','rowspan="2"')}${th('CODE',W.code,'','rowspan="2"')}${th('BARGE',W.name,'','rowspan="2"')}${th('FROM',W.from,'','rowspan="2"')}${th('TO',W.to,'','rowspan="2"')}${th('ETA',W.eta,'','rowspan="2"')}${th('LOAD',0,'','colspan="9"')}${th('Remark',W.rm,BL,'rowspan="2"')}${th('CẢNH BÁO',W.wn,YW,'rowspan="2"')}</tr>`;
   h+=`<tr>${PL_Q.map(k=>th(k,W.q,k.includes('RF')?'color:#FF0000;':'')).join('')}${th('Teu',W.teu)}</tr>`;
-  const td=(v,ex='',nw=0)=>`<td${nw?' nowrap':''} style="${B}text-align:center;vertical-align:middle;${nw?'white-space:nowrap;':''}${ex}">${v}</td>`;
+  const td=(v,ex='',nw=0,w=0)=>`<td${nw?' nowrap':''}${w?` width="${w}"`:''} style="${B}text-align:center;vertical-align:middle;${nw?'white-space:nowrap;':''}${w?`width:${w}px;`:''}${ex}">${v===''||v==null?'&nbsp;':v}</td>`;
   rows.forEach((r,i)=>{
     h+=`<tr style="height:30px">${td(i+1)}${td(esc(r.code),'font-weight:bold',1)}${td(esc(r.name),'font-weight:bold;font-size:11pt;text-align:left;padding-left:6px',1)}${td(esc(r.from),'',1)}${td(r.to?`<font color="#E00000"><span style="color:#E00000;font-weight:bold">${esc(r.to).replace(/\n/g,'<br>')}</span></font>`:'','color:#E00000;font-weight:bold')}${td(plEta(r),'',1)}`
       +PL_Q.map(k=>{const v=r.q[k]===''||r.q[k]==null||+r.q[k]===0?'':r.q[k];return k.includes('RF')&&v!==''?td(`<font color="#E00000"><span style="color:#E00000;font-weight:bold">${v}</span></font>`,'color:#E00000;font-weight:bold'):td(v)}).join('')
       +`${td(plTeu(r)||'',GR+'font-weight:bold')}${td(esc(r.remark).replace(/\n/g,'<br>'),'text-align:left;font-weight:bold;padding-left:6px')}${td(esc(r.warn),'text-align:left;font-weight:bold;padding-left:6px')}</tr>`});
-  h+=`<tr style="height:24px"><td colspan="6" style="${B}${GR}text-align:center;color:#833C0B;font-weight:bold">Subtotal Barge</td>${PL_Q.map(k=>td(t[k]||'',GR+'font-weight:bold')).join('')}${td(t.teu,GR+'font-weight:bold')}<td style="${B}${GR}"></td><td style="${B}${GR}"></td></tr></table>`;
+  h+=`<tr style="height:24px"><td colspan="6" style="${B}${GR}text-align:center;color:#833C0B;font-weight:bold">Subtotal Barge</td>${PL_Q.map(k=>td(t[k]||'',GR+'font-weight:bold',0,W.q)).join('')}${td(t.teu,GR+'font-weight:bold',0,W.teu)}${td('',GR,0,W.rm)}${td('',GR,0,W.wn)}</tr></table>`;
   const txt=[['STT','CODE','BARGE','FROM','TO','ETA',...PL_Q,'Teu','Remark','Cảnh báo'].join('\t'),
     ...rows.map((r,i)=>[i+1,r.code,r.name,r.from,(r.to||'').replace(/\n/g,' / '),plEta(r),...PL_Q.map(k=>r.q[k]||''),plTeu(r)||'',(r.remark||'').replace(/\n/g,' / '),r.warn].join('\t')),
     ['','Subtotal Barge','','','','',...PL_Q.map(k=>t[k]),t.teu,'',''].join('\t')].join('\n');
