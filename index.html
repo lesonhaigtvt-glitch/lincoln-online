@@ -31,7 +31,8 @@ header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;white-space:nowrap}
 .brand .logo{width:32px;height:32px;border-radius:9px;background:#2E6DB4;color:#fff;display:grid;place-items:center;font-size:17px}
 nav.tabs{display:flex;gap:4px;background:rgba(255,255,255,.05);padding:4px;border-radius:10px;border:1px solid var(--navy-line)}
-nav.tabs button{border:0;background:transparent;padding:7px 14px;border-radius:7px;color:var(--navy-text);font-weight:500}
+nav.tabs button{border:0;background:transparent;padding:7px 14px;border-radius:7px;color:var(--navy-text);font-weight:500;white-space:nowrap}
+nav.tabs .ts{display:none}
 nav.tabs button:hover{color:#fff}
 nav.tabs button.on{background:#1E4A80;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);font-weight:600}
 .sync{margin-left:auto;font-size:12px;color:var(--navy-text);display:flex;align-items:center;gap:6px;white-space:nowrap}
@@ -227,14 +228,18 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
   .sync{margin-left:0}
   main{padding:12px}
   .kbar .ln{white-space:normal}
+  nav.tabs{order:3;width:100%;overflow-x:auto;scrollbar-width:none;gap:2px}
+  nav.tabs::-webkit-scrollbar{display:none}
+  nav.tabs button{flex:1 0 auto;padding:7px 8px;font-size:13px}
 }
+@media (max-width:560px){.card h2{flex-wrap:wrap;row-gap:4px}.card h2>.sub{flex-basis:100%;order:3}.card h2 .btn{white-space:nowrap}header{padding:8px 10px}nav.tabs{padding:3px}nav.tabs .tl{display:none}nav.tabs .ts{display:inline}nav.tabs button{flex:1 1 auto;padding:7px 3px;font-size:12px;letter-spacing:-.1px}}
 </style>
 </head>
 <body>
 <header>
   <div class="brand"><div class="logo">⚓</div>Điều hành Sà lan</div>
   <nav class="tabs" id="tabs">
-    <button data-v="barge">🚢 Sà lan cập nhật</button>
+    <button data-v="barge">🚢 <span class="tl">Sà lan cập nhật</span><span class="ts">Cập nhật</span></button>
     <button data-v="dash">📊 Điều hành</button>
     <button data-v="fleet">⚙️ Danh mục</button>
     <button data-v="plan">📝 Kế hoạch</button>
