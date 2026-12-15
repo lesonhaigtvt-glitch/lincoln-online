@@ -278,13 +278,13 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div id="fSum"></div>
       <div id="fMulti"></div>
       <div id="fEta"><h3>ETA đến</h3>
-        <div class="row"><div class="field"><label>Ngày</label><input type="date" id="etaD"></div><div class="field"><label>Giờ</label><input type="time" id="etaT"></div></div>
+        <div class="row"><div class="field"><label>Ngày</label><input type="date" id="etaD"></div><div class="field"><label>Giờ (24h)</label><input type="text" id="etaT" inputmode="numeric" maxlength="5" placeholder="vd 21:30" autocomplete="off" style="max-width:120px;font-weight:600;letter-spacing:.5px"></div></div>
       </div>
       <div class="row" style="margin-top:18px">
         <button class="btn primary" id="submitBtn">Cập nhật tình trạng</button>
         <button class="btn" id="standbyBtn" hidden title="Chỉ dành cho sà lan Vendor">⏸ Chuyển sang Standby</button>
       </div>
-      <div class="sub" style="margin-top:8px">Quy trình: Chờ xếp → Đang xếp → Di chuyển → Chờ dỡ → Đang dỡ. Mỗi chuyến Xuất / Nhập / Ballast tính <b>1 lượt</b> khi tới cảng dỡ (khai Chờ dỡ / Đang dỡ hoặc tới ETA). Sà lan dỡ nhiều cảng: chọn cảng đang ở và đánh dấu cảng đã dỡ xong, vẫn tính 1 lượt.</div>
+      <div class="sub" style="margin-top:8px">Quy trình: Chờ xếp → Đang xếp → Di chuyển → Chờ dỡ → Đang dỡ. Mỗi chuyến Xuất / Nhập / Ballast tính <b>1 lượt</b> ngay khi bấm Di chuyển (khai ETA). Sà lan dỡ nhiều cảng: chọn cảng đang ở và đánh dấu cảng đã dỡ xong, vẫn tính 1 lượt.</div>
     </div>
   </section>
 
@@ -508,6 +508,8 @@ function monday(t){const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()
 const wkKey=t=>ymd(monday(t));
 const fmt=t=>{if(!t)return '—';const d=new Date(t);return `${hm(d)} ${pad(d.getDate())}/${pad(d.getMonth()+1)}`};
 const fmtD=d=>`${pad(d.getDate())}/${pad(d.getMonth()+1)}`;
+document.addEventListener('input',e=>{if(e.target.id!=='etaT')return;const t=e.target,v=t.value.replace(/[^\d]/g,'');if(/^\d{3,4}$/.test(v)&&!t.value.includes(':')&&v.length===4)t.value=v.slice(0,2)+':'+v.slice(2)});
+document.addEventListener('focusout',e=>{if(e.target.id==='etaT')e.target.value=plNormT(e.target.value)});
 function combine(dS,tS){if(!dS||!tS)return NaN;const[y,m,d]=dS.split('-').map(Number);const[h,mi]=tS.split(':').map(Number);return new Date(y,m-1,d,h,mi).getTime()}
 function ago(t){if(!t)return '';const m=Math.round((Date.now()-t)/60000);if(m<1)return 'vừa xong';if(m<60)return m+' phút trước';const h=Math.round(m/60);if(h<48)return h+' giờ trước';return Math.round(h/24)+' ngày trước'}
 const num=x=>(Math.round(x*10)/10).toLocaleString('vi-VN');
@@ -813,7 +815,7 @@ $('#submitBtn').onclick=async()=>{
   if(sp.from&&!F.fl.length){if(sp.need)$('#fFrom').scrollIntoView({behavior:'smooth',block:'center'});return toast(F.c==='Ballast'?'Chọn cảng đi':'⚠ Chưa có cảng xếp – chọn cảng xếp trước khi cập nhật')}
   if(((sp.to&&!sp.toOpt)||sp.sum||F.c==='Ballast')&&!F.tl.length)return toast(F.c==='Ballast'?'Chọn cảng đến':'Chọn cảng dỡ');
   let eta=null;
-  if(s==='Di chuyển'){eta=combine($('#etaD').value,$('#etaT').value);if(isNaN(eta))return toast('Nhập ngày giờ ETA')}
+  if(s==='Di chuyển'){const tv=plNormT($('#etaT').value);$('#etaT').value=tv;if(!/^\d{2}:\d{2}$/.test(tv))return toast('Giờ ETA chưa đúng, nhập kiểu 24h, vd 21:30');eta=combine($('#etaD').value,tv);if(isNaN(eta))return toast('Nhập ngày giờ ETA')}
   if(F.c==='Ballast'&&F.fl.length===1&&F.tl.length===1&&F.fl[0]===F.tl[0])return toast('Cảng đi và cảng đến phải khác nhau');
   const fl=[...F.fl],tl=[...F.tl];
   const before=legsOf(bid).length;
