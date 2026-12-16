@@ -136,7 +136,8 @@ aside.chat.open{display:flex}
 .mport{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;background:var(--surface)}
 .mport b{min-width:90px;color:#a11d1d}.mport.here{border-color:#a11d1d;background:#FCEBEB}.mport.dn{opacity:.75;background:#EAF3DE;border-color:#97C459}.mport.dn b{color:#1b6b2f;text-decoration:line-through}
 .btn.ok{background:#1b6b2f;border-color:#1b6b2f;color:#fff}
-.bsearch{margin-left:auto;display:flex;align-items:center;gap:8px;font-weight:400}.bsearch input{border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;width:230px;background:#fff}.bsearch input:focus{outline:2px solid var(--accent)}
+.kbar i.bnm{font-style:normal;font-weight:500;font-size:11.5px;color:var(--text2);margin-left:4px}
+.bsearch{margin-left:14px;display:flex;align-items:center;gap:8px;font-weight:400}.bsearch input{border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;width:230px;background:#fff}.bsearch input:focus{outline:2px solid var(--accent)}
 #bargeTable tr.hit td{background:#FFF8DC}
 .phl{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}.phl .day{font-weight:700;color:var(--navy,#0B2545);margin-top:8px}.phl .it{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}.phl .it .t{font-weight:700;min-width:48px}.phl .it .m{flex:1;color:#555;font-size:13px}
 .xl{border-collapse:collapse;font-size:12px;table-layout:fixed;width:100%;min-width:1290px}
@@ -354,7 +355,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
   <!-- KẾ HOẠCH (chỉ link điều hành, lưu trên máy này) -->
   <section id="v-plan" hidden>
     <div class="card">
-      <h2>📝 Kế hoạch sà lan <span class="sub">— dữ liệu lưu riêng trên máy này</span>
+      <h2>📝 Kế hoạch sà lan
         <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
           <button class="btn small" id="plAdd">＋ Thêm dòng</button>
           <button class="btn small primary" id="plCopy">📋 Copy gửi email</button>
@@ -637,13 +638,13 @@ function legRegs(l){return new Set([PORT_REGION[(l.fl||[])[0]],PORT_REGION[(l.tl
 function routeKey(l){const r=legRegs(l);if(!r.has('CM'))return null;if(r.has('SWC'))return 'CM-SWC';if(r.has('ICD')||r.has('VICT'))return 'CM-ICD';return null}
 function bRouteKey(l){const k=routeKey(l);return k==='CM-ICD'?'ICD-CM':k}
 function routeStats(ids,a,b){ // chỉ sà lan nội bộ
-  const R={};ROUTES.forEach(([k])=>R[k]={goods:0,all:0,ids:new Set()});const B={};BROUTES.forEach(([k])=>B[k]=0);
+  const R={};ROUTES.forEach(([k])=>R[k]={goods:0,all:0,ids:new Set()});const B={},BN={};BROUTES.forEach(([k])=>{B[k]=0;BN[k]={}});
   ids.forEach(id=>legsOf(id).forEach(l=>{if(l.ts<a||l.ts>=b)return;const k=routeKey(l);
     if(k){R[k].all++;R[k].ids.add(id);if(l.c!=='Ballast')R[k].goods++}
-    if(l.c==='Ballast'){const bk=bRouteKey(l);if(bk)B[bk]++}}));
+    if(l.c==='Ballast'){const bk=bRouteKey(l);if(bk){B[bk]++;const nm=(barges[id]&&barges[id].name)||id;BN[bk][nm]=(BN[bk][nm]||0)+1}}}));
   // round/sà lan của tuyến = tổng lượt ÷ 2 ÷ số sà lan thực hiện tuyến đó
   ROUTES.forEach(([k])=>{const n=R[k].ids.size;R[k].n=n;R[k].rpb=n?R[k].all/2/n:0});
-  return {R,B};
+  return {R,B,BN};
 }
 function tripLines(bid,a,b){
   const ls=fixedTrips(bid,!!editor).filter(t=>t.end>=a&&t.end<b).sort((x,y)=>x.end-y.end);
@@ -1411,7 +1412,8 @@ function renderDash(){
     <div class="seg"><div class="lb">Di chuyển</div><div class="vl">${mov.length}</div>${ln('Đi Cái Mép',sl(toReg(['CM'])))}${ln('Về SWC',sl(toReg(['SWC'])))}</div>
     <div class="seg"><div class="lb">Round tuần nội bộ</div><div class="vl">${num2(rTot)} <small>round/sà lan</small></div>
       ${ROUTES.map(([k])=>`<div class="ln" title="${RS.R[k].all} lượt ÷ 2 ÷ ${RS.R[k].n} sà lan"><span>${rShort[k]} <i>${RS.R[k].all} lượt · ${RS.R[k].n} SL</i></span><b>${num2(RS.R[k].rpb)}</b></div>`).join('')}</div>
-    <div class="seg"><div class="lb">Ballast tuần nội bộ</div><div class="vl">${bTot}</div>${BROUTES.map(([k])=>ln(bShort[k],RS.B[k])).join('')}</div>
+    <div class="seg"><div class="lb">Ballast tuần nội bộ</div><div class="vl">${bTot}</div>${BROUTES.map(([k])=>{const nm=Object.entries(RS.BN[k]).sort((a,b)=>nameCmp({name:a[0]},{name:b[0]})).map(([n,c])=>c>1?`${n} (${c})`:n).join(', ');
+      return `<div class="ln"><span>${bShort[k]}</span><b>${RS.B[k]}${nm?` <i class="bnm">${esc(nm)}</i>`:''}</b></div>`}).join('')}</div>
   </div>`;
 
   renderHonor();
@@ -1464,7 +1466,8 @@ function renderCharts(list,A,B){
   up('chRound',{type:'bar',data:{labels:list.map(x=>x.b.name),datasets:[
     {label:'Nội bộ',data:list.map(x=>x.b.type==='Nội bộ'?x.w.round:null),backgroundColor:S1,...bar},
     {label:'Vendor',data:list.map(x=>x.b.type==='Vendor'?x.w.round:null),backgroundColor:S2,...bar}]},
-    options:{...base(false),datasets:{bar:{grouped:false}},scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:60,minRotation:0}},y:{beginAtZero:true,grid:{color:grid},border:{display:false},ticks:{stepSize:.5}}}}});
+    options:{...base(false),datasets:{bar:{grouped:false}},plugins:{...base(false).plugins,tooltip:{padding:10,cornerRadius:8,bodyFont:{size:11},filter:c=>c.raw!=null,callbacks:{label:c=>` Round tuần: ${num(c.raw)}`,afterBody:it=>{const x=list[it[0].dataIndex];if(!x)return [];const ls=legsOf(x.b.id).filter(l=>l.ts>=A&&l.ts<B).sort((p,q)=>p.ts-q.ts);
+      if(!ls.length)return ['Chưa có lượt nào trong tuần'];return ['',`${ls.length} lượt trong tuần:`,...ls.map((l,i)=>{const d=new Date(l.ts);return `${i+1}. ${pad(d.getDate())}/${pad(d.getMonth()+1)} ${hm(d)} · ${l.c} ${pj(l.fl)||'?'} → ${pj(l.tl)||'?'}`})]}}}},scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:60,minRotation:0}},y:{beginAtZero:true,grid:{color:grid},border:{display:false},ticks:{stepSize:.5}}}}});
   // lượt theo ngày
   const days=['T2','T3','T4','T5','T6','T7','CN'];const dc={X:Array(7).fill(0),N:Array(7).fill(0),B:Array(7).fill(0)};
   list.forEach(x=>legsOf(x.b.id).forEach(l=>{if(l.ts>=A&&l.ts<B){const i=Math.floor((l.ts-A)/864e5);if(i>=0&&i<7)dc[CARGO_L[l.c]||'X'][i]++}}));
