@@ -182,6 +182,7 @@ tr:hover td{background:var(--surface2)}
 .tablewrap{overflow:auto}
 .mapwrap{position:relative}
 svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;background:var(--land);border:1px solid var(--line);border-radius:10px;shape-rendering:geometricPrecision;text-rendering:geometricPrecision}
+#bargePick .mylock{display:flex;align-items:center;gap:12px;flex-wrap:wrap}#bargePick .mylock .nm{font-size:22px;font-weight:800;color:var(--navy,#0B2545)}
 #bargePick .btn{padding:5px 10px;min-width:52px;font-size:13px}
 #bargePanel .btn{padding:5px 11px;font-size:13px;border-radius:8px}
 #bargePanel .portGroup{margin-bottom:4px}
@@ -262,7 +263,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
   <!-- PHẦN 1: SÀ LAN -->
   <section id="v-barge" hidden>
     <div class="card">
-      <h2>1. Chọn sà lan của bạn</h2>
+      <h2 id="pickTitle">1. Chọn sà lan của bạn</h2>
       <div class="row" style="margin-bottom:10px">
         <div class="btns" id="typeFilter"></div>
       </div>
@@ -709,16 +710,25 @@ $('#typeFilter').onclick=e=>{const b=e.target.closest('button');if(!b)return;typ
 const NAME_ORD=['S10','S11','S12','S14','S15','S16','S17','S18','S20','S24','S26','DIS','EXP','LEA','HEA','VEN','PIO','MAS','JUP','PLA1','PLA2'];
 function nameCmp(a,b){const rk=b=>{const v=b.type==='Vendor'?1:0;const i=NAME_ORD.indexOf(String(b.name).toUpperCase());return [v,v||i<0?999:i]};
   const x=rk(a),y=rk(b);return x[0]-y[0]||x[1]-y[1]||String(a.name).localeCompare(String(b.name),'vi',{numeric:true})}
+// Link sà lan: điện thoại nhớ sà lan đã chọn và khoá lại, muốn đổi phải bấm "Đổi sà lan" + xác nhận
+let pickOpen=false;
+function pickLocked(){const b=F.bid&&barges[F.bid];return isBargeLink&&!pickOpen&&b&&!b.standby&&allowedBarge(b)}
 function renderBargePick(){
+  const lk=pickLocked();$('#typeFilter').parentElement.hidden=lk;$('#pickTitle').textContent=lk?'1. Sà lan của bạn':'1. Chọn sà lan của bạn';
+  if(lk){const b=barges[F.bid],c=cur(F.bid);$('#bargePick').innerHTML=`<div class="mylock"><span class="nm">🔒 ${esc(b.name)}</span><span class="pill" style="color:var(${ST_VAR[c.s]})"><span class="sw"></span>${esc(c.s)}</span><button class="btn small" id="pickChange">Đổi sà lan</button></div><div class="sub" style="margin-top:6px">Điện thoại này đã ghi nhớ sà lan ${esc(b.name)}. Chỉ bấm "Đổi sà lan" khi dùng điện thoại này cho sà lan khác.</div>`;return}
   const list=bargeList().filter(b=>!b.standby&&allowedBarge(b)&&(typeF==='Tất cả'||b.type===typeF)).sort(nameCmp);
   if(!list.length){$('#bargePick').innerHTML=`<div class="empty">${Object.keys(barges).length?'Không có sà lan loại này.':'Chưa có sà lan nào. Người quản lý tạo sà lan ở tab Danh mục.'}</div>`;return}
   const top=ROLE==='vd'?[]:thisWeekRank().slice(0,3).map(x=>x.b.id);
-  $('#bargePick').innerHTML=list.map(b=>{const c=cur(b.id);const ti=top.indexOf(b.id);return `<button class="btn bargeBtn ${b.id===F.bid?'on':''}" data-id="${esc(b.id)}" title="${esc(c.s)}${ti>=0?' · hạng '+(ti+1)+' vinh danh tuần này':''}">${esc(b.name)}${ti>=0?`<span class="hb">${MEDAL[ti]}</span>`:''}<span class="tdot" style="background:var(${ST_VAR[c.s]})"></span></button>`}).join('');
+  $('#bargePick').innerHTML=list.map(b=>{const c=cur(b.id);const ti=top.indexOf(b.id);return `<button class="btn bargeBtn ${b.id===F.bid?'on':''}" data-id="${esc(b.id)}" title="${esc(c.s)}${ti>=0?' · hạng '+(ti+1)+' vinh danh tuần này':''}">${esc(b.name)}${ti>=0?`<span class="hb">${MEDAL[ti]}</span>`:''}<span class="tdot" style="background:var(${ST_VAR[c.s]})"></span></button>`}).join('')+(isBargeLink&&pickOpen&&F.bid&&barges[F.bid]?`<button class="btn small" id="pickCancel" style="margin-left:6px">✕ Huỷ, giữ ${esc(bName(F.bid))}</button>`:'');
 }
-$('#bargePick').onclick=e=>{const b=e.target.closest('button');if(!b)return;selectBarge(b.dataset.id)};
+$('#bargePick').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='pickChange'){const nm=bName(F.bid);const o=modal(`<h3 style="margin:0 0 6px">Đổi sà lan?</h3><div style="margin-bottom:12px">Điện thoại này đang cập nhật cho <b>${esc(nm)}</b>.<br>Chỉ đổi khi bạn cập nhật cho sà lan khác.</div><div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" data-mclose>Không, giữ ${esc(nm)}</button><button class="btn danger" id="pcOk">Đổi sà lan</button></div>`);
+    o.querySelector('#pcOk').onclick=()=>{o.remove();pickOpen=true;renderBargePick()};return}
+  if(b.id==='pickCancel'){pickOpen=false;renderBargePick();return}
+  if(b.dataset.id)selectBarge(b.dataset.id)};
 
 function selectBarge(id){
-  F.bid=id;try{localStorage.setItem('salan.my',id)}catch(e){}
+  F.bid=id;pickOpen=false;try{localStorage.setItem('salan.my',id)}catch(e){}
   const st=norm(statuses[id]);
   F.c=st?.c||'Xuất';F.s=st?.s&&STATUSES.includes(st.s)?st.s:'Chờ xếp';
   F.fl=[...(st?.fl||[])];F.tl=[...(st?.tl||[])];F.editTo=false;F.editFrom=false;
