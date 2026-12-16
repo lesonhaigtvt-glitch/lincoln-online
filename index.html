@@ -182,6 +182,7 @@ tr:hover td{background:var(--surface2)}
 .tablewrap{overflow:auto}
 .mapwrap{position:relative}
 svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;background:var(--land);border:1px solid var(--line);border-radius:10px;shape-rendering:geometricPrecision;text-rendering:geometricPrecision}
+.mytrips{margin-top:18px;border-top:1px dashed var(--line2,#c9d6e3);padding-top:12px}#bargePanel .mytrips h3{margin:0 0 8px;font-size:15px;text-transform:none;letter-spacing:0;color:var(--text,#0B2545);font-weight:700}.mytrips h3 .sub{font-weight:400;font-size:12.5px}#bargePanel .mytrips,#bargePanel .mytrips *{white-space:normal}.mytrips ol{margin:0;padding-left:22px;line-height:1.8;font-size:14px}.mytrips .note{margin-top:10px;font-size:12.5px;color:#8a5a00;background:#FFF6DD;border:1px solid #F3DFA2;border-radius:8px;padding:7px 10px}
 #bargePick .mylock{display:flex;align-items:center;gap:12px;flex-wrap:wrap}#bargePick .mylock .nm{font-size:22px;font-weight:800;color:var(--navy,#0B2545)}
 #bargePick .btn{padding:5px 10px;min-width:52px;font-size:13px}
 #bargePanel .btn{padding:5px 11px;font-size:13px;border-radius:8px}
@@ -292,6 +293,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
         <button class="btn" id="standbyBtn" hidden title="Chỉ dành cho sà lan Vendor">⏸ Chuyển sang Standby</button>
       </div>
       <div class="sub" style="margin-top:8px">Quy trình: Chờ xếp → Đang xếp → Di chuyển → Chờ dỡ → Đang dỡ. Mỗi chuyến Xuất / Nhập / Ballast tính <b>1 lượt</b> ngay khi bấm Di chuyển (khai ETA). Sà lan dỡ nhiều cảng: chọn cảng đang ở và đánh dấu cảng đã dỡ xong, vẫn tính 1 lượt.</div>
+      <div id="myTrips" class="mytrips trl"></div>
     </div>
   </section>
 
@@ -806,7 +808,14 @@ $('#bargePanel').addEventListener('click',e=>{
     if(F.tl.every(x=>F.done.includes(x))){F.done.pop();return toast('Còn ít nhất 1 cảng chưa dỡ xong. Dỡ xong hết thì cập nhật tình trạng Chờ xếp cho chuyến mới.')}renderForm()}
   else if(b.dataset.k){const a=F[b.dataset.k];const p=b.dataset.p;const i=a.indexOf(p);if(i>=0)a.splice(i,1);else a.push(p);renderForm()}
 });
-function renderCurState(){
+// Danh sách chuyến trong tuần của sà lan đang chọn – chỉ xem, sửa do điều hành làm
+function renderMyTrips(){const el=$('#myTrips');if(!el)return;const bid=F.bid;if(!bid||!barges[bid]){el.innerHTML='';return}
+  const a=monday(Date.now()),A=a.getTime(),B=A+7*864e5,e=new Date(B-864e5);
+  const ls=fixedTrips(bid,false).filter(t=>t.end>=A&&t.end<B).sort((x,y)=>x.end-y.end);
+  el.innerHTML=`<h3>📋 Chuyến trong tuần <span class="sub">(${pad(a.getDate())}/${pad(a.getMonth()+1)} – ${pad(e.getDate())}/${pad(e.getMonth()+1)}) · ${ls.length} lượt</span></h3>`+
+    (ls.length?`<ol>${ls.map(l=>{const d=new Date(l.end);return `<li><span class="d">${pad(d.getDate())}/${pad(d.getMonth()+1)}</span> · <span class="c-${CARGO_L[l.c]||'X'}">${esc(l.c)}</span> ${esc(pj(l.fl)||'?')} → ${esc(pj(l.tl)||'?')}${l.running?' <span class="tfix" style="background:#DCEBFA;color:#1B5E9E">đang chạy</span>':''}</li>`}).join('')}</ol>`:'<div class="sub">Chưa có chuyến nào trong tuần này.</div>')+
+    `<div class="note">ℹ️ Danh sách chỉ để xem. Nếu chuyến bị sai hoặc thiếu, vui lòng liên hệ người điều hành để sửa.</div>`}
+function renderCurState(){renderMyTrips();
   if(!F.bid||!barges[F.bid])return;
   const c=cur(F.bid);
   let where='';
