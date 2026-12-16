@@ -100,6 +100,8 @@ aside.chat.open{display:flex}
 .hpop .bt{margin-top:14px;display:flex;justify-content:center;gap:8px}
 .trl{font-size:11.5px;line-height:1.45;color:var(--text2);white-space:nowrap}
 .trl .d{color:var(--muted);font-variant-numeric:tabular-nums}
+.rtip{position:absolute;z-index:60;pointer-events:none;background:#fff;color:var(--text,#0B2545);border:1px solid var(--line2,#c9d6e3);border-radius:10px;box-shadow:0 8px 24px rgba(11,37,69,.16);padding:9px 12px;font-size:12px;line-height:1.55;min-width:220px;max-width:340px;opacity:0;transition:opacity .12s}
+.rtip .rt-h{display:flex;gap:10px;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line,#e3eaf2);padding-bottom:5px;margin-bottom:5px;font-size:12.5px}.rtip .rt-h span{color:var(--text2);font-weight:400}
 .trl .c-X{color:#1b6b2f;font-weight:600}.trl .c-N{color:#a11d1d;font-weight:600}.trl .c-B{color:#185FA5;font-weight:600}
 #bargeTable td{vertical-align:top}#bargeTable td:nth-child(1),#bargeTable td:nth-child(2),#bargeTable td:last-child{white-space:nowrap}
 .tadd{border:1px dashed var(--line2);background:transparent;color:var(--accent);cursor:pointer;padding:0 6px;font-size:11px;border-radius:5px;margin-top:2px}
@@ -1446,6 +1448,17 @@ function renderDash(){
 
   renderCharts(list,A,B);
 }
+// Tooltip HTML cho biểu đồ Round: nền trắng, màu chuyến giống cột "Lượt trong tuần"
+function roundTip(list,A,B){return ctx=>{let el=document.getElementById('rtip');if(!el){el=document.createElement('div');el.id='rtip';el.className='rtip trl';document.body.appendChild(el)}
+  const tt=ctx.tooltip;if(!tt||tt.opacity===0||!tt.dataPoints||!tt.dataPoints.length){el.style.opacity=0;return}
+  const dp=tt.dataPoints.find(d=>d.raw!=null)||tt.dataPoints[0],x=list[dp.dataIndex];if(!x){el.style.opacity=0;return}
+  const ls=legsOf(x.b.id).filter(l=>l.ts>=A&&l.ts<B).sort((p,q)=>p.ts-q.ts);
+  el.innerHTML=`<div class="rt-h"><b>${esc(x.b.name)}</b>${x.b.type==='Vendor'?' <span class="vtag">VD</span>':''}<span>Round tuần: <b>${num(x.w.round)}</b></span></div>`+
+    (ls.length?ls.map((l,i)=>{const d=new Date(l.ts);return `<div>${i+1}. <span class="d">${pad(d.getDate())}/${pad(d.getMonth()+1)}</span> · <span class="c-${CARGO_L[l.c]||'X'}">${esc(l.c)}</span> ${esc(pj(l.fl)||'?')} → ${esc(pj(l.tl)||'?')}</div>`}).join(''):'<div class="sub">Chưa có lượt nào trong tuần</div>');
+  const r=ctx.chart.canvas.getBoundingClientRect();el.style.opacity=1;
+  let left=r.left+window.scrollX+tt.caretX+12,top=r.top+window.scrollY+tt.caretY-10;
+  const w=el.offsetWidth;if(left+w>window.scrollX+document.documentElement.clientWidth-8)left=r.left+window.scrollX+tt.caretX-w-12;
+  el.style.left=left+'px';el.style.top=top+'px'}}
 function renderCharts(list,A,B){
   if(typeof Chart==='undefined'){document.querySelectorAll('.chartbox').forEach(el=>el.innerHTML='<div class="empty">Không tải được thư viện biểu đồ.</div>');return}
   const tx=css('--text2'),grid=css('--line'),S1=css('--s1'),S2=css('--s2'),S3=css('--s3');
@@ -1469,8 +1482,7 @@ function renderCharts(list,A,B){
   up('chRound',{type:'bar',data:{labels:list.map(x=>x.b.name),datasets:[
     {label:'Nội bộ',data:list.map(x=>x.b.type==='Nội bộ'?x.w.round:null),backgroundColor:S1,...bar},
     {label:'Vendor',data:list.map(x=>x.b.type==='Vendor'?x.w.round:null),backgroundColor:S2,...bar}]},
-    options:{...base(false),datasets:{bar:{grouped:false}},plugins:{...base(false).plugins,tooltip:{padding:10,cornerRadius:8,bodyFont:{size:11},filter:c=>c.raw!=null,callbacks:{label:c=>` Round tuần: ${num(c.raw)}`,afterBody:it=>{const x=list[it[0].dataIndex];if(!x)return [];const ls=legsOf(x.b.id).filter(l=>l.ts>=A&&l.ts<B).sort((p,q)=>p.ts-q.ts);
-      if(!ls.length)return ['Chưa có lượt nào trong tuần'];return ['',...ls.map((l,i)=>{const d=new Date(l.ts);return `${i+1}. ${pad(d.getDate())}/${pad(d.getMonth()+1)} · ${l.c} ${pj(l.fl)||'?'} → ${pj(l.tl)||'?'}`})]}}}},scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:60,minRotation:0}},y:{beginAtZero:true,grid:{color:grid},border:{display:false},ticks:{stepSize:.5}}}}});
+    options:{...base(false),datasets:{bar:{grouped:false}},plugins:{...base(false).plugins,tooltip:{enabled:false,external:roundTip(list,A,B)}},scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:60,minRotation:0}},y:{beginAtZero:true,grid:{color:grid},border:{display:false},ticks:{stepSize:.5}}}}});
   // lượt theo ngày
   const days=['T2','T3','T4','T5','T6','T7','CN'];const dc={X:Array(7).fill(0),N:Array(7).fill(0),B:Array(7).fill(0)};
   list.forEach(x=>legsOf(x.b.id).forEach(l=>{if(l.ts>=A&&l.ts<B){const i=Math.floor((l.ts-A)/864e5);if(i>=0&&i<7)dc[CARGO_L[l.c]||'X'][i]++}}));
