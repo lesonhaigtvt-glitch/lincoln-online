@@ -1467,7 +1467,7 @@ function renderCharts(list,A,B){
     {label:'Nội bộ',data:list.map(x=>x.b.type==='Nội bộ'?x.w.round:null),backgroundColor:S1,...bar},
     {label:'Vendor',data:list.map(x=>x.b.type==='Vendor'?x.w.round:null),backgroundColor:S2,...bar}]},
     options:{...base(false),datasets:{bar:{grouped:false}},plugins:{...base(false).plugins,tooltip:{padding:10,cornerRadius:8,bodyFont:{size:11},filter:c=>c.raw!=null,callbacks:{label:c=>` Round tuần: ${num(c.raw)}`,afterBody:it=>{const x=list[it[0].dataIndex];if(!x)return [];const ls=legsOf(x.b.id).filter(l=>l.ts>=A&&l.ts<B).sort((p,q)=>p.ts-q.ts);
-      if(!ls.length)return ['Chưa có lượt nào trong tuần'];return ['',`${ls.length} lượt trong tuần:`,...ls.map((l,i)=>{const d=new Date(l.ts);return `${i+1}. ${pad(d.getDate())}/${pad(d.getMonth()+1)} ${hm(d)} · ${l.c} ${pj(l.fl)||'?'} → ${pj(l.tl)||'?'}`})]}}}},scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:60,minRotation:0}},y:{beginAtZero:true,grid:{color:grid},border:{display:false},ticks:{stepSize:.5}}}}});
+      if(!ls.length)return ['Chưa có lượt nào trong tuần'];return ['',...ls.map((l,i)=>{const d=new Date(l.ts);return `${i+1}. ${pad(d.getDate())}/${pad(d.getMonth()+1)} · ${l.c} ${pj(l.fl)||'?'} → ${pj(l.tl)||'?'}`})]}}}},scales:{x:{grid:{display:false},ticks:{autoSkip:false,maxRotation:60,minRotation:0}},y:{beginAtZero:true,grid:{color:grid},border:{display:false},ticks:{stepSize:.5}}}}});
   // lượt theo ngày
   const days=['T2','T3','T4','T5','T6','T7','CN'];const dc={X:Array(7).fill(0),N:Array(7).fill(0),B:Array(7).fill(0)};
   list.forEach(x=>legsOf(x.b.id).forEach(l=>{if(l.ts>=A&&l.ts<B){const i=Math.floor((l.ts-A)/864e5);if(i>=0&&i<7)dc[CARGO_L[l.c]||'X'][i]++}}));
