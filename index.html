@@ -1483,7 +1483,7 @@ $('#pmBook').addEventListener('click',e=>{const b=e.target.closest('[data-pme]')
 function pmEdit(i){const p=i>=0?PM.ports[i]:{name:'',tpl:'std',to:'',cc:'',subj:'Cập nhật: KHSL - SOWATCO - {ngày}',greet:'Kính gửi : OC ...\nSOWATCO gửi các anh cập nhật KHSL ngày {ngày}\nTrân trọng cám ơn!'};
   const o=modal(`<h3 style="margin:0 0 10px">${i>=0?'Sửa email cảng '+esc(p.name):'Thêm cảng mới'}</h3>
    <div class="pmf"><label>Tên cảng <span class="sub">(viết giống cột FROM / TO)</span><input id="pmN" value="${esc(p.name)}"></label>
-   <label>Mẫu bảng<select id="pmT"><option value="std"${p.tpl==='std'?' selected':''}>Chuẩn SOWATCO</option><option value="pap"${p.tpl==='pap'?' selected':''}>Mẫu PAP (Discharge / Loading)</option></select></label>
+   <label>Mẫu bảng<select id="pmT"><option value="std"${p.tpl==='std'?' selected':''}>Chuẩn SOWATCO</option><option value="pap"${p.tpl==='pap'?' selected':''}>Mẫu PAP (Loading)</option></select></label>
    <label class="w">To <span class="sub" id="pmTc"></span><textarea id="pmTo" rows="3" placeholder="Dán danh sách từ Outlook: Tên <email>; Tên <email>">${esc(p.to)}</textarea></label>
    <label class="w">CC <span class="sub" id="pmCc"></span><textarea id="pmCC" rows="2">${esc(p.cc||'')}</textarea></label>
    <label class="w">Tiêu đề<input id="pmS" value="${esc(p.subj)}"></label>
@@ -1507,14 +1507,14 @@ const pmDay=()=>{const p=PD.day.split('-');return p[2]+p[1]+p[0].slice(2)};
 const pmFill=(t,rows)=>String(t||'').replace(/\{ngày\}/g,pmDay()).replace(/\{sà lan\}/g,[...new Set(rows.map(r=>r.name||r.code).filter(Boolean))].join(', '));
 function papHtml(rows,port){const F='font-family:Calibri,Arial,sans-serif;',B=`border:1px solid #7F7F7F;padding:3px 4px;${F}font-size:10pt;text-align:center;vertical-align:middle;`;
   const H='background:#BDD7EE;font-weight:bold;',YW='background:#FFFF00;';const S6=["20'F","40'F","45'F","20'E","40'E","45'E"];
-  const W=[32,160,44,48,...S6.map(()=>33),...S6.map(()=>33),58,46,88,190,96],TW=W.reduce((a,b)=>a+b,0);
+  const W=[40,170,60,...S6.map(()=>38),66,56,110,240,120],TW=W.reduce((a,b)=>a+b,0);
   const th=(t,a='',x='')=>`<th ${a} style="${B}${H}${x}">${t}</th>`;const td=(v,x='',nw=0)=>`<td${nw?' nowrap':''} style="${B}${nw?'white-space:nowrap;':''}${x}">${v===''||v==null?'&nbsp;':v}</td>`;
   let h=`<table width="${TW}" cellspacing="0" cellpadding="0" border="1" style="border-collapse:collapse;table-layout:fixed;width:${TW}px;${F}border:1px solid #7F7F7F"><colgroup>${W.map(w=>`<col width="${w}" style="width:${w}px">`).join('')}</colgroup>`;
-  h+=`<tr>${th('SEQ','rowspan="2"')}${th('BARGE','rowspan="2"')}${th('Berth','rowspan="2"')}${th('LOA (m)','rowspan="2"')}${th('Discharge','colspan="6"')}${th('Loading','colspan="6"')}${th('Container')}${th('TEUS')}${th('TIME')}${th('REMARK','rowspan="2"')}${th('PHONE NUMBER','rowspan="2"')}</tr>`;
-  h+=`<tr>${S6.map(k=>th(k)).join('')}${S6.map(k=>th(k)).join('')}${th('Total')}${th('Total')}${th('ETA')}</tr>`;
+  h+=`<tr>${th('SEQ','rowspan="2"')}${th('BARGE','rowspan="2"')}${th('Berth','rowspan="2"')}${th('Loading','colspan="6"')}${th('Container')}${th('TEUS')}${th('TIME')}${th('REMARK','rowspan="2"')}${th('PHONE NUMBER','rowspan="2"')}</tr>`;
+  h+=`<tr>${S6.map(k=>th(k)).join('')}${th('Total')}${th('Total')}${th('ETA')}</tr>`;
   rows.forEach((r,i)=>{const q=k=>+r.q[k]||0;const v=[q('20F')+q('20RF'),q('40F')+q('40RF'),q('45F'),q('20E'),q('40E'),q('45E')];const load=pmHit(r.from,port);
     const dis=load?[0,0,0,0,0,0]:v,ld=load?v:[0,0,0,0,0,0],tot=v.reduce((a,b)=>a+b,0);const n=x=>x?x:'';
-    h+=`<tr style="height:30px">${td(i+1,'font-weight:bold')}${td(esc(r.name||r.code),YW+'font-weight:bold;font-size:11pt;text-align:left;padding-left:6px',1)}${td('')}${td('',YW)}${dis.map(x=>td(n(x),'font-weight:bold')).join('')}${ld.map(x=>td(n(x),'font-weight:bold')).join('')}${td(tot||'','color:#FF0000;font-weight:bold')}${td(plTeu(r)||'','color:#FF0000;font-weight:bold')}${td(plEta(r),YW+'font-weight:bold',1)}${td(plCarr(esc(r.remark||'')).replace(/\n/g,'<br>'),'text-align:left;padding-left:6px')}${td(esc(r.warn||''),'font-weight:bold',1)}</tr>`});
+    h+=`<tr style="height:30px">${td(i+1,'font-weight:bold')}${td(esc(r.name||r.code),YW+'font-weight:bold;font-size:11pt;text-align:left;padding-left:6px',1)}${td('')}${v.map(x=>td(n(x),'font-weight:bold')).join('')}${td(tot||'','color:#FF0000;font-weight:bold')}${td(plTeu(r)||'','color:#FF0000;font-weight:bold')}${td(plEta(r),YW+'font-weight:bold',1)}${td(plCarr(esc(r.remark||'')).replace(/\n/g,'<br>'),'text-align:left;padding-left:6px')}${td(esc(r.warn||''),'font-weight:bold',1)}</tr>`});
   return h+'</table>'}
 function pmMailHtml(p,rows){const g=pmFill(p.greet,rows).split('\n').map(l=>`<div style="font-family:'Aptos Display',Aptos,Calibri,Arial,sans-serif;font-size:11pt;margin:0"><font face="Aptos Display">${l.trim()?esc(l):'&nbsp;'}</font></div>`).join('');
   const t=p.tpl==='pap'?papHtml(rows,p.name):plHtml(rows).h;
