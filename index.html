@@ -1516,7 +1516,7 @@ function papHtml(rows,port){const F='font-family:Calibri,Arial,sans-serif;',B=`b
     const dis=load?[0,0,0,0,0,0]:v,ld=load?v:[0,0,0,0,0,0],tot=v.reduce((a,b)=>a+b,0);const n=x=>x?x:'';
     h+=`<tr style="height:30px">${td(i+1,'font-weight:bold')}${td(esc(r.name||r.code),YW+'font-weight:bold;font-size:11pt;text-align:left;padding-left:6px',1)}${td('')}${td('',YW)}${dis.map(x=>td(n(x),'font-weight:bold')).join('')}${ld.map(x=>td(n(x),'font-weight:bold')).join('')}${td(tot||'','color:#FF0000;font-weight:bold')}${td(plTeu(r)||'','color:#FF0000;font-weight:bold')}${td(plEta(r),YW+'font-weight:bold',1)}${td(plCarr(esc(r.remark||'')).replace(/\n/g,'<br>'),'text-align:left;padding-left:6px')}${td(esc(r.warn||''),'font-weight:bold',1)}</tr>`});
   return h+'</table>'}
-function pmMailHtml(p,rows){const g=pmFill(p.greet,rows).split('\n').map(l=>`<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt;margin:0">${l.trim()?esc(l):'&nbsp;'}</div>`).join('');
+function pmMailHtml(p,rows){const g=pmFill(p.greet,rows).split('\n').map(l=>`<div style="font-family:'Aptos Display',Aptos,Calibri,Arial,sans-serif;font-size:11pt;margin:0"><font face="Aptos Display">${l.trim()?esc(l):'&nbsp;'}</font></div>`).join('');
   const t=p.tpl==='pap'?papHtml(rows,p.name):plHtml(rows).h;
   const txt=pmFill(p.greet,rows)+'\n\n'+(p.tpl==='pap'?rows.map((r,i)=>`${i+1}\t${r.name||r.code}\t${plTeu(r)} teu\t${plEta(r)}\t${(r.remark||'').replace(/\n/g,' / ')}\t${r.warn||''}`).join('\n'):plHtml(rows).txt);
   return {h:g+'<div>&nbsp;</div>'+t+'<div>&nbsp;</div>',txt}}
