@@ -142,6 +142,10 @@ aside.chat.open{display:flex}
 .pbar{display:flex;flex-direction:column;gap:8px;margin:2px 0 10px}.pday{display:flex;align-items:center;gap:10px}.pday b{font-size:15px;color:var(--navy,#0B2545);min-width:170px;text-align:center}.pst{margin-left:6px;font-size:12.5px;color:#2E7D32}.pst.bad{color:#C62828}
 .pvers{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pvers .lb{font-size:12.5px;color:var(--text2);margin-right:2px}.vchip{border:1px solid #B5CDE8;background:#EEF5FD;color:#16406F;border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;cursor:pointer}.vchip:hover{background:#DCEBFA}.vchip i{font-style:normal;font-weight:700}.vchip.bk{background:#FFF6DD;border-color:#F3DFA2;color:#7A5300}
 .pnew{background:#F3F8EC;border:1px solid #CFE3B4;border-radius:8px;padding:8px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px}
+.pmbox{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:#FAFCFE}.pmbox>summary{cursor:pointer;padding:9px 12px;font-weight:700;color:var(--navy,#0B2545);list-style:none}.pmbox>summary::before{content:'▸ ';color:var(--text2)}.pmbox[open]>summary::before{content:'▾ '}.pmbox>#pmBook{padding:0 12px 12px}
+.pmt{border-collapse:collapse;width:100%;font-size:13px}.pmt th,.pmt td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}.pmt th{color:var(--text2);font-weight:600;font-size:12px}.pmt td.sj{color:var(--text2);max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pmf{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pmf label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.pmf label.w{grid-column:1/-1}.pmf input,.pmf select,.pmf textarea{font:inherit;font-weight:400;border:1px solid var(--line2);border-radius:8px;padding:7px 9px;resize:vertical}
+.pml{display:flex;flex-direction:column;gap:8px}.pml .it{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}.pml .pn{font-size:16px;min-width:56px;color:var(--navy,#0B2545)}.pml .m{flex:1;font-size:13px}.pml .ok{color:#2E7D32;font-weight:700;font-size:12.5px}
 .bsearch{margin-left:14px;display:flex;align-items:center;gap:8px;font-weight:400}.bsearch input{border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;width:230px;background:#fff}.bsearch input:focus{outline:2px solid var(--accent)}
 #bargeTable tr.hit td{background:#FFF8DC}
 .phl{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}.phl .day{font-weight:700;color:var(--navy,#0B2545);margin-top:8px}.phl .it{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}.phl .it .t{font-weight:700;min-width:48px}.phl .it .m{flex:1;color:#555;font-size:13px}
@@ -367,12 +371,14 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <h2>📝 Kế hoạch sà lan
         <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
           <button class="btn small" id="plAdd">＋ Thêm dòng</button>
-          <button class="btn small primary" id="plCopy">📋 Copy gửi email</button>
+          <button class="btn small primary" id="plMail">✉ Gửi email cảng</button>
+          <button class="btn small" id="plCopy">📋 Copy bảng</button>
           <button class="btn small" id="plHist">🕘 Lịch sử</button>
           <button class="btn small danger" id="plClear">🗑 Xoá hết</button></span></h2>
       <div id="plBar" class="pbar"></div>
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
-      <div class="sub" style="margin-top:8px">Bảng của từng ngày tự lưu lên máy chủ (mở máy nào cũng thấy), giữ 3 ngày. Teu tự tính: 20' = 1 teu, 40' = 2 teu, 45' = 2 teu (F = hàng, RF = lạnh, E = rỗng). Gõ CODE để tự điền tên sà lan và số điện thoại (Cảnh báo) theo danh bạ (74 sà lan); vẫn sửa tay được, bản sửa sẽ được nhớ. Bấm “Copy gửi email” rồi dán (Ctrl+V) vào email.</div>
+      <div class="sub" style="margin-top:8px">Bảng của từng ngày tự lưu lên máy chủ (mở máy nào cũng thấy), giữ 3 ngày. Teu tự tính: 20' = 1 teu, 40' = 2 teu, 45' = 2 teu (F = hàng, RF = lạnh, E = rỗng). Gõ CODE để tự điền tên sà lan và số điện thoại (Cảnh báo) theo danh bạ (74 sà lan); vẫn sửa tay được, bản sửa sẽ được nhớ. Bấm “✉ Gửi email cảng” để mở Outlook đúng người nhận, rồi dán (Ctrl+V) vào thân email.</div>
+      <details class="pmbox" id="pmBox"><summary>✉ Danh bạ email cảng <span class="sub" id="pmCount"></span></summary><div id="pmBook"></div></details>
     </div>
   </section>
   <section id="v-fleet" hidden>
@@ -1405,7 +1411,7 @@ async function pdLoad(){const min=keepKeys()[0];let days={},vers=[];
   if(!DB)pdLocalSave();PD.loaded=true}
 let pdBusy=false;
 async function pdEnter(){if(!PD_SRC||pdBusy)return;if(PD.t)return; // đang chờ lưu: giữ nguyên bảng
-  pdBusy=true;PD.st='Đang tải…';renderPlanBar();
+  pdBusy=true;PD.st='Đang tải…';renderPlanBar();if(!PM.loaded)pmLoad();
   try{await pdLoad();PD.st=PD.days[PD.day]?.upd?'☁ Đã lưu '+hm(new Date(PD.days[PD.day].upd)):'';
     if(!keepKeys().includes(PD.day))PD.day=todayKey();pdOpen(PD.day)}
   catch(e){console.error(e);PD.st='⚠ Không tải được từ máy chủ';renderPlanBar()}
@@ -1419,8 +1425,8 @@ async function pdSaveNow(rows){const day=PD.day;rows=rows||plRowsData();const do
   PD.days[day]={rows,upd:doc.upd,by:doc.by};PD.fresh=false;
   try{if(DB)await queue(()=>DB.collection('logs').doc('PLANDAY__'+day).set(doc));else pdLocalSave();PD.st='☁ Đã lưu '+hm(new Date(doc.upd))}
   catch(e){PD.st='⚠ Chưa lưu được – kiểm tra mạng'}pdStatus()}
-async function pdAddVer(kind){const rows=plRowsData();if(!rows.length)return null;const ts=Date.now();
-  const v={wk:PH_WK,kind,day:PD.day,ts,by:myName||editor||'',n:rows.length,teu:rows.reduce((s,r)=>s+plTeu(r),0),ports:plPorts(rows),rows};
+async function pdAddVer(kind,rowsIn,portsIn,mail){const rows=rowsIn||plRowsData();if(!rows.length)return null;const ts=Date.now();
+  const v={wk:PH_WK,kind,day:PD.day,ts,by:myName||editor||'',n:rows.length,teu:rows.reduce((s,r)=>s+plTeu(r),0),ports:portsIn||plPorts(rows),rows};if(mail)v.mail=mail;
   PD.vers.push({...v,id:'PLAN__'+ts});
   try{if(DB)await queue(()=>DB.collection('logs').doc('PLAN__'+ts).set(v));else pdLocalSave()}catch(e){toast('Không lưu được bản '+(kind==='sent'?'đã gửi':'dự phòng'))}
   renderPlanBar();return v}
@@ -1452,6 +1458,85 @@ $('#plHist').onclick=()=>{const keep=keepKeys().slice().reverse();let h='';
   const o=modal(`<h3 style="margin:0 0 4px">🕘 Lịch sử kế hoạch – 3 ngày gần nhất</h3><div class="sub" style="margin-bottom:6px">Mỗi lần bấm "Copy gửi email" tạo 1 bản (khoá, không sửa được). Bấm Xem để copy lại hoặc khôi phục.</div><div class="phl">${h}</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-mclose>Đóng</button></div>`);
   o.querySelector('.mbox').style.width='min(680px,96vw)';
   o.querySelector('.phl').onclick=e=>{const b=e.target.closest('[data-hv]');if(!b)return;const v=PD.vers.find(x=>x.id===b.dataset.hv);if(v){o.remove();pdVerModal(v)}}};
+// ===================== EMAIL CẢNG (danh bạ + gửi qua Outlook) =====================
+// Lưu Firebase: logs/CFG__portmail (wk='0000-cfg'). Mẫu bảng: 'std' = Chuẩn SOWATCO, 'pap' = Mẫu PAP (Discharge/Loading)
+const PM_WK='0000-cfg';
+const PM_DEF=[
+ {name:'TCIT',tpl:'std',to:'Yard Control <yardcontrol@tcit.com.vn>; TCIT Thuy Phan <thuy.phan@tcit.com.vn>; Dinh Thi Van Khanh <khanh.dinh@tcit.com.vn>; Gen TCIT Doc <gen.doc@tcit.com.vn>; Vu Thi Hoa <hoa.vu@tcit.com.vn>; Gate In Out <gate.doc@tcit.com.vn>; TCIT Control Center <oc@tcit.com.vn>; TCIT Customer Service <cs@tcit.com.vn>; TCIT Duty team <dutyteam@tcit.com.vn>; Dao Do Minh <dao.do@tcit.com.vn>; Ban Cau Cang Truc <tbcc@tcit.com.vn>; BargingSWC <barging@sowatco.com.vn>; Vụ Hiện Trường Thương <billing@tcit.com.vn>; Hà Quý Dương <duong.ha@tcit.com.vn>; lincoln.hai@sowatco.com.vn',cc:'',subj:'Cập nhật: KHSL - SOWATCO - {ngày}',greet:'Kính gửi : OC TCIT\nCC VTTH , Thương Vụ TCIT,\nSWC gửi các anh cập nhật KHSL ngày {ngày}\nTrân trọng cám ơn!'},
+ {name:'TCTT',tpl:'std',to:'Tony Quan <tony.quan@sowatco.com.vn>; VCVN TCTT Tổ điều hành <vcvn.tctt@saigonnewport.com.vn>; TCTT Control <operation.tctt@saigonnewport.com.vn>; VTTH TCTT <doc.tctt@saigonnewport.com.vn>; thuongvu.tctt <thuongvu.tctt@saigonnewport.com.vn>; ngungnv@saigonnewport.com.vn; Trần Hồng Sơn PTP TCTT <sonth@saigonnewport.com.vn>; TP TCTT Hà Anh Tuấn <tuanha@saigonnewport.com.vn>; BargingSWC <barging@sowatco.com.vn>; PTP TCTT Nguyễn Hải An <annh@saigonnewport.com.vn>; Nguyễn Đăng Kiên TP TCTT <kiennd@saigonnewport.com.vn>; Ethan Thach <ethan.thach@sowatco.com.vn>; lincoln.hai@sowatco.com.vn',cc:'',subj:'Cập nhật: KHSL - SOWATCO - {ngày}',greet:'Kính gửi : OC TCTT,\nCC VTTH, Thương Vụ TCTT\n\nSOWATCO gửi các anh cập nhập KHSL ngày {ngày}\nKính mong quý cảng hỗ trợ!'},
+ {name:'SSIT',tpl:'std',to:'Chu Van Hai <Hai.Chu@ssit.com.vn>; Le Tien Manh <Manh.Le@ssit.com.vn>; OPSPLNVSL SSIT <SSITOPSPLNVSL@ssit.com.vn>; OPSPLNYRD SSIT <SSITOPSPLNYRD@ssit.com.vn>; Chuc Du Vu <Du.VuChuc@ssit.com.vn>; SSITOPSEXESM@ssit.com.vn; Thomas Trung <thomas.trung@sowatco.com.vn>; William Liem <William.liem@sowatco.com.vn>; Ethan Thach <ethan.thach@sowatco.com.vn>; OPSEXETSV SSIT <SSITOPSEXETSV@ssit.com.vn>; BargingSWC <barging@sowatco.com.vn>; lincoln.hai@sowatco.com.vn',cc:'',subj:'BERTH APPLICATION for barge {sà lan}',greet:'Dear SSIT team,\nSOWATCO send the berth application get empty as details below:\nThanks you for your support!'},
+ {name:'CMIT',tpl:'std',to:'CMITOPSPLNYRD <CMITOPSPLNYRD@cmit.com.vn>; BargingSWC <barging@sowatco.com.vn>; CMITOPSBER <CMITOPSBER@cmit.com.vn>; CMITOPSPLNCCO <CMITOPSPLNCCO@cmit.com.vn>; Vu Thi Thu Thuy <Vu.Thu.Thuy@cmit.com.vn>; Van Phan Thi Cam <Phan.Cam.Van@cmit.com.vn>; lincoln.hai@sowatco.com.vn',cc:'',subj:'BERTH APPLICATION for barge {sà lan}',greet:'Dear CMIT team,\nSOWATCO send the berth application get empty as details below:\nThanks you for your support!'},
+ {name:'PAP',tpl:'pap',to:'Documents | PAP <Documents@phuocanport.com>; Vessel | PAP <vessel@phuocanport.com>; Operations | PAP <operations@phuocanport.com>; Yard | PAP <Yard@phuocanport.com>; Marketing | PAP <marketing@phuocanport.com>; OPS Management | PAP <opsmanagement@phuocanport.com>; BargingSWC <barging@sowatco.com.vn>',cc:'',subj:'BERTH APPLICATION for barge {sà lan}',greet:'Dear PAP team,\nSOWATCO send the berth application get empty as details below:\nThanks you for your support!'}];
+var PM={ports:JSON.parse(JSON.stringify(PM_DEF)),loaded:false};
+const pmMails=s=>[...new Set((String(s||'').match(/[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)||[]).map(x=>x.trim()))];
+const TPL_NAME={std:'Chuẩn SOWATCO',pap:'Mẫu PAP'};
+async function pmLoad(){try{
+  if(DB){const q=await DB.collection('logs').where('wk','==',PM_WK).get();const d=q.docs.find(x=>x.id==='CFG__portmail');if(d&&Array.isArray(d.data().ports))PM.ports=d.data().ports}
+  else{const v=lsGet('salan.portMail',null);if(Array.isArray(v))PM.ports=v}}catch(e){console.error(e)}PM.loaded=true;renderPortBook()}
+async function pmSave(){const doc={wk:PM_WK,ports:PM.ports,upd:Date.now(),by:myName||editor||''};
+  try{if(DB)await queue(()=>DB.collection('logs').doc('CFG__portmail').set(doc));else localStorage.setItem('salan.portMail',JSON.stringify(PM.ports));toast('Đã lưu danh bạ email cảng')}catch(e){toast('Không lưu được danh bạ email')}renderPortBook()}
+function renderPortBook(){const el=$('#pmBook');if(!el)return;const P=PM.ports;
+  $('#pmCount').textContent=`(${P.length} cảng)`;
+  el.innerHTML=`<table class="pmt"><tr><th>Cảng</th><th>Mẫu bảng</th><th>Người nhận</th><th>Tiêu đề</th><th></th></tr>${P.map((p,i)=>`<tr><td><b>${esc(p.name)}</b></td><td>${TPL_NAME[p.tpl]||p.tpl}</td><td>${pmMails(p.to).length} To${pmMails(p.cc).length?' · '+pmMails(p.cc).length+' CC':''}</td><td class="sj">${esc(p.subj)}</td><td><button class="btn small" data-pme="${i}">✎ Sửa</button></td></tr>`).join('')}</table>
+    <div class="row" style="margin-top:8px;gap:8px"><button class="btn small" data-pme="new">＋ Thêm cảng</button><span class="sub">Chỗ trống tự điền: <b>{ngày}</b> = ngày gửi (ddmmyy), <b>{sà lan}</b> = tên các sà lan gửi cảng đó.</span></div>`}
+$('#pmBook').addEventListener('click',e=>{const b=e.target.closest('[data-pme]');if(b)pmEdit(b.dataset.pme==='new'?-1:+b.dataset.pme)});
+function pmEdit(i){const p=i>=0?PM.ports[i]:{name:'',tpl:'std',to:'',cc:'',subj:'Cập nhật: KHSL - SOWATCO - {ngày}',greet:'Kính gửi : OC ...\nSOWATCO gửi các anh cập nhật KHSL ngày {ngày}\nTrân trọng cám ơn!'};
+  const o=modal(`<h3 style="margin:0 0 10px">${i>=0?'Sửa email cảng '+esc(p.name):'Thêm cảng mới'}</h3>
+   <div class="pmf"><label>Tên cảng <span class="sub">(viết giống cột FROM / TO)</span><input id="pmN" value="${esc(p.name)}"></label>
+   <label>Mẫu bảng<select id="pmT"><option value="std"${p.tpl==='std'?' selected':''}>Chuẩn SOWATCO</option><option value="pap"${p.tpl==='pap'?' selected':''}>Mẫu PAP (Discharge / Loading)</option></select></label>
+   <label class="w">To <span class="sub" id="pmTc"></span><textarea id="pmTo" rows="3" placeholder="Dán danh sách từ Outlook: Tên <email>; Tên <email>">${esc(p.to)}</textarea></label>
+   <label class="w">CC <span class="sub" id="pmCc"></span><textarea id="pmCC" rows="2">${esc(p.cc||'')}</textarea></label>
+   <label class="w">Tiêu đề<input id="pmS" value="${esc(p.subj)}"></label>
+   <label class="w">Lời chào (đặt trên bảng kế hoạch)<textarea id="pmG" rows="5">${esc(p.greet)}</textarea></label></div>
+   <div class="sub" style="margin:4px 0 10px">{ngày} = ngày gửi dạng ddmmyy · {sà lan} = tên các sà lan trong bảng gửi cảng đó</div>
+   <div class="row" style="justify-content:space-between;gap:8px">${i>=0?'<button class="btn danger" id="pmDel">Xoá cảng</button>':'<span></span>'}<span class="row" style="gap:8px"><button class="btn" data-mclose>Huỷ</button><button class="btn primary" id="pmOk">Lưu</button></span></div>`);
+  o.querySelector('.mbox').style.width='min(680px,96vw)';
+  const cnt=()=>{o.querySelector('#pmTc').textContent=`· ${pmMails(o.querySelector('#pmTo').value).length} địa chỉ`;o.querySelector('#pmCc').textContent=`· ${pmMails(o.querySelector('#pmCC').value).length} địa chỉ`};cnt();
+  o.querySelector('#pmTo').oninput=cnt;o.querySelector('#pmCC').oninput=cnt;
+  o.querySelector('#pmOk').onclick=()=>{const n=o.querySelector('#pmN').value.trim().toUpperCase();if(!n)return toast('Chưa nhập tên cảng');
+    if(PM.ports.some((x,j)=>j!==i&&x.name.toUpperCase()===n))return toast('Cảng '+n+' đã có');
+    if(!pmMails(o.querySelector('#pmTo').value).length)return toast('Chưa có email người nhận (To)');
+    const v={name:n,tpl:o.querySelector('#pmT').value,to:o.querySelector('#pmTo').value.trim(),cc:o.querySelector('#pmCC').value.trim(),subj:o.querySelector('#pmS').value.trim(),greet:o.querySelector('#pmG').value.replace(/\r/g,'')};
+    if(i>=0)PM.ports[i]=v;else PM.ports.push(v);o.remove();pmSave()};
+  const d=o.querySelector('#pmDel');if(d)d.onclick=()=>{if(d.dataset.arm!=='1'){d.dataset.arm='1';d.textContent='Bấm lần nữa để xoá';return}PM.ports.splice(i,1);o.remove();pmSave()}}
+// --- khớp dòng kế hoạch với cảng (theo FROM / TO, mỗi dòng có thể nhiều cảng xuống dòng)
+const pmLines=v=>String(v||'').split('\n').map(x=>x.trim().toUpperCase()).filter(Boolean);
+const pmHit=(v,port)=>{const P=port.toUpperCase();return pmLines(v).some(x=>x===P||new RegExp('(^|[^A-Z0-9])'+P.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^A-Z0-9])').test(x))};
+const pmRows=(port,rows)=>(rows||plRowsData()).filter(r=>pmHit(r.from,port)||pmHit(r.to,port));
+const pmDay=()=>{const p=PD.day.split('-');return p[2]+p[1]+p[0].slice(2)};
+const pmFill=(t,rows)=>String(t||'').replace(/\{ngày\}/g,pmDay()).replace(/\{sà lan\}/g,[...new Set(rows.map(r=>r.name||r.code).filter(Boolean))].join(', '));
+function papHtml(rows,port){const F='font-family:Calibri,Arial,sans-serif;',B=`border:1px solid #7F7F7F;padding:3px 4px;${F}font-size:10pt;text-align:center;vertical-align:middle;`;
+  const H='background:#BDD7EE;font-weight:bold;',YW='background:#FFFF00;';const S6=["20'F","40'F","45'F","20'E","40'E","45'E"];
+  const W=[32,160,44,48,...S6.map(()=>33),...S6.map(()=>33),58,46,88,190,96],TW=W.reduce((a,b)=>a+b,0);
+  const th=(t,a='',x='')=>`<th ${a} style="${B}${H}${x}">${t}</th>`;const td=(v,x='',nw=0)=>`<td${nw?' nowrap':''} style="${B}${nw?'white-space:nowrap;':''}${x}">${v===''||v==null?'&nbsp;':v}</td>`;
+  let h=`<table width="${TW}" cellspacing="0" cellpadding="0" border="1" style="border-collapse:collapse;table-layout:fixed;width:${TW}px;${F}border:1px solid #7F7F7F"><colgroup>${W.map(w=>`<col width="${w}" style="width:${w}px">`).join('')}</colgroup>`;
+  h+=`<tr>${th('SEQ','rowspan="2"')}${th('BARGE','rowspan="2"')}${th('Berth','rowspan="2"')}${th('LOA (m)','rowspan="2"')}${th('Discharge','colspan="6"')}${th('Loading','colspan="6"')}${th('Container')}${th('TEUS')}${th('TIME')}${th('REMARK','rowspan="2"')}${th('PHONE NUMBER','rowspan="2"')}</tr>`;
+  h+=`<tr>${S6.map(k=>th(k)).join('')}${S6.map(k=>th(k)).join('')}${th('Total')}${th('Total')}${th('ETA')}</tr>`;
+  rows.forEach((r,i)=>{const q=k=>+r.q[k]||0;const v=[q('20F')+q('20RF'),q('40F')+q('40RF'),q('45F'),q('20E'),q('40E'),q('45E')];const load=pmHit(r.from,port);
+    const dis=load?[0,0,0,0,0,0]:v,ld=load?v:[0,0,0,0,0,0],tot=v.reduce((a,b)=>a+b,0);const n=x=>x?x:'';
+    h+=`<tr style="height:30px">${td(i+1,'font-weight:bold')}${td(esc(r.name||r.code),YW+'font-weight:bold;font-size:11pt;text-align:left;padding-left:6px',1)}${td('')}${td('',YW)}${dis.map(x=>td(n(x),'font-weight:bold')).join('')}${ld.map(x=>td(n(x),'font-weight:bold')).join('')}${td(tot||'','color:#FF0000;font-weight:bold')}${td(plTeu(r)||'','color:#FF0000;font-weight:bold')}${td(plEta(r),YW+'font-weight:bold',1)}${td(plCarr(esc(r.remark||'')).replace(/\n/g,'<br>'),'text-align:left;padding-left:6px')}${td(esc(r.warn||''),'font-weight:bold',1)}</tr>`});
+  return h+'</table>'}
+function pmMailHtml(p,rows){const g=pmFill(p.greet,rows).split('\n').map(l=>`<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt;margin:0">${l.trim()?esc(l):'&nbsp;'}</div>`).join('');
+  const t=p.tpl==='pap'?papHtml(rows,p.name):plHtml(rows).h;
+  const txt=pmFill(p.greet,rows)+'\n\n'+(p.tpl==='pap'?rows.map((r,i)=>`${i+1}\t${r.name||r.code}\t${plTeu(r)} teu\t${plEta(r)}\t${(r.remark||'').replace(/\n/g,' / ')}\t${r.warn||''}`).join('\n'):plHtml(rows).txt);
+  return {h:g+'<div>&nbsp;</div>'+t+'<div>&nbsp;</div>',txt}}
+function pmOpenMail(p,rows){const to=pmMails(p.to).join(';'),cc=pmMails(p.cc).join(';');
+  const url=`mailto:${to}?${cc?'cc='+encodeURIComponent(cc)+'&':''}subject=${encodeURIComponent(pmFill(p.subj,rows))}`;
+  const a=document.createElement('a');a.href=url;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500)}
+$('#plMail').onclick=()=>{pdFlush();const rows=plRowsData();if(!rows.length)return toast('Chưa có dòng nào có dữ liệu');
+  const hit=PM.ports.map((p,i)=>({p,i,rows:pmRows(p.name,rows)})).filter(x=>x.rows.length);
+  const known=new Set(PM.ports.map(p=>p.name.toUpperCase()));const other=[...new Set(rows.flatMap(r=>[...pmLines(r.from),...pmLines(r.to)]))].filter(x=>![...known].some(k=>pmHit(x,k)));
+  const sent=new Set(PD.vers.filter(v=>v.day===PD.day&&v.kind==='sent').flatMap(v=>v.mail||[]));
+  const o=modal(`<h3 style="margin:0 0 4px">✉ Gửi email cho cảng</h3><div class="sub" style="margin-bottom:10px">Bấm <b>Gửi</b> → Outlook mở email mới đã có người nhận và tiêu đề → bấm <b>Ctrl+V</b> để dán lời chào + bảng → kiểm tra rồi <b>Send</b>.</div>
+    <div class="pml">${hit.length?hit.map(x=>`<div class="it"><b class="pn">${esc(x.p.name)}</b><span class="m">${x.rows.length} sà lan: ${esc(x.rows.map(r=>r.code||r.name).join(', '))}<br><span class="sub">${TPL_NAME[x.p.tpl]} · ${pmMails(x.p.to).length} người nhận · ${esc(pmFill(x.p.subj,x.rows))}</span></span>${sent.has(x.p.name)?'<span class="ok">✓ đã gửi</span>':''}<button class="btn small primary" data-pms="${x.i}">Gửi</button></div>`).join(''):'<div class="empty">Không có cảng nào trong bảng khớp với danh bạ email.</div>'}</div>
+    ${other.length?`<div class="sub" style="margin-top:8px">Chưa có trong danh bạ: <b>${esc(other.join(', '))}</b> – thêm ở mục "✉ Danh bạ email cảng" bên dưới bảng.</div>`:''}
+    <div class="sub" style="margin-top:8px">Nếu bấm Gửi mà Outlook không mở: Windows → Cài đặt → Ứng dụng → Ứng dụng mặc định → chọn <b>Outlook</b> cho email (MAILTO).</div>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-mclose>Đóng</button></div>`);
+  o.querySelector('.mbox').style.width='min(640px,96vw)';
+  o.querySelector('.pml').onclick=async e=>{const b=e.target.closest('[data-pms]');if(!b)return;const x=hit.find(y=>y.i===+b.dataset.pms);if(!x)return;
+    const m=pmMailHtml(x.p,x.rows);try{if(!window.ClipboardItem)throw 0;await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([m.h],{type:'text/html'}),'text/plain':new Blob([m.txt],{type:'text/plain'})})])}catch(err){o.remove();return plCopyOut(m)}
+    pmOpenMail(x.p,x.rows);await pdAddVer('sent',x.rows,[x.p.name],[x.p.name]);
+    const it=b.closest('.it');if(!it.querySelector('.ok'))b.insertAdjacentHTML('beforebegin','<span class="ok">✓ đã gửi</span>');b.textContent='Gửi lại';toast(`Đã mở Outlook cho ${x.p.name} – bấm Ctrl+V vào thân email`)}};
 async function plCopyOut({h,txt}){
   try{if(!window.ClipboardItem)throw 0;await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([h],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);toast('Đã copy bảng kế hoạch – dán (Ctrl+V) vào email')}
   catch(e){const o=modal(`<h3 style="margin:0 0 6px">Copy bảng kế hoạch</h3><div class="sub" style="margin-bottom:8px">Bôi đen bảng bên dưới (hoặc nhấn Ctrl+A trong khung) rồi Ctrl+C, dán vào email.</div><div id="plPrev" contenteditable="true" style="overflow:auto;max-height:60vh;border:1px solid var(--line);padding:8px;background:#fff">${h}</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary" data-mclose>Đóng</button></div>`);
@@ -1791,7 +1876,7 @@ async function cleanup(){ // xoá tin nhắn > 24h; người quản lý dọn th
     const c=await DB.collection('chat').where('ts','<',Date.now()-24*3600e3).limit(100).get();
     for(const d of c.docs)await DB.collection('chat').doc(d.id).delete();
     if(canAdmin){const l=await DB.collection('logs').where('wk','<',wkKey(Date.now()-26*7*864e5)).limit(100).get();
-      for(const d of l.docs){if(d.data().wk===PH_WK)continue;await DB.collection('logs').doc(d.id).delete()}}
+      for(const d of l.docs){if(String(d.data().wk).startsWith('0000-'))continue;await DB.collection('logs').doc(d.id).delete()}}
   }catch(e){}
 }
 setInterval(cleanup,30*60e3);
