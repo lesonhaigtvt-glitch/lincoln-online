@@ -155,6 +155,7 @@ aside.chat.open{display:flex}
 .xl input.b{font-weight:700}.xl input[data-f=name]{min-width:210px}.xl input[data-f=code]{min-width:72px}.xl input[data-f=from]{min-width:100px}.xl input[data-f=to]{min-width:130px}.xl input[data-f=remark]{min-width:230px}.xl input[data-f=warn]{min-width:140px}.xl td.eta{white-space:nowrap;text-align:center}.xl td.eta input{display:inline-block}.xl input[data-f=etaT]{width:40%;font-weight:700;padding:6px 2px}.xl input[data-f=etaD]{width:60%;padding:6px 2px}.xl input.nm{font-size:14px;text-align:left}.xl input.to{color:#E00000;font-weight:700}.xl input.n{min-width:44px}
 .xl input:focus,.xl textarea:focus{outline:2px solid var(--accent);background:#fff}
 .xl textarea.to{min-width:130px;text-align:center;color:#E00000}
+.xl .rmk{min-height:31px;white-space:pre-wrap;word-break:break-word;padding:6px 5px;line-height:1.35;text-align:left;font-weight:400;cursor:text;outline:none}.xl .rmk:focus{outline:2px solid var(--accent);background:#fff}.xl .rmk:empty:before{content:attr(data-hint);color:#9AA6B2;font-weight:700}.xl .rmk b.cr{color:#E00000;font-weight:700}
 .xl textarea{display:block;width:100%;min-width:230px;border:0;background:transparent;padding:6px 5px;font:inherit;font-weight:700;resize:none;overflow:hidden;line-height:1.35;text-align:left}
 .xl td.teu{background:#D9D9D9;text-align:center;font-weight:700;min-width:46px}
 .xl tr.sum td{background:#F2F2F2;text-align:center;font-weight:700;padding:6px 4px}.xl tr.sum td:first-child{color:#7F3F00;font-weight:400}
@@ -1304,7 +1305,7 @@ function renderPlan(){
   const body=PL.rows.map((r,i)=>`<tr><td class="c">${i+1}</td><td>${inp(i,'code',r.code,'b','text','plCodes')}</td><td>${inp(i,'name',r.name,'b nm')}</td>
     <td>${inp(i,'from',r.from,'','text','plPorts')}</td><td><textarea class="to" data-i="${i}" data-f="to" rows="1">${esc(r.to||'')}</textarea></td><td class="eta">${inp(i,'etaT',r.etaT,'','text')}${inp(i,'etaD',r.etaD,'','text')}</td>
     ${PL_Q.map(k=>`<td>${inp(i,'q.'+k,r.q[k],k.includes('RF')?'n to':'n','number')}</td>`).join('')}<td class="teu" data-teu="${i}">${plTeu(r)||''}</td>
-    <td><textarea data-i="${i}" data-f="remark" rows="1" placeholder="Enter để xuống dòng">${esc(r.remark||'')}</textarea></td><td>${inp(i,'warn',r.warn,'b')}</td><td><button class="tedit" data-del="${i}" title="Xoá dòng">✕</button></td></tr>`).join('');
+    <td><div class="rmk" contenteditable="true" spellcheck="false" data-i="${i}" data-f="remark" data-hint="Enter để xuống dòng">${rmkHtml(r.remark||'')}</div></td><td>${inp(i,'warn',r.warn,'b')}</td><td><button class="tedit" data-del="${i}" title="Xoá dòng">✕</button></td></tr>`).join('');
   $('#plTable').innerHTML=`<colgroup>${[34,58,160,75,100,140,...PL_Q.map(()=>42),46,200,110,28].map(w=>`<col style="width:${w}px">`).join('')}</colgroup>`+head+body+`<tr class="sum"><td colspan="6">Subtotal Barge</td>${PL_Q.map(k=>`<td data-sum="${k}"></td>`).join('')}<td data-sum="teu"></td><td></td><td></td><td></td></tr>`
     +`<datalist id="plCodes">${Object.entries(PL_DIR).map(([c,[n]])=>`<option value="${esc(c)}">${esc(n)}</option>`).join('')}${bargeList().filter(b=>!PL_DIR[b.name]).map(b=>`<option value="${esc(b.name)}">`).join('')}</datalist><datalist id="plPorts">${PL_PORTS.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`;
   plSums();$$('#plTable textarea').forEach(plGrow);renderPlanBar();
@@ -1314,7 +1315,7 @@ function plSums(){const t=plTotals();Object.entries(t).forEach(([k,v])=>{const c
   PL.rows.forEach((r,i)=>{const c=$(`#plTable [data-teu="${i}"]`);if(c)c.textContent=plTeu(r)||''})}
 $('#plTable').addEventListener('input',e=>{const t=e.target;if(t.dataset.i===undefined)return;const r=PL.rows[+t.dataset.i];const f=t.dataset.f;
   if(f.startsWith('q.')){const k=f.slice(2);r.q[k]=t.value===''?'':Math.max(0,+t.value);plSums()}
-  else{r[f]=f==='code'?t.value.toUpperCase():t.value;if(f==='code'){r.code=r.code.trim();t.value=r.code;const tr=t.closest('tr'),prev=r._pc||'',c=r.code;
+  else{const val=t.isContentEditable?t.textContent:t.value;r[f]=f==='code'?val.toUpperCase():val;if(t.isContentEditable&&!e.isComposing)rmkRender(t);if(f==='code'){r.code=r.code.trim();t.value=r.code;const tr=t.closest('tr'),prev=r._pc||'',c=r.code;
       // chỉ ghi đè khi ô đang trống hoặc đang là giá trị tự điền của CODE trước đó (không đè chữ đã sửa tay)
       if(!r.name||r.name===dirName(prev)){r.name=dirName(c);tr.querySelector('[data-f=name]').value=r.name}
       if(!r.warn||r.warn===dirPh(prev)){r.warn=dirPh(c);tr.querySelector('[data-f=warn]').value=r.warn}
@@ -1324,11 +1325,14 @@ $('#plTable').addEventListener('input',e=>{const t=e.target;if(t.dataset.i===und
   if(t.tagName==='TEXTAREA')plGrow(t);
   plSave()});
 // Enter trong ô nhập = xong ô đó → sang ô kế tiếp (hết dòng thì xuống CODE dòng dưới, chưa có thì thêm dòng)
-$('#plTable').addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||t.tagName!=='INPUT'||e.isComposing)return;e.preventDefault();
-  const tr=t.closest('tr'),cells=[...tr.querySelectorAll('input,textarea')],i=cells.indexOf(t);t.dispatchEvent(new Event('change',{bubbles:true}));
+$('#plTable').addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.isContentEditable&&!e.isComposing){e.preventDefault();rmkInsert(t,'\n');return}
+  if(e.key!=='Enter'||t.tagName!=='INPUT'||e.isComposing)return;e.preventDefault();
+  const tr=t.closest('tr'),cells=[...tr.querySelectorAll('input,textarea,[contenteditable]')],i=cells.indexOf(t);t.dispatchEvent(new Event('change',{bubbles:true}));
   if(i>=0&&i<cells.length-1){cells[i+1].focus();cells[i+1].select?.();return}
   const ri=+t.dataset.i;t.blur();if(ri>=PL.rows.length-1){PL.rows.push(plNew());plSave();renderPlan()}
   setTimeout(()=>{const n=$$('#plTable [data-f=code]')[ri+1];if(n)n.focus()},0)});
+$('#plTable').addEventListener('paste',e=>{const t=e.target.closest&&e.target.closest('.rmk');if(!t)return;e.preventDefault();rmkInsert(t,(e.clipboardData||window.clipboardData).getData('text/plain').replace(/\r/g,''))});
+$('#plTable').addEventListener('compositionend',e=>{const t=e.target;if(t.isContentEditable){rmkRender(t);t.dispatchEvent(new Event('input',{bubbles:true}))}});
 $('#plTable').addEventListener('focusout',e=>{const t=e.target,f=t.dataset&&t.dataset.f;if(f!=='etaT'&&f!=='etaD')return;const r=PL.rows[+t.dataset.i];if(!r)return;
   const v=f==='etaT'?plNormT(t.value):plNormD(t.value);r[f]=v;t.value=v;plSave()});
 $('#plTable').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(!d)return;PL.rows.splice(+d.dataset.del,1);if(!PL.rows.length)PL.rows.push(plNew());plSave();renderPlan()});
@@ -1340,6 +1344,15 @@ let PL_FONT='Calibri,Arial,sans-serif';
 const PL_CARR=['OOCL','ONE','HMM','CMA','MAE','OCL','COS','ZIM','WHL','MSC','ESL','YML','HLC','HPL','EMC'];
 const PL_CARR_RE=new RegExp('(^|[^A-Za-z0-9])('+PL_CARR.join('|')+')(?![A-Za-z0-9])','g');
 const plCarr=t=>String(t).replace(PL_CARR_RE,(m,a,c)=>`${a}<font color="#E00000"><b style="color:#E00000;font-weight:bold">${c}</b></font>`);
+// Ô Remark trên web: tô hãng tàu ngay khi gõ (div contenteditable, văn bản thuần + \n)
+const rmkHtml=t=>{t=String(t||'');return esc(t).replace(PL_CARR_RE,(m,a,c)=>`${a}<b class="cr">${c}</b>`)+(t.endsWith('\n')?'<br>':'')};
+function rmkOff(el,end){const sel=getSelection();if(!sel.rangeCount)return el.textContent.length;const r=sel.getRangeAt(0);if(!el.contains(r.startContainer))return el.textContent.length;
+  const p=document.createRange();p.selectNodeContents(el);end?p.setEnd(r.endContainer,r.endOffset):p.setEnd(r.startContainer,r.startOffset);return p.toString().length}
+function rmkCaret(el,off){const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n,acc=0;const rg=document.createRange();
+  while((n=w.nextNode())){if(acc+n.length>=off){rg.setStart(n,off-acc);rg.collapse(true);const s=getSelection();s.removeAllRanges();s.addRange(rg);return}acc+=n.length}
+  rg.selectNodeContents(el);rg.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(rg)}
+function rmkRender(el,off){const t=el.textContent,h=rmkHtml(t);if(el.innerHTML===h&&off==null)return;const o=off??rmkOff(el,true);el.innerHTML=h;if(document.activeElement===el)rmkCaret(el,o)}
+function rmkInsert(el,txt){const a=rmkOff(el,false),b=rmkOff(el,true),t=el.textContent;el.textContent=t.slice(0,a)+txt+t.slice(b);rmkRender(el,a+txt.length);el.dispatchEvent(new Event('input',{bubbles:true}))}
 function plHtml(src){
   // Bảng gửi email: cột cố định độ rộng, cùng cỡ chữ, viền mảnh — hiển thị đều trên Outlook / Gmail
   const W={stt:30,code:50,name:180,from:62,to:100,eta:88,q:38,teu:42,rm:200,wn:115};
