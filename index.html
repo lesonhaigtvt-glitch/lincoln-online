@@ -139,6 +139,9 @@ aside.chat.open{display:flex}
 .mport b{min-width:90px;color:#a11d1d}.mport.here{border-color:#a11d1d;background:#FCEBEB}.mport.dn{opacity:.75;background:#EAF3DE;border-color:#97C459}.mport.dn b{color:#1b6b2f;text-decoration:line-through}
 .btn.ok{background:#1b6b2f;border-color:#1b6b2f;color:#fff}
 .kbar i.bnm{font-style:normal;font-weight:500;font-size:11.5px;color:var(--text2);margin-left:4px}
+.pbar{display:flex;flex-direction:column;gap:8px;margin:2px 0 10px}.pday{display:flex;align-items:center;gap:10px}.pday b{font-size:15px;color:var(--navy,#0B2545);min-width:170px;text-align:center}.pst{margin-left:6px;font-size:12.5px;color:#2E7D32}.pst.bad{color:#C62828}
+.pvers{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pvers .lb{font-size:12.5px;color:var(--text2);margin-right:2px}.vchip{border:1px solid #B5CDE8;background:#EEF5FD;color:#16406F;border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;cursor:pointer}.vchip:hover{background:#DCEBFA}.vchip i{font-style:normal;font-weight:700}.vchip.bk{background:#FFF6DD;border-color:#F3DFA2;color:#7A5300}
+.pnew{background:#F3F8EC;border:1px solid #CFE3B4;border-radius:8px;padding:8px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px}
 .bsearch{margin-left:14px;display:flex;align-items:center;gap:8px;font-weight:400}.bsearch input{border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;width:230px;background:#fff}.bsearch input:focus{outline:2px solid var(--accent)}
 #bargeTable tr.hit td{background:#FFF8DC}
 .phl{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}.phl .day{font-weight:700;color:var(--navy,#0B2545);margin-top:8px}.phl .it{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}.phl .it .t{font-weight:700;min-width:48px}.phl .it .m{flex:1;color:#555;font-size:13px}
@@ -364,11 +367,11 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
         <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
           <button class="btn small" id="plAdd">＋ Thêm dòng</button>
           <button class="btn small primary" id="plCopy">📋 Copy gửi email</button>
-          <button class="btn small" id="plSnap" title="Lưu bản hiện tại vào lịch sử">💾 Lưu bản</button>
           <button class="btn small" id="plHist">🕘 Lịch sử</button>
           <button class="btn small danger" id="plClear">🗑 Xoá hết</button></span></h2>
+      <div id="plBar" class="pbar"></div>
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
-      <div class="sub" style="margin-top:8px">Teu tự tính: 20' = 1 teu, 40' = 2 teu, 45' = 2 teu (F = hàng, RF = lạnh, E = rỗng). Gõ CODE để tự điền tên sà lan và số điện thoại (Cảnh báo) theo danh bạ (74 sà lan); vẫn sửa tay được, bản sửa sẽ được nhớ. Bấm “Copy gửi email” rồi dán (Ctrl+V) vào email.</div>
+      <div class="sub" style="margin-top:8px">Bảng của từng ngày tự lưu lên máy chủ (mở máy nào cũng thấy), giữ 3 ngày. Teu tự tính: 20' = 1 teu, 40' = 2 teu, 45' = 2 teu (F = hàng, RF = lạnh, E = rỗng). Gõ CODE để tự điền tên sà lan và số điện thoại (Cảnh báo) theo danh bạ (74 sà lan); vẫn sửa tay được, bản sửa sẽ được nhớ. Bấm “Copy gửi email” rồi dán (Ctrl+V) vào email.</div>
     </div>
   </section>
   <section id="v-fleet" hidden>
@@ -1282,10 +1285,10 @@ const catBarge=c=>c?Object.values(barges).find(x=>x&&x.name&&String(x.name).toUp
 const catPh=b=>b?(b.phone!=null?b.phone:(PLP[String(b.name).toUpperCase()]??(PL_DIR[String(b.name).toUpperCase()]||[])[1]??'')):'';
 const dirName=c=>(c&&(PLN[c]||(PL_DIR[c]||[])[0]))||'',dirPh=c=>{if(!c)return '';const b=catBarge(c);if(b&&b.phone!=null)return b.phone;return PLP[c]||(PL_DIR[c]||[])[1]||''};
 PL.rows.forEach(r=>{r._pc=r.code||''});
-const plNew=()=>({code:'',name:'',from:'',to:'',etaT:'',etaD:plToday(),q:{},remark:'',warn:''});
+const plNew=()=>({code:'',name:'',from:'',to:'',etaT:'',etaD:(window.PD&&PD.day&&PD.day!==dKey(new Date()))?dVN(PD.day):plToday(),q:{},remark:'',warn:''});
 PL.rows.forEach(r=>{if(r.eta&&!r.etaD){const d=new Date(r.eta);if(!isNaN(d)){r.etaT=hm(d);r.etaD=`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`}}delete r.eta;delete r.berth;if(!r.etaD)r.etaD=plToday()});
 if(!PL.rows.length)PL.rows.push(plNew());
-let plT=0;function plSave(){clearTimeout(plT);plT=setTimeout(()=>{try{localStorage.setItem('salan.plan',JSON.stringify(PL));localStorage.setItem('salan.planNames',JSON.stringify(PLN));localStorage.setItem('salan.planPhones',JSON.stringify(PLP))}catch(e){}},300)}
+let plT=0;function plSave(){if(window.PD&&PD.loaded)pdQueue();clearTimeout(plT);plT=setTimeout(()=>{try{localStorage.setItem('salan.plan',JSON.stringify(PL));localStorage.setItem('salan.planNames',JSON.stringify(PLN));localStorage.setItem('salan.planPhones',JSON.stringify(PLP))}catch(e){}},300)}
 const plTeu=r=>PL_Q.reduce((s,k)=>s+(+r.q[k]||0)*PL_TEU[k],0);
 const plEta=r=>r.etaT?`${r.etaT} ${(r.etaD||'').slice(0,5)}`.trim():'';
 function plToday(){const d=new Date();return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`}
@@ -1304,7 +1307,7 @@ function renderPlan(){
     <td><textarea data-i="${i}" data-f="remark" rows="1" placeholder="Enter để xuống dòng">${esc(r.remark||'')}</textarea></td><td>${inp(i,'warn',r.warn,'b')}</td><td><button class="tedit" data-del="${i}" title="Xoá dòng">✕</button></td></tr>`).join('');
   $('#plTable').innerHTML=`<colgroup>${[34,58,160,75,100,140,...PL_Q.map(()=>42),46,200,110,28].map(w=>`<col style="width:${w}px">`).join('')}</colgroup>`+head+body+`<tr class="sum"><td colspan="6">Subtotal Barge</td>${PL_Q.map(k=>`<td data-sum="${k}"></td>`).join('')}<td data-sum="teu"></td><td></td><td></td><td></td></tr>`
     +`<datalist id="plCodes">${Object.entries(PL_DIR).map(([c,[n]])=>`<option value="${esc(c)}">${esc(n)}</option>`).join('')}${bargeList().filter(b=>!PL_DIR[b.name]).map(b=>`<option value="${esc(b.name)}">`).join('')}</datalist><datalist id="plPorts">${PL_PORTS.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`;
-  plSums();$$('#plTable textarea').forEach(plGrow);
+  plSums();$$('#plTable textarea').forEach(plGrow);renderPlanBar();
 }
 function plGrow(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
 function plSums(){const t=plTotals();Object.entries(t).forEach(([k,v])=>{const c=$(`#plTable [data-sum="${k}"]`);if(c)c.textContent=v});
@@ -1320,12 +1323,18 @@ $('#plTable').addEventListener('input',e=>{const t=e.target;if(t.dataset.i===und
     if(f==='warn'&&r.code&&r.warn.trim())PLP[r.code]=r.warn.trim()}
   if(t.tagName==='TEXTAREA')plGrow(t);
   plSave()});
+// Enter trong ô nhập = xong ô đó → sang ô kế tiếp (hết dòng thì xuống CODE dòng dưới, chưa có thì thêm dòng)
+$('#plTable').addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||t.tagName!=='INPUT'||e.isComposing)return;e.preventDefault();
+  const tr=t.closest('tr'),cells=[...tr.querySelectorAll('input,textarea')],i=cells.indexOf(t);t.dispatchEvent(new Event('change',{bubbles:true}));
+  if(i>=0&&i<cells.length-1){cells[i+1].focus();cells[i+1].select?.();return}
+  const ri=+t.dataset.i;t.blur();if(ri>=PL.rows.length-1){PL.rows.push(plNew());plSave();renderPlan()}
+  setTimeout(()=>{const n=$$('#plTable [data-f=code]')[ri+1];if(n)n.focus()},0)});
 $('#plTable').addEventListener('focusout',e=>{const t=e.target,f=t.dataset&&t.dataset.f;if(f!=='etaT'&&f!=='etaD')return;const r=PL.rows[+t.dataset.i];if(!r)return;
   const v=f==='etaT'?plNormT(t.value):plNormD(t.value);r[f]=v;t.value=v;plSave()});
 $('#plTable').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(!d)return;PL.rows.splice(+d.dataset.del,1);if(!PL.rows.length)PL.rows.push(plNew());plSave();renderPlan()});
 $('#plAdd').onclick=()=>{PL.rows.push(plNew());plSave();renderPlan();const l=$$('#plTable [data-f=code]');l[l.length-1]?.focus()};
 let plArm=false;$('#plClear').onclick=()=>{if(!plArm){plArm=true;$('#plClear').textContent='Bấm lần nữa để xoá hết';setTimeout(()=>{plArm=false;$('#plClear').textContent='🗑 Xoá hết'},4000);return}
-  plArm=false;$('#plClear').textContent='🗑 Xoá hết';PL.rows=[plNew()];plSave();renderPlan();toast('Đã xoá bảng kế hoạch')};
+  plArm=false;$('#plClear').textContent='🗑 Xoá hết';const bk=plRowsData().length;(bk?pdAddVer('backup'):Promise.resolve()).then(()=>{PL.rows=[plNew()];plSave();renderPlan();toast(bk?'Đã xoá bảng – bản dự phòng "Trước khi xoá" đã được lưu':'Đã xoá bảng kế hoạch')})};
 let PL_FONT='Calibri,Arial,sans-serif';
 function plHtml(src){
   // Bảng gửi email: cột cố định độ rộng, cùng cỡ chữ, viền mảnh — hiển thị đều trên Outlook / Gmail
@@ -1352,35 +1361,80 @@ function plHtml(src){
     ['','Subtotal Barge','','','','',...PL_Q.map(k=>t[k]),t.teu,'',''].join('\t')].join('\n');
   return {h,txt,n:rows.length};
 }
-$('#plCopy').onclick=async()=>{const o=plHtml();if(!o.n)return toast('Chưa có dòng nào có dữ liệu');await plCopyOut(o);phSave(true)};
-// ---- Lịch sử kế hoạch: lưu trên Firebase (collection logs, wk='0000-plan'), giữ 3 ngày
-const PH_WK='0000-plan',PH_KEEP=3*864e5;
-const phRows=()=>JSON.parse(JSON.stringify(PL.rows.filter(r=>r.code||r.name||plTeu(r)||r.from||r.to)));
-const phLocal=()=>{try{return JSON.parse(localStorage.getItem('salan.planHist')||'[]')||[]}catch(e){return []}};
-async function phList(){const lim=Date.now()-PH_KEEP;let L=[];
-  if(DB){try{const q=await DB.collection('logs').where('wk','==',PH_WK).get();q.docs.forEach(d=>{const v=d.data();if(v&&v.ts>=lim)L.push({id:d.id,...v});else if(canWrite)DB.collection('logs').doc(d.id).delete().catch(()=>{})})}catch(e){toast('Không tải được lịch sử');}}
-  else{L=phLocal().filter(v=>v.ts>=lim);try{localStorage.setItem('salan.planHist',JSON.stringify(L))}catch(e){}}
-  return L.sort((a,b)=>b.ts-a.ts)}
-let phLast='';
-async function phSave(auto){const rows=phRows();if(!rows.length){if(!auto)toast('Chưa có dòng nào có dữ liệu');return}
-  const sig=JSON.stringify(rows);if(auto&&sig===phLast)return;phLast=sig;
-  const ts=Date.now(),doc={wk:PH_WK,ts,by:myName||editor||'',kind:auto?'email':'tay',n:rows.length,teu:rows.reduce((s,r)=>s+plTeu(r),0),rows};
-  try{if(DB)await queue(()=>DB.collection('logs').doc('PLAN__'+ts).set(doc));else{const L=phLocal();L.push({id:'PLAN__'+ts,...doc});localStorage.setItem('salan.planHist',JSON.stringify(L))}
-    if(!auto)toast('Đã lưu bản kế hoạch '+hm(new Date(ts)))}catch(e){toast('Không lưu được lịch sử')}}
-$('#plSnap').onclick=()=>phSave(false);
-$('#plHist').onclick=async()=>{const o=modal(`<h3 style="margin:0 0 4px">🕘 Lịch sử kế hoạch</h3><div class="sub" style="margin-bottom:6px">Tự lưu mỗi lần bấm "Copy gửi email" (và khi bấm 💾 Lưu bản). Giữ 3 ngày gần nhất.</div><div class="phl" id="phBody"><div class="empty">Đang tải…</div></div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-mclose>Đóng</button></div>`);
-  o.querySelector('.mbox').style.width='min(640px,96vw)';const L=await phList();const box=o.querySelector('#phBody');
-  if(!L.length){box.innerHTML='<div class="empty">Chưa có bản nào trong 3 ngày qua.</div>';return}
-  let h='',day='';L.forEach(v=>{const d=new Date(v.ts),dk=`${pad(d.getDate())}/${pad(d.getMonth()+1)}`;if(dk!==day){day=dk;h+=`<div class="day">${dk===`${pad(new Date().getDate())}/${pad(new Date().getMonth()+1)}`?'Hôm nay – ':''}${dk}</div>`}
-    h+=`<div class="it"><span class="t">${hm(d)}</span><span class="m">${v.n} sà lan · <b>${v.teu}</b> teu${v.kind==='email'?' · đã gửi email':' · lưu tay'}${v.by?' · '+esc(v.by):''}<br><span style="font-size:12px">${esc((v.rows||[]).map(r=>r.code||r.name).filter(Boolean).join(', '))}</span></span>
-      <button class="btn small" data-phv="${v.id}">Xem</button><button class="btn small" data-phc="${v.id}">Copy lại</button><button class="btn small" data-phr="${v.id}">Khôi phục</button></div>`});
-  box.innerHTML=h;
-  box.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const v=L.find(x=>x.id===(b.dataset.phv||b.dataset.phc||b.dataset.phr));if(!v)return;
-    if(b.dataset.phv){const p=plHtml(v.rows);const m=modal(`<h3 style="margin:0 0 8px">Bản ${hm(new Date(v.ts))} ngày ${phD(v.ts)}</h3><div style="overflow:auto;max-height:65vh;background:#fff;padding:6px">${p.h}</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary" data-mclose>Đóng</button></div>`);m.querySelector('.mbox').style.width='min(1200px,96vw)'}
-    else if(b.dataset.phc){await plCopyOut(plHtml(v.rows))}
-    else{if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Bấm lần nữa';setTimeout(()=>{b.dataset.arm='';b.textContent='Khôi phục'},4000);return}
-      PL.rows=JSON.parse(JSON.stringify(v.rows));if(!PL.rows.length)PL.rows=[plNew()];plSave();renderPlan();o.remove();toast('Đã khôi phục bản '+hm(new Date(v.ts)))}})};
-const phD=ts=>{const d=new Date(ts);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}`};
+$('#plCopy').onclick=async()=>{const o=plHtml();if(!o.n)return toast('Chưa có dòng nào có dữ liệu');await plCopyOut(o);pdFlush();await pdAddVer('sent')};
+// ===================== KẾ HOẠCH THEO NGÀY =====================
+// Firebase: logs/PLANDAY__yyyy-mm-dd = bảng của ngày (tự lưu) · logs/PLAN__<ts> = bản đã gửi / bản dự phòng (khoá). Giữ 3 ngày.
+const PH_WK='0000-plan',PH_DAYS=3;var PD_SRC=false;
+const dKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const dShow=k=>{const p=k.split('-');return `${p[2]}/${p[1]}`},dVN=k=>{const p=k.split('-');return `${p[2]}/${p[1]}/${p[0]}`};
+const todayKey=()=>dKey(new Date());
+const keepKeys=()=>{const o=[];for(let i=PH_DAYS-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);o.push(dKey(d))}return o};
+var PD={day:todayKey(),days:{},vers:[],loaded:false,st:'',t:0,fresh:false};
+const plRowsData=rows=>JSON.parse(JSON.stringify((rows||PL.rows).filter(r=>r.code||r.name||plTeu(r)||r.from||r.to))).map(r=>{delete r._pc;return r});
+const plPorts=rows=>[...new Set((rows||[]).flatMap(r=>String(r.from||'').split('\n').map(x=>x.trim()).filter(Boolean)))];
+const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}};
+function pdLocalSave(){try{localStorage.setItem('salan.planDays',JSON.stringify(PD.days));localStorage.setItem('salan.planHist',JSON.stringify(PD.vers))}catch(e){}}
+async function pdLoad(){const min=keepKeys()[0];let days={},vers=[];
+  if(DB){const q=await DB.collection('logs').where('wk','==',PH_WK).get();
+    q.docs.forEach(d=>{const v=d.data()||{};const day=v.day||(v.ts?dKey(new Date(v.ts)):'');
+      if(!day||day<min){if(canWrite)DB.collection('logs').doc(d.id).delete().catch(()=>{});return}
+      if(v.kind==='day')days[day]={rows:v.rows||[],upd:v.upd||0,by:v.by||''};else vers.push({...v,id:d.id,day,kind:v.kind==='backup'?'backup':'sent'})})}
+  else{days=lsGet('salan.planDays',{});vers=lsGet('salan.planHist',[]).map(v=>({...v,day:v.day||dKey(new Date(v.ts)),kind:v.kind==='backup'?'backup':'sent'}));
+    Object.keys(days).forEach(k=>{if(k<min)delete days[k]});vers=vers.filter(v=>v.day>=min)}
+  PD.days=days;PD.vers=vers.sort((a,b)=>a.ts-b.ts);
+  // chuyển bảng cũ (lưu trên máy) thành kế hoạch hôm nay – chỉ 1 lần
+  const tk=todayKey();if(!days[tk]&&!lsGet('salan.planMig',false)){const old=plRowsData(PL.rows);if(old.length){days[tk]={rows:old,upd:Date.now()};PD.loaded=true;PD.day=tk;await pdSaveNow(old)}}
+  try{localStorage.setItem('salan.planMig','true')}catch(e){}
+  if(!DB)pdLocalSave();PD.loaded=true}
+let pdBusy=false;
+async function pdEnter(){if(!PD_SRC||pdBusy)return;if(PD.t)return; // đang chờ lưu: giữ nguyên bảng
+  pdBusy=true;PD.st='Đang tải…';renderPlanBar();
+  try{await pdLoad();PD.st=PD.days[PD.day]?.upd?'☁ Đã lưu '+hm(new Date(PD.days[PD.day].upd)):'';
+    if(!keepKeys().includes(PD.day))PD.day=todayKey();pdOpen(PD.day)}
+  catch(e){console.error(e);PD.st='⚠ Không tải được từ máy chủ';renderPlanBar()}
+  pdBusy=false}
+function pdOpen(day){PD.day=day;const d=PD.days[day];PD.fresh=!d;
+  PL.rows=d&&d.rows&&d.rows.length?JSON.parse(JSON.stringify(d.rows)):[plNew()];PL.rows.forEach(r=>r._pc=r.code||'');
+  PD.st=d&&d.upd?'☁ Đã lưu '+hm(new Date(d.upd)):'';renderPlan()}
+function pdQueue(){if(!PD.loaded)return;clearTimeout(PD.t);PD.st='Đang lưu…';pdStatus();PD.t=setTimeout(()=>{PD.t=0;pdSaveNow()},1200)}
+function pdFlush(){if(PD.t){clearTimeout(PD.t);PD.t=0;pdSaveNow()}}
+async function pdSaveNow(rows){const day=PD.day;rows=rows||plRowsData();const doc={wk:PH_WK,kind:'day',day,rows,upd:Date.now(),by:myName||editor||''};
+  PD.days[day]={rows,upd:doc.upd,by:doc.by};PD.fresh=false;
+  try{if(DB)await queue(()=>DB.collection('logs').doc('PLANDAY__'+day).set(doc));else pdLocalSave();PD.st='☁ Đã lưu '+hm(new Date(doc.upd))}
+  catch(e){PD.st='⚠ Chưa lưu được – kiểm tra mạng'}pdStatus()}
+async function pdAddVer(kind){const rows=plRowsData();if(!rows.length)return null;const ts=Date.now();
+  const v={wk:PH_WK,kind,day:PD.day,ts,by:myName||editor||'',n:rows.length,teu:rows.reduce((s,r)=>s+plTeu(r),0),ports:plPorts(rows),rows};
+  PD.vers.push({...v,id:'PLAN__'+ts});
+  try{if(DB)await queue(()=>DB.collection('logs').doc('PLAN__'+ts).set(v));else pdLocalSave()}catch(e){toast('Không lưu được bản '+(kind==='sent'?'đã gửi':'dự phòng'))}
+  renderPlanBar();return v}
+const pdSent=day=>PD.vers.filter(v=>v.day===day&&v.kind==='sent');
+const verLabel=v=>v.kind==='backup'?'⟲ Trước khi xoá':'Bản '+(pdSent(v.day).findIndex(x=>x.id===v.id)+1);
+function pdStatus(){const e=$('#plSt');if(e){e.textContent=PD.st||'';e.className='pst'+(/⚠/.test(PD.st)?' bad':'')}}
+function renderPlanBar(){const el=$('#plBar');if(!el||!window.PD)return;const keep=keepKeys(),i=keep.indexOf(PD.day),tk=todayKey();
+  const vs=PD.vers.filter(v=>v.day===PD.day);
+  let h=`<div class="pday"><button class="btn small" data-pd="-1" ${i<=0?'disabled':''}>‹</button><b>${PD.day===tk?'Hôm nay – ':''}${dVN(PD.day)}</b><button class="btn small" data-pd="1" ${i>=keep.length-1?'disabled':''}>›</button><span class="pst" id="plSt"></span></div>`;
+  h+=`<div class="pvers"><span class="lb">Đã gửi:</span>${vs.length?vs.map(v=>`<button class="vchip${v.kind==='backup'?' bk':''}" data-ver="${esc(v.id)}">${verLabel(v)} · ${hm(new Date(v.ts))}${v.ports&&v.ports.length?` · <i>${esc(v.ports.join(', '))}</i>`:''}</button>`).join(''):'<span class="sub">Chưa gửi bản nào trong ngày.</span>'}</div>`;
+  if(PD.day===tk&&PD.fresh&&!plRowsData().length){const prev=[...keep].reverse().find(k=>k<tk&&PD.days[k]&&PD.days[k].rows.length);
+    h+=`<div class="pnew">📅 Kế hoạch ngày mới.${prev?` <button class="btn small primary" data-pcopy="${prev}">📋 Chép từ ${dShow(prev)} (${PD.days[prev].rows.length} sà lan)</button>`:''} <button class="btn small" data-pblank>Bắt đầu trống</button></div>`}
+  el.innerHTML=h;pdStatus()}
+$('#plBar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.pd){pdFlush();const keep=keepKeys(),i=keep.indexOf(PD.day)+(+b.dataset.pd);if(keep[i])pdOpen(keep[i]);return}
+  if(b.dataset.ver){const v=PD.vers.find(x=>x.id===b.dataset.ver);if(v)pdVerModal(v);return}
+  if(b.dataset.pblank!==undefined){PD.fresh=false;renderPlanBar();return}
+  if(b.dataset.pcopy){const src=PD.days[b.dataset.pcopy];PL.rows=JSON.parse(JSON.stringify(src.rows)).map(r=>({...r,etaD:dVN(PD.day),_pc:r.code||''}));PD.fresh=false;plSave();renderPlan();toast('Đã chép '+PL.rows.length+' dòng từ '+dShow(b.dataset.pcopy)+' – nhớ xoá sà lan đã xong')}});
+function pdVerModal(v){const p=plHtml(v.rows);
+  const m=modal(`<h3 style="margin:0 0 4px">${verLabel(v)} – ${hm(new Date(v.ts))} ngày ${dShow(v.day)}</h3><div class="sub" style="margin-bottom:8px">${v.kind==='backup'?'Bản tự lưu trước khi bấm Xoá hết':'Đã gửi email'}${v.ports&&v.ports.length?' · Cảng: <b>'+esc(v.ports.join(', '))+'</b>':''} · ${v.n} sà lan · ${v.teu} teu${v.by?' · '+esc(v.by):''}</div>
+    <div style="overflow:auto;max-height:60vh;background:#fff;padding:6px;border:1px solid var(--line)">${p.h}</div>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn" id="vCopy">📋 Copy lại</button><button class="btn" id="vRest">↩ Khôi phục vào bảng</button><button class="btn primary" data-mclose>Đóng</button></div>`);
+  m.querySelector('.mbox').style.width='min(1200px,96vw)';
+  m.querySelector('#vCopy').onclick=()=>plCopyOut(p);
+  m.querySelector('#vRest').onclick=e=>{const b=e.target;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Bấm lần nữa để thay bảng hiện tại';setTimeout(()=>{b.dataset.arm='';b.textContent='↩ Khôi phục vào bảng'},4000);return}
+    if(PD.day!==v.day)pdOpen(v.day);PL.rows=JSON.parse(JSON.stringify(v.rows)).map(r=>({...r,_pc:r.code||''}));PD.fresh=false;plSave();renderPlan();m.remove();toast('Đã khôi phục '+verLabel(v).toLowerCase()+' '+hm(new Date(v.ts)))}}
+$('#plHist').onclick=()=>{const keep=keepKeys().slice().reverse();let h='';
+  keep.forEach(k=>{const vs=PD.vers.filter(v=>v.day===k).slice().reverse();h+=`<div class="day">${k===todayKey()?'Hôm nay – ':''}${dVN(k)}</div>`+(vs.length?vs.map(v=>`<div class="it"><span class="t">${hm(new Date(v.ts))}</span><span class="m"><b>${verLabel(v)}</b>${v.ports&&v.ports.length?(v.kind==='sent'?' · gửi ':' · cảng ')+'<b>'+esc(v.ports.join(', '))+'</b>':''} · ${v.n} sà lan · ${v.teu} teu${v.by?' · '+esc(v.by):''}<br><span style="font-size:12px">${esc((v.rows||[]).map(r=>r.code||r.name).filter(Boolean).join(', '))}</span></span><button class="btn small" data-hv="${esc(v.id)}">Xem</button></div>`).join(''):'<div class="sub" style="padding:2px 4px">Chưa gửi bản nào.</div>')});
+  const o=modal(`<h3 style="margin:0 0 4px">🕘 Lịch sử kế hoạch – 3 ngày gần nhất</h3><div class="sub" style="margin-bottom:6px">Mỗi lần bấm "Copy gửi email" tạo 1 bản (khoá, không sửa được). Bấm Xem để copy lại hoặc khôi phục.</div><div class="phl">${h}</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-mclose>Đóng</button></div>`);
+  o.querySelector('.mbox').style.width='min(680px,96vw)';
+  o.querySelector('.phl').onclick=e=>{const b=e.target.closest('[data-hv]');if(!b)return;const v=PD.vers.find(x=>x.id===b.dataset.hv);if(v){o.remove();pdVerModal(v)}}};
 async function plCopyOut({h,txt}){
   try{if(!window.ClipboardItem)throw 0;await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([h],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);toast('Đã copy bảng kế hoạch – dán (Ctrl+V) vào email')}
   catch(e){const o=modal(`<h3 style="margin:0 0 6px">Copy bảng kế hoạch</h3><div class="sub" style="margin-bottom:8px">Bôi đen bảng bên dưới (hoặc nhấn Ctrl+A trong khung) rồi Ctrl+C, dán vào email.</div><div id="plPrev" contenteditable="true" style="overflow:auto;max-height:60vh;border:1px solid var(--line);padding:8px;background:#fff">${h}</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary" data-mclose>Đóng</button></div>`);
@@ -1644,7 +1698,7 @@ function setView(v){
   ['barge','dash','fleet','plan'].forEach(k=>$('#v-'+k).hidden=k!==view);
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   if(!isBargeLink&&location.hash!=='#'+view)history.replaceState(null,'','#'+view);
-  renderAll();
+  renderAll();if(view==='plan')pdEnter();
 }
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)};
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if((h===LINK_NOIBO||h===LINK_VENDOR)!==isBargeLink)location.reload();else setView(h)});
@@ -1655,7 +1709,7 @@ function renderAll(){
   if(F.bid&&barges[F.bid]&&!barges[F.bid].standby){$('#bargePanel').hidden=false;renderCurState();renderBargeMsgs();honorMe()}else $('#bargePanel').hidden=true;
   if(view==='dash'){renderMap();renderDash()}
   if(view==='fleet')renderFleet();
-  if(view==='plan'&&!document.activeElement?.closest?.('#v-plan'))renderPlan();
+  if(view==='plan'&&PD.loaded&&!document.activeElement?.closest?.('#v-plan'))renderPlan();
   renderChat();
   maybeHonorPopup();
 }
@@ -1669,14 +1723,14 @@ function demoMode(msg){
   let saved=null;try{saved=JSON.parse(localStorage.getItem('salan.data')||'null')}catch(e){}
   if(saved&&saved.barges&&Object.keys(saved.barges).length){barges=saved.barges;statuses=saved.statuses||{};logs=saved.logs||{};chat=saved.chat||[]}
   else{DEMO.forEach((n,i)=>barges[n]={name:n,type:'Nội bộ',teu:null,order:i});persistLocal()}
-  myId=localId();cleanup();
+  myId=localId();cleanup();PD_SRC=true;if(view==='plan')setTimeout(pdEnter,0);
   $('#banner').innerHTML=`<div class="banner">${msg}</div>`;setSync('Chế độ 1 máy','warn');showName();dataReady=true;renderAll();
 }
 function pinOk(){if(!MANAGER_PIN)return true;try{return localStorage.getItem('salan.pin')===MANAGER_PIN}catch(e){return false}}
 function localId(){let id=null;try{id=localStorage.getItem('salan.uid');if(!id){id='u'+Math.random().toString(36).slice(2,10);localStorage.setItem('salan.uid',id)}}catch(e){id='u'+Math.random().toString(36).slice(2,10)}return id}
 function showName(){$('#nameRow').hidden=false;$('#nameRow').style.display='flex';$('#myName').value=myName}
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
-function subscribe(){
+function subscribe(){PD_SRC=true;if(view==='plan')setTimeout(pdEnter,0);
   const timer=setTimeout(()=>{if(!online)setSync('Chưa tải được dữ liệu – đang thử lại…','warn')},10000);
   const ok=s=>{if(!s.metadata.fromCache){online=true;clearTimeout(timer);setSync('Đồng bộ trực tuyến','on')}};
   const err=e=>{clearTimeout(timer);setSync('Mất kết nối dữ liệu ('+(e&&e.code||'lỗi')+')','warn')};
