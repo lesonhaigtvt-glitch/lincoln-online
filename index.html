@@ -1336,6 +1336,10 @@ $('#plAdd').onclick=()=>{PL.rows.push(plNew());plSave();renderPlan();const l=$$(
 let plArm=false;$('#plClear').onclick=()=>{if(!plArm){plArm=true;$('#plClear').textContent='Bấm lần nữa để xoá hết';setTimeout(()=>{plArm=false;$('#plClear').textContent='🗑 Xoá hết'},4000);return}
   plArm=false;$('#plClear').textContent='🗑 Xoá hết';const bk=plRowsData().length;(bk?pdAddVer('backup'):Promise.resolve()).then(()=>{PL.rows=[plNew()];plSave();renderPlan();toast(bk?'Đã xoá bảng – bản dự phòng "Trước khi xoá" đã được lưu':'Đã xoá bảng kế hoạch')})};
 let PL_FONT='Calibri,Arial,sans-serif';
+// Hãng tàu trong Remark: in đậm, chữ đỏ (chỉ khi viết HOA, đứng riêng thành 1 từ)
+const PL_CARR=['OOCL','ONE','HMM','CMA','MAE','OCL','COS','ZIM','WHL','MSC','ESL','YML','HLC','HPL','EMC'];
+const PL_CARR_RE=new RegExp('(^|[^A-Za-z0-9])('+PL_CARR.join('|')+')(?![A-Za-z0-9])','g');
+const plCarr=t=>String(t).replace(PL_CARR_RE,(m,a,c)=>`${a}<font color="#E00000"><b style="color:#E00000;font-weight:bold">${c}</b></font>`);
 function plHtml(src){
   // Bảng gửi email: cột cố định độ rộng, cùng cỡ chữ, viền mảnh — hiển thị đều trên Outlook / Gmail
   const W={stt:30,code:50,name:180,from:62,to:100,eta:88,q:38,teu:42,rm:200,wn:115};
@@ -1354,7 +1358,7 @@ function plHtml(src){
   rows.forEach((r,i)=>{
     h+=`<tr style="height:30px">${td(i+1)}${td(esc(r.code),'font-weight:bold',1)}${td(esc(r.name),'font-weight:bold;font-size:11pt;text-align:left;padding-left:6px',1)}${td(esc(r.from),'',1)}${td(r.to?`<font color="#E00000"><span style="color:#E00000;font-weight:bold">${esc(r.to).replace(/\n/g,'<br>')}</span></font>`:'','color:#E00000;font-weight:bold')}${td(plEta(r),'',1)}`
       +PL_Q.map(k=>{const v=r.q[k]===''||r.q[k]==null||+r.q[k]===0?'':r.q[k];return k.includes('RF')&&v!==''?td(`<font color="#E00000"><span style="color:#E00000;font-weight:bold">${v}</span></font>`,'color:#E00000;font-weight:bold'):td(v)}).join('')
-      +`${td(plTeu(r)||'',GR+'font-weight:bold')}${td(esc(r.remark).replace(/\n/g,'<br>'),'text-align:left;font-weight:bold;padding-left:6px')}${td(esc(r.warn),'text-align:left;font-weight:bold;padding-left:6px')}</tr>`});
+      +`${td(plTeu(r)||'',GR+'font-weight:bold')}${td(plCarr(esc(r.remark)).replace(/\n/g,'<br>'),'text-align:left;font-weight:normal;padding-left:6px')}${td(esc(r.warn),'text-align:left;font-weight:bold;padding-left:6px')}</tr>`});
   h+=`<tr style="height:24px"><td colspan="6" style="${B}${GR}text-align:center;color:#833C0B;font-weight:bold">Subtotal Barge</td>${PL_Q.map(k=>td(t[k]||'',GR+'font-weight:bold',0,W.q)).join('')}${td(t.teu,GR+'font-weight:bold',0,W.teu)}${td('',GR,0,W.rm)}${td('',GR,0,W.wn)}</tr></table>`;
   const txt=[['STT','CODE','BARGE','FROM','TO','ETA',...PL_Q,'Teu','Remark','Cảnh báo'].join('\t'),
     ...rows.map((r,i)=>[i+1,r.code,r.name,r.from,(r.to||'').replace(/\n/g,' / '),plEta(r),...PL_Q.map(k=>r.q[k]||''),plTeu(r)||'',(r.remark||'').replace(/\n/g,' / '),r.warn].join('\t')),
