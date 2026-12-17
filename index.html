@@ -140,7 +140,7 @@ aside.chat.open{display:flex}
 .btn.ok{background:#1b6b2f;border-color:#1b6b2f;color:#fff}
 .kbar i.bnm{font-style:normal;font-weight:500;font-size:11.5px;color:var(--text2);margin-left:4px}
 .pbar{display:flex;flex-direction:column;gap:8px;margin:2px 0 10px}.pday{display:flex;align-items:center;gap:10px}.pday b{font-size:15px;color:var(--navy,#0B2545);min-width:170px;text-align:center}.pst{margin-left:6px;font-size:12.5px;color:#2E7D32}.pst.bad{color:#C62828}
-.pvers{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pvers .lb{font-size:12.5px;color:var(--text2);margin-right:2px}.vchip{border:1px solid #B5CDE8;background:#EEF5FD;color:#16406F;border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;cursor:pointer}.vchip:hover{background:#DCEBFA}.vchip i{font-style:normal;font-weight:700}.vchip.bk{background:#FFF6DD;border-color:#F3DFA2;color:#7A5300}
+.pvers{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pvers .lb{font-size:12.5px;color:var(--text2);margin-right:2px}.vchip{border:1px solid #B5CDE8;background:#EEF5FD;color:#16406F;border-radius:999px;padding:4px 11px;font:inherit;font-size:12.5px;cursor:pointer}.vchip:hover{background:#DCEBFA}.vchip i{font-style:normal;font-weight:700}.vchip .vc{display:inline-block;background:#16406F;color:#fff;border-radius:999px;padding:0 6px;font-size:11px;margin-left:2px}.vchip.bk{background:#FFF6DD;border-color:#F3DFA2;color:#7A5300}
 .pnew{background:#F3F8EC;border:1px solid #CFE3B4;border-radius:8px;padding:8px 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px}
 .pmbox{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:#FAFCFE}.pmbox>summary{cursor:pointer;padding:9px 12px;font-weight:700;color:var(--navy,#0B2545);list-style:none}.pmbox>summary::before{content:'▸ ';color:var(--text2)}.pmbox[open]>summary::before{content:'▾ '}.pmbox>#pmBook{padding:0 12px 12px}
 .pmt{border-collapse:collapse;width:100%;font-size:13px}.pmt th,.pmt td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}.pmt th{color:var(--text2);font-weight:600;font-size:12px}.pmt td.sj{color:var(--text2);max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1436,13 +1436,20 @@ function pdStatus(){const e=$('#plSt');if(e){e.textContent=PD.st||'';e.className
 function renderPlanBar(){const el=$('#plBar');if(!el||!window.PD)return;const keep=keepKeys(),i=keep.indexOf(PD.day),tk=todayKey();
   const vs=PD.vers.filter(v=>v.day===PD.day);
   let h=`<div class="pday"><button class="btn small" data-pd="-1" ${i<=0?'disabled':''}>‹</button><b>${PD.day===tk?'Hôm nay – ':''}${dVN(PD.day)}</b><button class="btn small" data-pd="1" ${i>=keep.length-1?'disabled':''}>›</button><span class="pst" id="plSt"></span></div>`;
-  h+=`<div class="pvers"><span class="lb">Đã gửi:</span>${vs.length?vs.map(v=>`<button class="vchip${v.kind==='backup'?' bk':''}" data-ver="${esc(v.id)}">${verLabel(v)} · ${hm(new Date(v.ts))}${v.ports&&v.ports.length?` · <i>${esc(v.ports.join(', '))}</i>`:''}</button>`).join(''):'<span class="sub">Chưa gửi bản nào trong ngày.</span>'}</div>`;
+  // gộp theo cảng: mỗi cảng 1 nút (giờ gửi gần nhất + số lần), bản dự phòng gộp 1 nút
+  const G={};vs.forEach(v=>{const k=v.kind==='backup'?'__bk':((v.ports&&v.ports.length)?v.ports.join(', '):'Toàn bảng');(G[k]=G[k]||[]).push(v)});
+  const gk=Object.keys(G).sort((a,b)=>a==='__bk'?1:b==='__bk'?-1:0);
+  h+=`<div class="pvers"><span class="lb">Đã gửi:</span>${gk.length?gk.map(k=>{const L=G[k],last=L[L.length-1];return `<button class="vchip${k==='__bk'?' bk':''}" data-vg="${esc(k)}" title="${L.length} lần · bấm để xem">${k==='__bk'?'⟲ Trước khi xoá':`<i>${esc(k)}</i>`} · ${hm(new Date(last.ts))}${L.length>1?` <span class="vc">×${L.length}</span>`:''}</button>`}).join(''):'<span class="sub">Chưa gửi bản nào trong ngày.</span>'}</div>`;
   if(PD.day===tk&&PD.fresh&&!plRowsData().length){const prev=[...keep].reverse().find(k=>k<tk&&PD.days[k]&&PD.days[k].rows.length);
     h+=`<div class="pnew">📅 Kế hoạch ngày mới.${prev?` <button class="btn small primary" data-pcopy="${prev}">📋 Chép từ ${dShow(prev)} (${PD.days[prev].rows.length} sà lan)</button>`:''} <button class="btn small" data-pblank>Bắt đầu trống</button></div>`}
   el.innerHTML=h;pdStatus()}
 $('#plBar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.pd){pdFlush();const keep=keepKeys(),i=keep.indexOf(PD.day)+(+b.dataset.pd);if(keep[i])pdOpen(keep[i]);return}
   if(b.dataset.ver){const v=PD.vers.find(x=>x.id===b.dataset.ver);if(v)pdVerModal(v);return}
+  if(b.dataset.vg!==undefined){const k=b.dataset.vg,L=PD.vers.filter(v=>v.day===PD.day&&(k==='__bk'?v.kind==='backup':v.kind==='sent'&&((v.ports&&v.ports.length)?v.ports.join(', '):'Toàn bảng')===k)).sort((a,b)=>b.ts-a.ts);
+    if(L.length===1)return pdVerModal(L[0]);
+    const o=modal(`<h3 style="margin:0 0 8px">${k==='__bk'?'⟲ Bản trước khi xoá':'Đã gửi '+esc(k)} – ${dShow(PD.day)} (${L.length} lần)</h3><div class="phl">${L.map(v=>`<div class="it"><span class="t">${hm(new Date(v.ts))}</span><span class="m"><b>${verLabel(v)}</b> · ${v.n} sà lan · ${v.teu} teu${v.by?' · '+esc(v.by):''}<br><span style="font-size:12px">${esc((v.rows||[]).map(r=>r.code||r.name).filter(Boolean).join(', '))}</span></span><button class="btn small" data-hv="${esc(v.id)}">Xem</button></div>`).join('')}</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-mclose>Đóng</button></div>`);
+    o.querySelector('.mbox').style.width='min(600px,96vw)';o.querySelector('.phl').onclick=e=>{const x=e.target.closest('[data-hv]');if(!x)return;const v=L.find(y=>y.id===x.dataset.hv);if(v){o.remove();pdVerModal(v)}};return}
   if(b.dataset.pblank!==undefined){PD.fresh=false;renderPlanBar();return}
   if(b.dataset.pcopy){const src=PD.days[b.dataset.pcopy];PL.rows=JSON.parse(JSON.stringify(src.rows)).map(r=>({...r,etaD:dVN(PD.day),_pc:r.code||''}));PD.fresh=false;plSave();renderPlan();toast('Đã chép '+PL.rows.length+' dòng từ '+dShow(b.dataset.pcopy)+' – nhớ xoá sà lan đã xong')}});
 function pdVerModal(v){const p=plHtml(v.rows);
