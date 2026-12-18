@@ -209,6 +209,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
 #bargePanel .btn,#bargePick .btn{transition:transform .08s ease,background .15s,border-color .15s}
 #bargePanel .btn:active,#bargePick .btn:active{transform:scale(.94)}
 #statusBtns .btn.on{background:color-mix(in srgb,var(--sc) 32%,#fff);border-color:var(--sc);color:#0B2545;box-shadow:inset 0 0 0 1px var(--sc);font-weight:700}
+.sughint{margin-top:8px;font-size:12.5px;color:#16406F;background:#EEF5FD;border:1px solid #C9DCF0;border-radius:8px;padding:6px 10px;display:inline-block}
 .greet{margin:-2px 0 10px}.greet .g1{font-size:16px;color:var(--navy,#0B2545)}.greet .g2{font-size:12.5px;color:var(--text2)}
 #submitBtn.busy{opacity:.85;cursor:wait}.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:fxSpin .7s linear infinite;vertical-align:-2px;margin-right:4px}
 .netw{margin-top:10px;background:#FFF6DD;border:1px solid #F3DFA2;color:#7A5300;border-radius:8px;padding:8px 11px;font-size:13px}.netw.bad{background:#FDECEC;border-color:#F3C4C4;color:#9A1C1C}
@@ -320,7 +321,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <h3>Loại hình</h3>
       <div class="btns" id="cargoBtns"></div>
       <div id="statusWrap"><h3>Tình trạng</h3>
-      <div class="btns" id="statusBtns"></div></div>
+      <div class="btns" id="statusBtns"></div><div id="sugHint"></div></div>
 
       <div id="fFrom"><h3 id="lFrom"></h3><div id="fromWarn"></div><div id="pickFrom"></div></div>
       <div id="fTo"><h3 id="lTo"></h3><div id="pickTo"></div></div>
@@ -415,7 +416,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <details class="pmbox" id="crBox"><summary>🚢 Danh mục hãng tàu <span class="sub" id="crCount"></span></summary><div id="crBook"></div></details>
       <details class="pmbox" id="tpBox"><summary>📐 Mẫu bảng <span class="sub" id="tpCount"></span></summary><div id="tpBook"></div></details>
       <details class="pmbox" id="pmBox"><summary>✉ Danh bạ email cảng <span class="sub" id="pmCount"></span></summary><div id="pmBook"></div></details>
-      <div class="appver">Phiên bản 18/12/2026 23:00 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 18/12/2026 23:20 · <span id="syncMode"></span></div>
     </div>
   </section>
   <section id="v-fleet" hidden>
@@ -779,14 +780,26 @@ $('#bargePick').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='pickCancel'){pickOpen=false;renderBargePick();return}
   if(b.dataset.id)selectBarge(b.dataset.id)};
 
+// Mở lại trang / vừa cập nhật xong: nạp tình trạng hiện tại vào phần chọn và GỢI Ý BƯỚC TIẾP THEO
+function nextStep(st,id){if(!st||!st.s)return {c:'Xuất',s:'Chờ xếp',fl:[],tl:[]};const c=st.c||'Xuất',fl=[...(st.fl||[])],tl=[...(st.tl||[])];const c0=cur(id);
+  if(st.s==='Standby')return {c,s:'Chờ xếp',fl:[],tl:[]};
+  if(c==='Ballast'){const to=tl[0]||'';const inl=INLAND.includes(PORT_REGION[to]);return {c:inl?'Xuất':'Nhập',s:'Chờ xếp',fl:to?[to]:[],tl:[]}}
+  switch(st.s){
+    case 'Chờ xếp':return {c,s:'Đang xếp',fl,tl};
+    case 'Đang xếp':return {c,s:c==='Xuất'?'Chờ chốt':'Di chuyển',fl,tl};
+    case 'Chờ chốt':return {c,s:'Di chuyển',fl,tl};
+    case 'Di chuyển':return {c,s:'Chờ dỡ',fl,tl};
+    case 'Chờ dỡ':return {c,s:'Đang dỡ',fl,tl};
+    case 'Đang dỡ':{const left=tl.filter(p=>!(c0.done||[]).includes(p)&&p!==c0.at);if(tl.length>1&&left.length)return {c,s:'Chờ dỡ',fl,tl,at:left[0]};
+      const here=c0.at||tl[tl.length-1]||'';return {c:c==='Xuất'?'Nhập':'Xuất',s:'Chờ xếp',fl:here?[here]:[],tl:[]}}
+  }return {c,s:st.s,fl,tl}}
+function syncForm(id,ns){const st=norm(ns||statuses[id]);const n=nextStep(st,id);
+  F.c=n.c;F.s=statusesFor(n.c).includes(n.s)?n.s:'Chờ xếp';F.fl=n.fl;F.tl=n.tl;F.editTo=false;F.editFrom=false;F.sugg=st&&st.s?F.s:null;
+  {const c0=cur(id);F.done=n.c===(st&&st.c)?[...(c0.done||[])]:[];F.at=n.at||c0.at||null}
+  const a=new Date(Date.now()+12*3600e3);$('#etaD').value=ymd(a);$('#etaT').value=hm(a);F._synced=id}
 function selectBarge(id){
   F.bid=id;pickOpen=false;try{localStorage.setItem('salan.my',id)}catch(e){}subBargeLogs(id);
-  const st=norm(statuses[id]);
-  F.c=st?.c||'Xuất';F.s=st?.s&&STATUSES.includes(st.s)?st.s:'Chờ xếp';
-  F.fl=[...(st?.fl||[])];F.tl=[...(st?.tl||[])];F.editTo=false;F.editFrom=false;
-  {const c0=cur(id);F.done=[...(c0.done||[])];F.at=c0.at||null}
-  const a=new Date(Date.now()+6*3600e3);$('#etaD').value=ymd(a);$('#etaT').value=hm(a);
-  if(st&&st.s==='Di chuyển'&&st.eta>Date.now()){const d=new Date(st.eta);$('#etaD').value=ymd(d);$('#etaT').value=hm(d)}
+  syncForm(id);
   renderBargePick();renderForm();renderCurState();renderBargeMsgs();
   $('#bargePanel').hidden=false;
 }
@@ -820,6 +833,7 @@ function renderForm(){
   $('#cargoBtns').innerHTML=CARGO.map(c=>`<button class="btn ${c===F.c?'on':''}" data-c="${c}">${c}</button>`).join('');
   if(!statusesFor(F.c).includes(F.s))F.s='Đang xếp';
   $('#statusBtns').innerHTML=statusesFor(F.c).map(s=>`<button class="btn ${s===F.s?'on':''}" style="--sc:var(${ST_VAR[s]||'--accent'})" data-s="${s}">${s}</button>`).join('');
+  $('#sugHint').innerHTML=F.sugg&&F.s===F.sugg?`<div class="sughint">💡 Gợi ý bước tiếp theo: <b>${esc(F.sugg)}</b>${F.c!==cur(F.bid).c&&cur(F.bid).c?` · loại hình <b>${esc(F.c)}</b>`:''} – bấm chọn khác nếu thực tế khác</div>`:'';
   const sp=formSpec();
   $('#statusWrap').hidden=sp.status===false;
   const gL=groupsFor('load'),gU=groupsFor('unload');
@@ -867,6 +881,7 @@ function renderMyTrips(){const el=$('#myTrips');if(!el)return;const bid=F.bid;if
     `<div class="note">ℹ️ Danh sách chỉ để xem. Nếu chuyến bị sai hoặc thiếu, vui lòng liên hệ người điều hành để sửa.</div>`}
 function renderCurState(){renderMyTrips();
   if(!F.bid||!barges[F.bid])return;
+  if(F._synced!==F.bid&&(statuses[F.bid]||dataReady||!DB))syncForm(F.bid);
   const c=cur(F.bid);
   {const u=c.upd?new Date(c.upd):null;const pl=c.moving?`→ ${pj(c.tl)||'?'}`:(c.at||pj(c.pl||[])||'');
    $('#greet').innerHTML=`<div class="g1">${fxHello()}, <b>${esc(bName(F.bid))}</b> 👋</div>${u?`<div class="g2">Cập nhật lần cuối: <b>${hm(u)} ${pad(u.getDate())}/${pad(u.getMonth()+1)}</b> – ${esc(c.s)}${pl?' '+(c.moving?'':'tại ')+esc(pl):''}</div>`:'<div class="g2">Chưa có cập nhật nào – chọn tình trạng bên dưới.</div>'}`}
@@ -910,7 +925,7 @@ $('#submitBtn').onclick=async()=>{
     if(nl>0){F.freshTs=now;setTimeout(()=>{F.freshTs=0},4000)}
     const party=nl>0&&wk>0&&wk%5===0;
     fxOk(party?`🎉 Chuyến thứ ${wk} tuần này!`:'Đã cập nhật',party?`Cảm ơn ${esc(bName(bid))} – ${esc(s)}${eta?' · ETA '+fmt(eta):''}`:`${esc(bName(bid))} → <b>${esc(s)}</b>${eta?' · ETA '+fmt(eta):''}${nl>0?'<br>✓ Đã tính '+nl+' lượt':''}`,party);
-    F.editTo=false;F.editFrom=false;renderForm();renderMyTrips();
+    statuses[bid]=ns;syncForm(bid,ns);renderForm();renderMyTrips();renderCurState();
   }catch(e){clearTimeout(tmo);$('#netWarn').innerHTML='<div class="netw bad">⚠ Chưa gửi được – kiểm tra mạng rồi bấm <b>Cập nhật tình trạng</b> lại.</div>'}
   finally{btn.classList.remove('busy');btn.textContent='Cập nhật tình trạng';btn.disabled=!canWrite}
 };
