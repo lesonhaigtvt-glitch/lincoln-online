@@ -146,6 +146,7 @@ aside.chat.open{display:flex}
 .pmt{border-collapse:collapse;width:100%;font-size:13px}.pmt th,.pmt td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}.pmt th{color:var(--text2);font-weight:600;font-size:12px}.pmt td.sj{color:var(--text2);max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pmf{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pmf label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.pmf label.w{grid-column:1/-1}.pmf input,.pmf select,.pmf textarea{font:inherit;font-weight:400;border:1px solid var(--line2);border-radius:8px;padding:7px 9px;resize:vertical}
 .pmcc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 10px;padding:8px 10px;background:#EEF5FD;border:1px solid #B5CDE8;border-radius:8px;font-size:13px}.pmcc label{font-weight:700;color:#16406F}.pmcc input{flex:1;min-width:240px;font:inherit;border:1px solid var(--line2);border-radius:8px;padding:6px 9px;background:#fff}
+.crw{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.crc{display:inline-flex;align-items:center;gap:2px;background:#FDECEC;color:#C00000;font-weight:700;border:1px solid #F3C4C4;border-radius:999px;padding:3px 4px 3px 10px;font-size:12.5px}.crc button{border:0;background:transparent;color:#C00000;cursor:pointer;font:inherit;padding:0 5px;border-radius:999px}.crc.arm{background:#C00000;color:#fff}.crc.arm button{color:#fff}.cradd{display:inline-flex;gap:6px;margin-left:6px}.cradd input{width:150px;font:inherit;font-size:13px;border:1px solid var(--line2);border-radius:8px;padding:5px 8px;text-transform:uppercase}
 .pml{display:flex;flex-direction:column;gap:8px}.pml .it{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}.pml .pn{font-size:16px;min-width:56px;color:var(--navy,#0B2545)}.pml .m{flex:1;font-size:13px}.pml .ok{color:#2E7D32;font-weight:700;font-size:12.5px}
 .bsearch{margin-left:14px;display:flex;align-items:center;gap:8px;font-weight:400}.bsearch input{border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;width:230px;background:#fff}.bsearch input:focus{outline:2px solid var(--accent)}
 #bargeTable tr.hit td{background:#FFF8DC}
@@ -379,6 +380,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div id="plBar" class="pbar"></div>
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
+      <details class="pmbox" id="crBox"><summary>🚢 Danh mục hãng tàu <span class="sub" id="crCount"></span></summary><div id="crBook"></div></details>
       <details class="pmbox" id="pmBox"><summary>✉ Danh bạ email cảng <span class="sub" id="pmCount"></span></summary><div id="pmBook"></div></details>
     </div>
   </section>
@@ -1348,8 +1350,9 @@ let plArm=false;$('#plClear').onclick=()=>{if(!plArm){plArm=true;$('#plClear').t
   plArm=false;$('#plClear').textContent='🗑 Xoá hết';const bk=plRowsData().length;(bk?pdAddVer('backup'):Promise.resolve()).then(()=>{PL.rows=[plNew()];plSave();renderPlan();toast(bk?'Đã xoá bảng – bản dự phòng "Trước khi xoá" đã được lưu':'Đã xoá bảng kế hoạch')})};
 let PL_FONT='Calibri,Arial,sans-serif';
 // Hãng tàu trong Remark: in đậm, chữ đỏ (chỉ khi viết HOA, đứng riêng thành 1 từ)
-const PL_CARR=['OOCL','ONE','HMM','CMA','MAE','OCL','COS','ZIM','WHL','MSC','ESL','YML','HLC','HPL','EMC'];
-const PL_CARR_RE=new RegExp('(^|[^A-Za-z0-9])('+PL_CARR.join('|')+')(?![A-Za-z0-9])','g');
+const PL_CARR_DEF=['ONE','HMM','CMA','MAE','OCL','OOCL','COS','ZIM','WHL','MSC','ESL','YML','HLC','HPL','EMC'];
+let PL_CARR=(()=>{try{const v=JSON.parse(localStorage.getItem('salan.carriers')||'null');return Array.isArray(v)&&v.length?v:PL_CARR_DEF.slice()}catch(e){return PL_CARR_DEF.slice()}})();
+let PL_CARR_RE;function carrRe(){const L=[...PL_CARR].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));PL_CARR_RE=new RegExp('(^|[^A-Za-z0-9])('+(L.join('|')||'(?!)')+')(?![A-Za-z0-9])','g')}carrRe();
 const plCarr=t=>String(t).replace(PL_CARR_RE,(m,a,c)=>`${a}<font color="#E00000"><b style="color:#E00000;font-weight:bold">${c}</b></font>`);
 // Ô Remark trên web: tô hãng tàu ngay khi gõ (div contenteditable, văn bản thuần + \n)
 const rmkHtml=t=>{t=String(t||'');return esc(t).replace(PL_CARR_RE,(m,a,c)=>`${a}<b class="cr">${c}</b>`)+(t.endsWith('\n')?'<br>':'')};
@@ -1489,7 +1492,7 @@ function pmCache(){try{localStorage.setItem('salan.portMail2',JSON.stringify({po
 async function pmPutPort(p){if(!DB)return;await queue(()=>DB.collection('logs').doc(pmKey(p.name)).set({wk:PM_WK,port:p,upd:Date.now(),by:myName||editor||''}))}
 async function pmLoad(){const cache=lsGet('salan.portMail2',null)||(Array.isArray(lsGet('salan.portMail',null))?{ports:lsGet('salan.portMail',null)}:null);
   try{if(DB){const q=await DB.collection('logs').where('wk','==',PM_WK).get();let ports=[],old=null,g=null;
-      q.docs.forEach(d=>{const v=d.data()||{};if(d.id.startsWith('CFG__port__')&&v.port)ports.push(v.port);else if(d.id==='CFG__global')g=v;else if(d.id==='CFG__portmail'&&Array.isArray(v.ports))old=v.ports});
+      q.docs.forEach(d=>{const v=d.data()||{};if(d.id==='CFG__carriers'&&Array.isArray(v.list)){crSet(v.list,false);return}if(d.id.startsWith('CFG__port__')&&v.port)ports.push(v.port);else if(d.id==='CFG__global')g=v;else if(d.id==='CFG__portmail'&&Array.isArray(v.ports))old=v.ports});
       if(ports.length)PM.ports=ports.sort((a,b)=>(a.ord??99)-(b.ord??99)||String(a.name).localeCompare(b.name));
       else{PM.ports=(old||(cache&&cache.ports)||PM.ports).map((p,i)=>({...p,ord:i}));for(const p of PM.ports)await pmPutPort(p)} // chuyển dữ liệu cũ lên máy chủ
       if(g&&g.cc!=null)PM.cc=g.cc;else if(cache&&cache.cc!=null)PM.cc=cache.cc;
@@ -1505,6 +1508,18 @@ async function pmSavePort(p,oldName){PM.ports.forEach((x,i)=>x.ord=i);pmCache();
   catch(e){PM.st='⚠ Chưa lưu được lên máy chủ – bản trên máy này vẫn giữ'}renderPortBook()}
 async function pmDelPort(p){pmCache();renderPortBook();try{if(DB)await queue(()=>DB.collection('logs').doc(pmKey(p.name)).delete());toast('Đã xoá cảng '+p.name)}catch(e){}}
 async function pmSaveCC(v){PM.cc=v;pmCache();renderPortBook();try{if(DB)await queue(()=>DB.collection('logs').doc('CFG__global').set({wk:PM_WK,cc:v,upd:Date.now(),by:myName||editor||''}));PM.st='☁ Đã lưu lên máy chủ '+hm(new Date());toast('Đã lưu email luôn CC')}catch(e){PM.st='⚠ Chưa lưu được lên máy chủ'}renderPortBook()}
+// ---- Danh mục hãng tàu: tô đỏ đậm trong Remark (viết HOA, đứng riêng). Lưu logs/CFG__carriers + bản sao trên máy
+function crSet(list,save){PL_CARR=[...new Set(list.map(x=>String(x).trim().toUpperCase()).filter(Boolean))].sort();carrRe();try{localStorage.setItem('salan.carriers',JSON.stringify(PL_CARR))}catch(e){}
+  renderCarrBook();if(window.PD&&PD.loaded&&!document.activeElement?.closest?.('#plTable'))renderPlan();
+  if(save&&DB)queue(()=>DB.collection('logs').doc('CFG__carriers').set({wk:PM_WK,list:PL_CARR,upd:Date.now(),by:myName||editor||''})).then(()=>toast('Đã lưu danh mục hãng tàu')).catch(()=>toast('⚠ Chưa lưu được lên máy chủ'))}
+function renderCarrBook(){const el=$('#crBook');if(!el)return;$('#crCount').textContent=`(${PL_CARR.length} hãng)`;
+  el.innerHTML=`<div class="crw">${PL_CARR.map(c=>`<span class="crc">${esc(c)}<button title="Xoá ${esc(c)}" data-crx="${esc(c)}">×</button></span>`).join('')}
+   <span class="cradd"><input id="crIn" placeholder="Thêm hãng, vd TSL" maxlength="10" autocomplete="off"><button class="btn small" id="crAdd">＋ Thêm</button></span></div>
+   <div class="sub" style="margin-top:6px">Tên hãng viết HOA trong Remark sẽ tự in đậm, chữ đỏ (cả trên web và email). Thêm được nhiều hãng một lần, cách nhau dấu phẩy.</div>`}
+$('#crBook').addEventListener('click',e=>{const x=e.target.closest('[data-crx]');if(x){const c=x.dataset.crx;if(x.dataset.arm!=='1'){x.dataset.arm='1';x.textContent='Xoá?';x.parentElement.classList.add('arm');setTimeout(()=>{x.dataset.arm='';x.textContent='×';x.parentElement.classList.remove('arm')},3000);return}crSet(PL_CARR.filter(y=>y!==c),true);return}
+  if(e.target.id==='crAdd'){const v=$('#crIn').value.split(/[,;\s]+/).map(x=>x.trim().toUpperCase()).filter(x=>/^[A-Z0-9]{2,10}$/.test(x));if(!v.length)return toast('Nhập tên hãng (2–10 chữ/số)');crSet([...PL_CARR,...v],true);setTimeout(()=>$('#crIn')&&$('#crIn').focus(),0)}});
+$('#crBook').addEventListener('keydown',e=>{if(e.target.id==='crIn'&&e.key==='Enter'){e.preventDefault();$('#crAdd').click()}});
+renderCarrBook();
 function renderPortBook(){const el=$('#pmBook');if(!el)return;const P=PM.ports;
   $('#pmCount').textContent=`(${P.length} cảng · luôn CC ${pmMails(PM.cc).join(', ')||'—'})`;
   el.innerHTML=`<div class="pmcc"><label>📌 Luôn CC cho mọi email:</label><input id="pmAlways" value="${esc(PM.cc)}" placeholder="email; email"><button class="btn small" id="pmAlwaysOk">Lưu</button><span class="pst${/⚠/.test(PM.st)?' bad':''}">${esc(PM.st)}</span></div>
