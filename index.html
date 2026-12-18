@@ -415,7 +415,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <details class="pmbox" id="crBox"><summary>🚢 Danh mục hãng tàu <span class="sub" id="crCount"></span></summary><div id="crBook"></div></details>
       <details class="pmbox" id="tpBox"><summary>📐 Mẫu bảng <span class="sub" id="tpCount"></span></summary><div id="tpBook"></div></details>
       <details class="pmbox" id="pmBox"><summary>✉ Danh bạ email cảng <span class="sub" id="pmCount"></span></summary><div id="pmBook"></div></details>
-      <div class="appver">Phiên bản 18/12/2026 22:20 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 18/12/2026 22:50 · <span id="syncMode"></span></div>
     </div>
   </section>
   <section id="v-fleet" hidden>
@@ -778,7 +778,7 @@ $('#bargePick').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.id)selectBarge(b.dataset.id)};
 
 function selectBarge(id){
-  F.bid=id;pickOpen=false;try{localStorage.setItem('salan.my',id)}catch(e){}
+  F.bid=id;pickOpen=false;try{localStorage.setItem('salan.my',id)}catch(e){}subBargeLogs(id);
   const st=norm(statuses[id]);
   F.c=st?.c||'Xuất';F.s=st?.s&&STATUSES.includes(st.s)?st.s:'Chờ xếp';
   F.fl=[...(st?.fl||[])];F.tl=[...(st?.tl||[])];F.editTo=false;F.editFrom=false;
@@ -1454,9 +1454,11 @@ const PH_WK='9999-plan',PH_OLD='0000-plan',PH_DAYS=3;
 const PCOL='plans',CCOL='config';
 const PQ=()=>DB.collection(PCOL).get(),CQ=()=>DB.collection(CCOL).get();
 // chuyển dữ liệu cũ (đang nằm trong 'logs') sang 2 nhóm mới 'plans' và 'config' – chạy 1 lần khi nhóm mới còn trống
-async function oldMig(){if(oldMig.p)return oldMig.p;return oldMig.p=(async()=>{try{const [p,c]=await Promise.all([PQ(),CQ()]);const nP=!p.docs.length,nC=!c.docs.length;if(!nP&&!nC||!canWrite)return;
+async function oldMig(){if(oldMig.p)return oldMig.p;if(lsGet('salan.mig2',false))return;return oldMig.p=(async()=>{try{const [p,c]=await Promise.all([PQ(),CQ()]);const nP=!p.docs.length,nC=!c.docs.length;if(!canWrite)return;if(!nP&&!nC){localStorage.setItem('salan.mig2','true');return}
   const q=await DB.collection('logs').where('wk','in',['9999-plan','0000-plan','9999-cfg','0000-cfg']).get();
-  for(const d of q.docs){const v=d.data()||{};const isP=/plan$/.test(v.wk);if(isP&&nP)await DB.collection(PCOL).doc(d.id).set({...v,wk:PH_WK});else if(!isP&&nC)await DB.collection(CCOL).doc(d.id).set({...v,wk:PM_WK})}}catch(e){console.error('oldMig',e)}})()}
+  for(const d of q.docs){const v=d.data()||{};const isP=/plan$/.test(v.wk);if(isP&&nP)await DB.collection(PCOL).doc(d.id).set({...v,wk:PH_WK});else if(!isP&&nC)await DB.collection(CCOL).doc(d.id).set({...v,wk:PM_WK})}
+  for(const d of q.docs)await DB.collection('logs').doc(d.id).delete().catch(()=>{}); // dọn bản cũ trong nhật ký
+  localStorage.setItem('salan.mig2','true')}catch(e){console.error('oldMig',e)}})()}
 function wkMig(q,NEW,OLD){q.docs.forEach(d=>{const v=d.data()||{};if(v.wk===OLD&&canWrite)DB.collection('logs').doc(d.id).set({...v,wk:NEW}).catch(()=>{})})}var PD_SRC=false;
 const dKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const dShow=k=>{const p=k.split('-');return `${p[2]}/${p[1]}`},dVN=k=>{const p=k.split('-');return `${p[2]}/${p[1]}/${p[0]}`};
@@ -1499,8 +1501,8 @@ function liveStart(){if(!DB||liveStart.on)return;liveStart.on=true;
     const busy=PD.t||document.activeElement?.closest?.('#plTable');
     if(theirs&&(!mine||theirs.upd>(mine.upd||0))&&!busy&&view==='plan'){pdOpen(PD.day);PD.st='☁ Đã đồng bộ '+hm(new Date(theirs.upd))+(theirs.by?' · '+theirs.by:'');pdStatus()}
     else renderPlanBar()},e=>console.error(e))}catch(e){console.error(e)}}
-async function pdEnter(){if(!PD_SRC||pdBusy)return;if(PD.t)return; // đang chờ lưu: giữ nguyên bảng
-  pdBusy=true;PD.st='Đang tải…';renderPlanBar();pmLoad();
+async function pdEnter(){if(!PD_SRC||pdBusy)return;if(PD.t)return;if(PD.loaded&&liveStart.on){renderPlan();return} // đang chờ lưu: giữ nguyên bảng
+  pdBusy=true;PD.st='Đang tải…';renderPlanBar();if(!PM.loaded||!liveStart.on)pmLoad();
   try{await pdLoad();liveStart();PD.st=PD.days[PD.day]?.upd?'☁ Đã lưu '+hm(new Date(PD.days[PD.day].upd)):'';
     if(!keepKeys().includes(PD.day))PD.day=todayKey();pdOpen(PD.day)}
   catch(e){console.error(e);PD.st='⚠ Không tải được từ máy chủ';renderPlanBar()}
@@ -1577,7 +1579,7 @@ async function pmLoad(){
     PM.ok=true;PM.st='☁ Đã đồng bộ '+hm(new Date())}
   catch(e){console.error(e);PM.ok=false;PM.st='⚠ Chưa tải được từ máy chủ – thử tải lại trang'}
   PM.loaded=true;renderPortBook();renderTplBook()}
-async function pmVerify(key){if(!DB)return true;try{const q=await CQ();return q.docs.some(d=>d.id===key)}catch(e){return false}}
+async function pmVerify(key){return true} // lệnh lưu đã chờ máy chủ xác nhận – không đọc lại để tiết kiệm lượt đọc
 async function pmSavePort(p,oldName){PM.ports.forEach((x,i)=>x.ord=i);pmCache();renderPortBook();
   try{await pmPutPort(p);if(DB&&oldName&&pmKey(oldName)!==pmKey(p.name))await queue(()=>DB.collection(CCOL).doc(pmKey(oldName)).delete());
     const ok=await pmVerify(pmKey(p.name));PM.st=ok?'☁ Đã lưu lên máy chủ '+hm(new Date()):'⚠ Chưa lưu được lên máy chủ – bản trên máy này vẫn giữ';toast(ok?'Đã lưu email cảng '+p.name:'⚠ Chưa lưu được lên máy chủ')}
@@ -1718,7 +1720,7 @@ const pmTos=p=>{const c=pmCCs(p);return pmMails(p.to).filter(x=>!c.includes(x.to
 function pmOpenMail(p,rows){const to=pmTos(p).join(';'),cc=pmCCs(p).join(';');
   const url=`mailto:${to}?${cc?'cc='+encodeURIComponent(cc)+'&':''}subject=${encodeURIComponent(pmFill(p.subj,rows))}`;
   const a=document.createElement('a');a.href=url;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500)}
-$('#plMail').onclick=async()=>{pdFlush();if(DB)await pmLoad();const rows=plRowsData();if(!rows.length)return toast('Chưa có dòng nào có dữ liệu');
+$('#plMail').onclick=async()=>{pdFlush();if(DB&&!liveStart.on)await pmLoad();const rows=plRowsData();if(!rows.length)return toast('Chưa có dòng nào có dữ liệu');
   const hit=PM.ports.map((p,i)=>({p,i,rows:pmRows(p.name,rows)})).filter(x=>x.rows.length);
   const known=new Set(PM.ports.map(p=>p.name.toUpperCase()));const other=[...new Set(rows.flatMap(r=>[...pmLines(r.from),...pmLines(r.to)]))].filter(x=>![...known].some(k=>pmHit(x,k)));
   const sent=new Set(PD.vers.filter(v=>v.day===PD.day&&v.kind==='sent').flatMap(v=>v.mail||[]));
@@ -1745,7 +1747,7 @@ $('#bargeTable').addEventListener('click',e=>{const a=e.target.closest('[data-ad
   const b=e.target.closest('[data-trip]');if(!b)return;e.stopPropagation();const [bid,key]=b.dataset.trip.split('|');editTrip(bid,key)});
 $('#bargeTable').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;
   if(BSORT.k===k)BSORT.d=-BSORT.d;else BSORT={k,d:['name','type','pos','st'].includes(k)?1:-1};renderDash()});const charts={};
-$('#wPrev').onclick=()=>{wOff--;renderDash()};$('#wNext').onclick=()=>{wOff++;renderDash()};$('#wNow').onclick=()=>{wOff=0;renderDash()};
+$('#wPrev').onclick=()=>{if(wOff<=-5)return toast('Chỉ xem được 6 tuần gần nhất');wOff--;renderDash()};$('#wNext').onclick=()=>{wOff++;renderDash()};$('#wNow').onclick=()=>{wOff=0;renderDash()};
 const bKey=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').replace(/[^a-z0-9]/gi,'').toLowerCase();
 function bFilter(){const q=bKey($('#bSearch').value);let n=0;const trs=$$('#bargeTable tr[data-bn]');
   trs.forEach(tr=>{const ok=!q||tr.dataset.bn.includes(q);tr.style.display=ok?'':'none';tr.classList.toggle('hit',!!q&&ok);if(ok)n++});
@@ -2029,18 +2031,25 @@ function showName(){$('#nameRow').hidden=false;$('#nameRow').style.display='flex
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function subscribe(){PD_SRC=true;if(view==='plan')setTimeout(pdEnter,0);
   const timer=setTimeout(()=>{if(!online)setSync('Chưa tải được dữ liệu – đang thử lại…','warn')},10000);
-  const ok=s=>{if(!s.metadata.fromCache){online=true;clearTimeout(timer);setSync('Đồng bộ trực tuyến','on')}};
+  const ok=s=>{if(!(s&&s.metadata&&s.metadata.fromCache)){online=true;clearTimeout(timer);setSync('Đồng bộ trực tuyến','on')}};
   const err=e=>{clearTimeout(timer);setSync('Mất kết nối dữ liệu ('+(e&&e.code||'lỗi')+')','warn')};
   let seeded=false;
   DB.collection('barges').onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());barges=o;ok(s);scheduleRender();
     if(MODE==='firebase'&&!seeded&&!s.metadata.fromCache&&s.empty){seeded=true;DEFAULT_BARGES.forEach((n,i)=>DB.collection('barges').doc(n).set({name:n,type:'Nội bộ',teu:null,order:i}).catch(()=>{}))}},err);
-  DB.collection('status').onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());statuses=o;ok(s);scheduleRender()},err);
-  const minW=wkKey(Date.now()-10*7*864e5);
-  DB.collection('logs').where('wk','>=',minW).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());logs=o;ok(s);if(!s.metadata.fromCache)setTimeout(()=>{dataReady=true;scheduleRender()},1500);scheduleRender()},err);
-  let firstChat=true;
-  DB.collection('chat').orderBy('ts','desc').limit(300).onSnapshot(s=>{chat=s.docs.map(d=>({id:d.id,...d.data()})).filter(m=>m&&typeof m.text==='string');ok(s);scheduleRender();resolveNames();
-    if(firstChat&&!s.metadata.fromCache){firstChat=false;cleanup()}},err);
+  if(!isBargeLink)DB.collection('status').onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());statuses=o;ok(s);scheduleRender()},err);
+  // Tiết kiệm lượt đọc: link sà lan chỉ tải nhật ký của chính sà lan đó; trang điều hành tải 10 tuần gần nhất
+  if(isBargeLink){subBargeLogs(F.bid);subscribe._ok=ok;subscribe._err=err}
+  else{const minW=wkKey(Date.now()-6*7*864e5); // 6 tuần: đủ round tuần/tháng
+    DB.collection('logs').where('wk','>=',minW).onSnapshot(s=>{const o={};s.docs.forEach(d=>{const v=d.data();if(v&&v.bid)o[d.id]=v});logs=o;ok(s);if(!s.metadata.fromCache)setTimeout(()=>{dataReady=true;scheduleRender()},1500);scheduleRender()},err)}
+  setTimeout(cleanup,8000); // bỏ theo dõi chat (giao diện chat đã bỏ) – chỉ dọn dẹp định kỳ
 }
+let blUnsub=null,blFor=null;
+let bsUnsub=null;
+function subBargeLogs(bid){if(!DB||!isBargeLink||!bid||blFor===bid)return;blFor=bid;if(blUnsub){try{blUnsub()}catch(e){}}if(bsUnsub){try{bsUnsub()}catch(e){}}logs={};
+  // chỉ tình trạng của chính sà lan này
+  try{bsUnsub=DB.collection('status').doc(bid).onSnapshot(d=>{statuses={};const v=d&&d.exists!==false&&d.data&&d.data();if(v)statuses[bid]=v;subscribe._ok&&subscribe._ok(d);scheduleRender()},e=>subscribe._err&&subscribe._err(e))}
+  catch(e){bsUnsub=DB.collection('status').onSnapshot(s=>{const o={};s.docs.forEach(x=>o[x.id]=x.data());statuses=o;scheduleRender()})}
+  blUnsub=DB.collection('logs').where('bid','==',bid).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());logs=o;subscribe._ok&&subscribe._ok(s);dataReady=true;scheduleRender()},e=>subscribe._err&&subscribe._err(e))}
 async function init(){
   setView(isBargeLink?'barge':(location.hash.slice(1)||'barge'));
   if(window.claude&&typeof window.claude.use==='function'){
@@ -2058,7 +2067,7 @@ async function init(){
     try{
       await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
       await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js');
-      firebase.initializeApp(FIREBASE_CONFIG);DB=firebase.firestore();MODE='firebase';
+      firebase.initializeApp(FIREBASE_CONFIG);DB=firebase.firestore();try{DB.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}MODE='firebase';
       myId=localId();canAdmin=pinOk();showName();subscribe();return;
     }catch(e){console.error(e);demoMode('Không kết nối được Firebase – kiểm tra FIREBASE_CONFIG. Đang chạy chế độ 1 máy.');return}
   }
