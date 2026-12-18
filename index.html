@@ -415,7 +415,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <details class="pmbox" id="crBox"><summary>🚢 Danh mục hãng tàu <span class="sub" id="crCount"></span></summary><div id="crBook"></div></details>
       <details class="pmbox" id="tpBox"><summary>📐 Mẫu bảng <span class="sub" id="tpCount"></span></summary><div id="tpBook"></div></details>
       <details class="pmbox" id="pmBox"><summary>✉ Danh bạ email cảng <span class="sub" id="pmCount"></span></summary><div id="pmBook"></div></details>
-      <div class="appver">Phiên bản 18/12/2026 22:50 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 18/12/2026 23:00 · <span id="syncMode"></span></div>
     </div>
   </section>
   <section id="v-fleet" hidden>
@@ -738,6 +738,8 @@ async function appendEvents(bid,evs){
     const id=bid+'__'+wk;
     if(!DB){const L=logs[id]||{bid,wk,ev:[]};logs[id]={bid,wk,ev:[...L.ev,...groups[wk]]};persistLocal();continue}
     const ref=DB.collection('logs').doc(id);
+    const FV=MODE==='firebase'&&window.firebase&&firebase.firestore&&firebase.firestore.FieldValue;
+    if(FV){await ref.set({bid,wk,ev:FV.arrayUnion(...groups[wk])},{merge:true});continue} // ghi thẳng, không cần đọc trước
     const snap=await ref.get();const old=snap.exists?(snap.data().ev||[]):[];
     await ref.set({bid,wk,ev:[...old,...groups[wk]]});
   }
