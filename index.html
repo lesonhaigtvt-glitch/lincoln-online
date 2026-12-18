@@ -147,6 +147,7 @@ aside.chat.open{display:flex}
 .pmf{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pmf label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.pmf label.w{grid-column:1/-1}.pmf input,.pmf select,.pmf textarea{font:inherit;font-weight:400;border:1px solid var(--line2);border-radius:8px;padding:7px 9px;resize:vertical}
 .pmcc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 10px;padding:8px 10px;background:#EEF5FD;border:1px solid #B5CDE8;border-radius:8px;font-size:13px}.pmcc label{font-weight:700;color:#16406F}.pmcc input{flex:1;min-width:240px;font:inherit;border:1px solid var(--line2);border-radius:8px;padding:6px 9px;background:#fff}
 .crw{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.crc{display:inline-flex;align-items:center;gap:2px;background:#EEF3F8;color:#2B4C6F;font-weight:700;border:1px solid #C9D8E8;border-radius:999px;padding:3px 4px 3px 10px;font-size:12.5px}.crc button{border:0;background:transparent;color:#7A93AD;cursor:pointer;font:inherit;padding:0 5px;border-radius:999px}.crc button:hover{color:#2B4C6F;background:#DCE7F2}.crc.arm{background:#5B6B7C;border-color:#5B6B7C;color:#fff}.crc.arm button{color:#fff}.cradd{display:inline-flex;gap:6px;margin-left:6px}.cradd input{width:150px;font:inherit;font-size:13px;border:1px solid var(--line2);border-radius:8px;padding:5px 8px;text-transform:uppercase}
+.appver{margin-top:8px;font-size:11px;color:#9AA6B2;text-align:right}
 .pml{display:flex;flex-direction:column;gap:8px}.pml .it{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}.pml .pn{font-size:16px;min-width:56px;color:var(--navy,#0B2545)}.pml .m{flex:1;font-size:13px}.pml .ok{color:#2E7D32;font-weight:700;font-size:12.5px}
 .bsearch{margin-left:14px;display:flex;align-items:center;gap:8px;font-weight:400}.bsearch input{border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;width:230px;background:#fff}.bsearch input:focus{outline:2px solid var(--accent)}
 #bargeTable tr.hit td{background:#FFF8DC}
@@ -410,6 +411,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       
       <details class="pmbox" id="crBox"><summary>🚢 Danh mục hãng tàu <span class="sub" id="crCount"></span></summary><div id="crBook"></div></details>
       <details class="pmbox" id="pmBox"><summary>✉ Danh bạ email cảng <span class="sub" id="pmCount"></span></summary><div id="pmBook"></div></details>
+      <div class="appver">Phiên bản 18/12/2026 14:15 · <span id="syncMode"></span></div>
     </div>
   </section>
   <section id="v-fleet" hidden>
@@ -1471,9 +1473,25 @@ async function pdLoad(){const min=keepKeys()[0];let days={},vers=[];
   try{localStorage.setItem('salan.planMig','true')}catch(e){}
   if(!DB)pdLocalSave();PD.loaded=true}
 let pdBusy=false;
+// ===== Đồng bộ trực tiếp: hãng tàu, danh bạ email, kế hoạch ngày → máy nào sửa thì máy khác thấy ngay =====
+function liveStart(){if(!DB||liveStart.on)return;liveStart.on=true;
+  try{DB.collection('logs').where('wk','==',PM_WK).onSnapshot(q=>{let ports=[],g=null,cr=null;
+    q.docs.forEach(d=>{const v=d.data()||{};if(d.id==='CFG__carriers'&&Array.isArray(v.list))cr=v.list;else if(d.id.startsWith('CFG__port__')&&v.port)ports.push(v.port);else if(d.id==='CFG__global')g=v});
+    if(cr&&JSON.stringify([...cr].map(x=>String(x).toUpperCase()).sort())!==JSON.stringify(PL_CARR))crSet(cr,false);
+    if(ports.length){PM.ports=ports.sort((a,b)=>(a.ord??99)-(b.ord??99)||String(a.name).localeCompare(b.name));PM.ok=true}
+    if(g&&g.cc!=null)PM.cc=g.cc;if(ports.length||g){PM.st='☁ Đã đồng bộ '+hm(new Date());pmCache();renderPortBook()}},e=>console.error(e))}catch(e){console.error(e)}
+  try{DB.collection('logs').where('wk','==',PH_WK).onSnapshot(q=>{if(!PD.loaded)return;const min=keepKeys()[0];const days={},vers=[];
+    q.docs.forEach(d=>{const v=d.data()||{};const day=v.day||(v.ts?dKey(new Date(v.ts)):'');if(!day||day<min)return;
+      if(v.kind==='day')days[day]={rows:v.rows||[],upd:v.upd||0,by:v.by||''};else vers.push({...v,id:d.id,day,kind:v.kind==='backup'?'backup':'sent'})});
+    const ids=new Set(vers.map(v=>v.id));PD.vers.forEach(v=>{if(!ids.has(v.id))vers.push(v)}); // giữ bản chưa lên máy chủ
+    PD.vers=vers.sort((a,b)=>a.ts-b.ts);
+    const mine=PD.days[PD.day],theirs=days[PD.day];Object.assign(PD.days,days);
+    const busy=PD.t||document.activeElement?.closest?.('#plTable');
+    if(theirs&&(!mine||theirs.upd>(mine.upd||0))&&!busy&&view==='plan'){pdOpen(PD.day);PD.st='☁ Đã đồng bộ '+hm(new Date(theirs.upd))+(theirs.by?' · '+theirs.by:'');pdStatus()}
+    else renderPlanBar()},e=>console.error(e))}catch(e){console.error(e)}}
 async function pdEnter(){if(!PD_SRC||pdBusy)return;if(PD.t)return; // đang chờ lưu: giữ nguyên bảng
   pdBusy=true;PD.st='Đang tải…';renderPlanBar();pmLoad();
-  try{await pdLoad();PD.st=PD.days[PD.day]?.upd?'☁ Đã lưu '+hm(new Date(PD.days[PD.day].upd)):'';
+  try{await pdLoad();liveStart();PD.st=PD.days[PD.day]?.upd?'☁ Đã lưu '+hm(new Date(PD.days[PD.day].upd)):'';
     if(!keepKeys().includes(PD.day))PD.day=todayKey();pdOpen(PD.day)}
   catch(e){console.error(e);PD.st='⚠ Không tải được từ máy chủ';renderPlanBar()}
   pdBusy=false}
@@ -1494,7 +1512,7 @@ async function pdAddVer(kind,rowsIn,portsIn,mail){const rows=rowsIn||plRowsData(
 const pdSent=day=>PD.vers.filter(v=>v.day===day&&v.kind==='sent');
 const verLabel=v=>v.kind==='backup'?'⟲ Trước khi xoá':'Bản '+(pdSent(v.day).findIndex(x=>x.id===v.id)+1);
 function pdStatus(){const e=$('#plSt');if(e){e.textContent=PD.st||'';e.className='pst'+(/⚠/.test(PD.st)?' bad':'')}}
-function renderPlanBar(){const el=$('#plBar');if(!el||!window.PD)return;const keep=keepKeys(),i=keep.indexOf(PD.day),tk=todayKey();
+function renderPlanBar(){const el=$('#plBar');if(!el||!window.PD)return;const sm=$('#syncMode');if(sm)sm.textContent=DB?(liveStart.on?'đồng bộ trực tiếp':'đã kết nối máy chủ'):'chế độ 1 máy (không đồng bộ)';const keep=keepKeys(),i=keep.indexOf(PD.day),tk=todayKey();
   const vs=PD.vers.filter(v=>v.day===PD.day);
   let h=`<div class="pday"><button class="btn small" data-pd="-1" ${i<=0?'disabled':''}>‹</button><b>${PD.day===tk?'Hôm nay – ':''}${dVN(PD.day)}</b><button class="btn small" data-pd="1" ${i>=keep.length-1?'disabled':''}>›</button><span class="pst" id="plSt"></span></div>`;
   // gộp theo cảng: mỗi cảng 1 nút (giờ gửi gần nhất + số lần), bản dự phòng gộp 1 nút
@@ -1550,6 +1568,7 @@ async function pmLoad(){const cache=lsGet('salan.portMail2',null)||(Array.isArra
       else{PM.ports=(old||(cache&&cache.ports)||PM.ports).map((p,i)=>({...p,ord:i}));for(const p of PM.ports)await pmPutPort(p)} // chuyển dữ liệu cũ lên máy chủ
       if(g&&g.cc!=null)PM.cc=g.cc;else if(cache&&cache.cc!=null)PM.cc=cache.cc;
       if(g==null)await queue(()=>DB.collection('logs').doc('CFG__global').set({wk:PM_WK,cc:PM.cc,upd:Date.now()}));
+      if(!q.docs.some(d=>d.id==='CFG__carriers'))await queue(()=>DB.collection('logs').doc('CFG__carriers').set({wk:PM_WK,list:PL_CARR,upd:Date.now()}));
       PM.ok=true;PM.st='☁ Đã đồng bộ '+hm(new Date())}
     else{if(cache){PM.ports=cache.ports||PM.ports;if(cache.cc!=null)PM.cc=cache.cc}PM.ok=true;PM.st=''}}
   catch(e){console.error(e);if(cache){PM.ports=cache.ports||PM.ports;if(cache.cc!=null)PM.cc=cache.cc}PM.ok=false;PM.st='⚠ Chưa tải được từ máy chủ – đang dùng bản lưu trên máy này'}
