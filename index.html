@@ -145,6 +145,7 @@ aside.chat.open{display:flex}
 .pmbox{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:#FAFCFE}.pmbox>summary{cursor:pointer;padding:9px 12px;font-weight:700;color:var(--navy,#0B2545);list-style:none}.pmbox>summary::before{content:'▸ ';color:var(--text2)}.pmbox[open]>summary::before{content:'▾ '}.pmbox>#pmBook{padding:0 12px 12px}
 .pmt{border-collapse:collapse;width:100%;font-size:13px}.pmt th,.pmt td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}.pmt th{color:var(--text2);font-weight:600;font-size:12px}.pmt td.sj{color:var(--text2);max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pmf{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pmf label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.pmf label.w{grid-column:1/-1}.pmf input,.pmf select,.pmf textarea{font:inherit;font-weight:400;border:1px solid var(--line2);border-radius:8px;padding:7px 9px;resize:vertical}
+.pmcc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 10px;padding:8px 10px;background:#EEF5FD;border:1px solid #B5CDE8;border-radius:8px;font-size:13px}.pmcc label{font-weight:700;color:#16406F}.pmcc input{flex:1;min-width:240px;font:inherit;border:1px solid var(--line2);border-radius:8px;padding:6px 9px;background:#fff}
 .pml{display:flex;flex-direction:column;gap:8px}.pml .it{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}.pml .pn{font-size:16px;min-width:56px;color:var(--navy,#0B2545)}.pml .m{flex:1;font-size:13px}.pml .ok{color:#2E7D32;font-weight:700;font-size:12.5px}
 .bsearch{margin-left:14px;display:flex;align-items:center;gap:8px;font-weight:400}.bsearch input{border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;width:230px;background:#fff}.bsearch input:focus{outline:2px solid var(--accent)}
 #bargeTable tr.hit td{background:#FFF8DC}
@@ -1404,6 +1405,10 @@ async function pdLoad(){const min=keepKeys()[0];let days={},vers=[];
       if(v.kind==='day')days[day]={rows:v.rows||[],upd:v.upd||0,by:v.by||''};else vers.push({...v,id:d.id,day,kind:v.kind==='backup'?'backup':'sent'})})}
   else{days=lsGet('salan.planDays',{});vers=lsGet('salan.planHist',[]).map(v=>({...v,day:v.day||dKey(new Date(v.ts)),kind:v.kind==='backup'?'backup':'sent'}));
     Object.keys(days).forEach(k=>{if(k<min)delete days[k]});vers=vers.filter(v=>v.day>=min)}
+  // bản sao trên máy: bản nào máy chủ chưa có (do mất mạng lúc gửi) thì bổ sung và đẩy lại lên máy chủ
+  const hc=lsGet('salan.planHistCache',[]).filter(v=>v&&v.day>=min);const ids=new Set(vers.map(v=>v.id));
+  for(const v of hc){if(!ids.has(v.id)){vers.push(v);if(DB){const {id,...d}=v;DB.collection('logs').doc(id).set(d).catch(()=>{})}}}
+  try{localStorage.setItem('salan.planHistCache',JSON.stringify(vers.filter(v=>v.day>=keepKeys()[0])))}catch(e){}
   PD.days=days;PD.vers=vers.sort((a,b)=>a.ts-b.ts);
   // chuyển bảng cũ (lưu trên máy) thành kế hoạch hôm nay – chỉ 1 lần
   const tk=todayKey();if(!days[tk]&&!lsGet('salan.planMig',false)){const old=plRowsData(PL.rows);if(old.length){days[tk]={rows:old,upd:Date.now()};PD.loaded=true;PD.day=tk;await pdSaveNow(old)}}
@@ -1411,7 +1416,7 @@ async function pdLoad(){const min=keepKeys()[0];let days={},vers=[];
   if(!DB)pdLocalSave();PD.loaded=true}
 let pdBusy=false;
 async function pdEnter(){if(!PD_SRC||pdBusy)return;if(PD.t)return; // đang chờ lưu: giữ nguyên bảng
-  pdBusy=true;PD.st='Đang tải…';renderPlanBar();if(!PM.loaded)pmLoad();
+  pdBusy=true;PD.st='Đang tải…';renderPlanBar();pmLoad();
   try{await pdLoad();PD.st=PD.days[PD.day]?.upd?'☁ Đã lưu '+hm(new Date(PD.days[PD.day].upd)):'';
     if(!keepKeys().includes(PD.day))PD.day=todayKey();pdOpen(PD.day)}
   catch(e){console.error(e);PD.st='⚠ Không tải được từ máy chủ';renderPlanBar()}
@@ -1427,7 +1432,7 @@ async function pdSaveNow(rows){const day=PD.day;rows=rows||plRowsData();const do
   catch(e){PD.st='⚠ Chưa lưu được – kiểm tra mạng'}pdStatus()}
 async function pdAddVer(kind,rowsIn,portsIn,mail){const rows=rowsIn||plRowsData();if(!rows.length)return null;const ts=Date.now();
   const v={wk:PH_WK,kind,day:PD.day,ts,by:myName||editor||'',n:rows.length,teu:rows.reduce((s,r)=>s+plTeu(r),0),ports:portsIn||plPorts(rows),rows};if(mail)v.mail=mail;
-  PD.vers.push({...v,id:'PLAN__'+ts});
+  PD.vers.push({...v,id:'PLAN__'+ts});try{const hc=lsGet('salan.planHistCache',[]);hc.push({...v,id:'PLAN__'+ts});localStorage.setItem('salan.planHistCache',JSON.stringify(hc.filter(x=>x.day>=keepKeys()[0])))}catch(e){}
   try{if(DB)await queue(()=>DB.collection('logs').doc('PLAN__'+ts).set(v));else pdLocalSave()}catch(e){toast('Không lưu được bản '+(kind==='sent'?'đã gửi':'dự phòng'))}
   renderPlanBar();return v}
 const pdSent=day=>PD.vers.filter(v=>v.day===day&&v.kind==='sent');
@@ -1439,7 +1444,7 @@ function renderPlanBar(){const el=$('#plBar');if(!el||!window.PD)return;const ke
   // gộp theo cảng: mỗi cảng 1 nút (giờ gửi gần nhất + số lần), bản dự phòng gộp 1 nút
   const G={};vs.forEach(v=>{const k=v.kind==='backup'?'__bk':((v.ports&&v.ports.length)?v.ports.join(', '):'Toàn bảng');(G[k]=G[k]||[]).push(v)});
   const gk=Object.keys(G).sort((a,b)=>a==='__bk'?1:b==='__bk'?-1:0);
-  h+=`<div class="pvers"><span class="lb">Đã gửi:</span>${gk.length?gk.map(k=>{const L=G[k],last=L[L.length-1];return `<button class="vchip${k==='__bk'?' bk':''}" data-vg="${esc(k)}" title="${L.length} lần · bấm để xem">${k==='__bk'?'⟲ Trước khi xoá':`<i>${esc(k)}</i>`} · ${hm(new Date(last.ts))}${L.length>1?` <span class="vc">×${L.length}</span>`:''}</button>`}).join(''):'<span class="sub">Chưa gửi bản nào trong ngày.</span>'}</div>`;
+  h+=`<div class="pvers"><span class="lb">Đã gửi:</span>${gk.length?gk.map(k=>{const L=G[k],last=L[L.length-1];return `<button class="vchip${k==='__bk'?' bk':''}" data-vg="${esc(k)}" title="${L.length} lần · bấm để xem">${k==='__bk'?'⟲ Trước khi xoá':`<i>${esc(k)}</i>`} · ${hm(new Date(last.ts))}${L.length>1?` <span class="vc">×${L.length}</span>`:''}</button>`}).join(''):(()=>{const pk=keepKeys().filter(k=>k<PD.day).reverse().find(k=>PD.vers.some(v=>v.day===k&&v.kind==='sent'));if(!pk)return '<span class="sub">Chưa gửi bản nào trong ngày.</span>';const c={};PD.vers.filter(v=>v.day===pk&&v.kind==='sent').forEach(v=>{const k=(v.ports||[]).join(', ')||'Toàn bảng';c[k]=(c[k]||0)+1});return `<span class="sub">Chưa gửi bản nào hôm nay · ${dShow(pk)} đã gửi: <b>${esc(Object.entries(c).map(([k,n])=>n>1?k+' ×'+n:k).join(', '))}</b> – bấm ‹ hoặc 🕘 Lịch sử để xem</span>`})()}</div>`;
   if(PD.day===tk&&PD.fresh&&!plRowsData().length){const prev=[...keep].reverse().find(k=>k<tk&&PD.days[k]&&PD.days[k].rows.length);
     h+=`<div class="pnew">📅 Kế hoạch ngày mới.${prev?` <button class="btn small primary" data-pcopy="${prev}">📋 Chép từ ${dShow(prev)} (${PD.days[prev].rows.length} sà lan)</button>`:''} <button class="btn small" data-pblank>Bắt đầu trống</button></div>`}
   el.innerHTML=h;pdStatus()}
@@ -1474,20 +1479,40 @@ const PM_DEF=[
  {name:'SSIT',tpl:'std',to:'Chu Van Hai <Hai.Chu@ssit.com.vn>; Le Tien Manh <Manh.Le@ssit.com.vn>; OPSPLNVSL SSIT <SSITOPSPLNVSL@ssit.com.vn>; OPSPLNYRD SSIT <SSITOPSPLNYRD@ssit.com.vn>; Chuc Du Vu <Du.VuChuc@ssit.com.vn>; SSITOPSEXESM@ssit.com.vn; Thomas Trung <thomas.trung@sowatco.com.vn>; William Liem <William.liem@sowatco.com.vn>; Ethan Thach <ethan.thach@sowatco.com.vn>; OPSEXETSV SSIT <SSITOPSEXETSV@ssit.com.vn>; BargingSWC <barging@sowatco.com.vn>; lincoln.hai@sowatco.com.vn',cc:'',subj:'BERTH APPLICATION for barge {sà lan}',greet:'Dear SSIT team,\nSOWATCO send the berth application get empty as details below:\nThanks you for your support!'},
  {name:'CMIT',tpl:'std',to:'CMITOPSPLNYRD <CMITOPSPLNYRD@cmit.com.vn>; BargingSWC <barging@sowatco.com.vn>; CMITOPSBER <CMITOPSBER@cmit.com.vn>; CMITOPSPLNCCO <CMITOPSPLNCCO@cmit.com.vn>; Vu Thi Thu Thuy <Vu.Thu.Thuy@cmit.com.vn>; Van Phan Thi Cam <Phan.Cam.Van@cmit.com.vn>; lincoln.hai@sowatco.com.vn',cc:'',subj:'BERTH APPLICATION for barge {sà lan}',greet:'Dear CMIT team,\nSOWATCO send the berth application get empty as details below:\nThanks you for your support!'},
  {name:'PAP',tpl:'pap',to:'Documents | PAP <Documents@phuocanport.com>; Vessel | PAP <vessel@phuocanport.com>; Operations | PAP <operations@phuocanport.com>; Yard | PAP <Yard@phuocanport.com>; Marketing | PAP <marketing@phuocanport.com>; OPS Management | PAP <opsmanagement@phuocanport.com>; BargingSWC <barging@sowatco.com.vn>',cc:'',subj:'BERTH APPLICATION for barge {sà lan}',greet:'Dear PAP team,\nSOWATCO send the berth application get empty as details below:\nThanks you for your support!'}];
-var PM={ports:JSON.parse(JSON.stringify(PM_DEF)),loaded:false};
+// Mỗi cảng lưu 1 tài liệu riêng (logs/CFG__port__TÊN) + "Luôn CC" (logs/CFG__global) + bản sao trên máy để không bao giờ mất
+const PM_ALWAYS_CC='lincoln.hai@sowatco.com.vn';
+var PM={ports:JSON.parse(JSON.stringify(PM_DEF)),cc:PM_ALWAYS_CC,loaded:false,ok:false,st:''};
 const pmMails=s=>[...new Set((String(s||'').match(/[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)||[]).map(x=>x.trim()))];
 const TPL_NAME={std:'Chuẩn SOWATCO',pap:'Mẫu PAP'};
-async function pmLoad(){try{
-  if(DB){const q=await DB.collection('logs').where('wk','==',PM_WK).get();const d=q.docs.find(x=>x.id==='CFG__portmail');if(d&&Array.isArray(d.data().ports))PM.ports=d.data().ports}
-  else{const v=lsGet('salan.portMail',null);if(Array.isArray(v))PM.ports=v}}catch(e){console.error(e)}PM.loaded=true;renderPortBook()}
-async function pmSave(){const doc={wk:PM_WK,ports:PM.ports,upd:Date.now(),by:myName||editor||''};
-  try{if(DB)await queue(()=>DB.collection('logs').doc('CFG__portmail').set(doc));else localStorage.setItem('salan.portMail',JSON.stringify(PM.ports));toast('Đã lưu danh bạ email cảng')}catch(e){toast('Không lưu được danh bạ email')}renderPortBook()}
+const pmKey=n=>'CFG__port__'+String(n).toUpperCase().replace(/[^A-Z0-9]/g,'_');
+function pmCache(){try{localStorage.setItem('salan.portMail2',JSON.stringify({ports:PM.ports,cc:PM.cc,ts:Date.now()}))}catch(e){}}
+async function pmPutPort(p){if(!DB)return;await queue(()=>DB.collection('logs').doc(pmKey(p.name)).set({wk:PM_WK,port:p,upd:Date.now(),by:myName||editor||''}))}
+async function pmLoad(){const cache=lsGet('salan.portMail2',null)||(Array.isArray(lsGet('salan.portMail',null))?{ports:lsGet('salan.portMail',null)}:null);
+  try{if(DB){const q=await DB.collection('logs').where('wk','==',PM_WK).get();let ports=[],old=null,g=null;
+      q.docs.forEach(d=>{const v=d.data()||{};if(d.id.startsWith('CFG__port__')&&v.port)ports.push(v.port);else if(d.id==='CFG__global')g=v;else if(d.id==='CFG__portmail'&&Array.isArray(v.ports))old=v.ports});
+      if(ports.length)PM.ports=ports.sort((a,b)=>(a.ord??99)-(b.ord??99)||String(a.name).localeCompare(b.name));
+      else{PM.ports=(old||(cache&&cache.ports)||PM.ports).map((p,i)=>({...p,ord:i}));for(const p of PM.ports)await pmPutPort(p)} // chuyển dữ liệu cũ lên máy chủ
+      if(g&&g.cc!=null)PM.cc=g.cc;else if(cache&&cache.cc!=null)PM.cc=cache.cc;
+      if(g==null)await queue(()=>DB.collection('logs').doc('CFG__global').set({wk:PM_WK,cc:PM.cc,upd:Date.now()}));
+      PM.ok=true;PM.st='☁ Đã đồng bộ '+hm(new Date())}
+    else{if(cache){PM.ports=cache.ports||PM.ports;if(cache.cc!=null)PM.cc=cache.cc}PM.ok=true;PM.st=''}}
+  catch(e){console.error(e);if(cache){PM.ports=cache.ports||PM.ports;if(cache.cc!=null)PM.cc=cache.cc}PM.ok=false;PM.st='⚠ Chưa tải được từ máy chủ – đang dùng bản lưu trên máy này'}
+  PM.loaded=true;pmCache();renderPortBook()}
+async function pmVerify(key){if(!DB)return true;try{const q=await DB.collection('logs').where('wk','==',PM_WK).get();return q.docs.some(d=>d.id===key)}catch(e){return false}}
+async function pmSavePort(p,oldName){PM.ports.forEach((x,i)=>x.ord=i);pmCache();renderPortBook();
+  try{await pmPutPort(p);if(DB&&oldName&&pmKey(oldName)!==pmKey(p.name))await queue(()=>DB.collection('logs').doc(pmKey(oldName)).delete());
+    const ok=await pmVerify(pmKey(p.name));PM.st=ok?'☁ Đã lưu lên máy chủ '+hm(new Date()):'⚠ Chưa lưu được lên máy chủ – bản trên máy này vẫn giữ';toast(ok?'Đã lưu email cảng '+p.name:'⚠ Chưa lưu được lên máy chủ')}
+  catch(e){PM.st='⚠ Chưa lưu được lên máy chủ – bản trên máy này vẫn giữ'}renderPortBook()}
+async function pmDelPort(p){pmCache();renderPortBook();try{if(DB)await queue(()=>DB.collection('logs').doc(pmKey(p.name)).delete());toast('Đã xoá cảng '+p.name)}catch(e){}}
+async function pmSaveCC(v){PM.cc=v;pmCache();renderPortBook();try{if(DB)await queue(()=>DB.collection('logs').doc('CFG__global').set({wk:PM_WK,cc:v,upd:Date.now(),by:myName||editor||''}));PM.st='☁ Đã lưu lên máy chủ '+hm(new Date());toast('Đã lưu email luôn CC')}catch(e){PM.st='⚠ Chưa lưu được lên máy chủ'}renderPortBook()}
 function renderPortBook(){const el=$('#pmBook');if(!el)return;const P=PM.ports;
-  $('#pmCount').textContent=`(${P.length} cảng)`;
-  el.innerHTML=`<table class="pmt"><tr><th>Cảng</th><th>Mẫu bảng</th><th>Người nhận</th><th>Tiêu đề</th><th></th></tr>${P.map((p,i)=>`<tr><td><b>${esc(p.name)}</b></td><td>${TPL_NAME[p.tpl]||p.tpl}</td><td>${pmMails(p.to).length} To${pmMails(p.cc).length?' · '+pmMails(p.cc).length+' CC':''}</td><td class="sj">${esc(p.subj)}</td><td><button class="btn small" data-pme="${i}">✎ Sửa</button></td></tr>`).join('')}</table>
+  $('#pmCount').textContent=`(${P.length} cảng · luôn CC ${pmMails(PM.cc).join(', ')||'—'})`;
+  el.innerHTML=`<div class="pmcc"><label>📌 Luôn CC cho mọi email:</label><input id="pmAlways" value="${esc(PM.cc)}" placeholder="email; email"><button class="btn small" id="pmAlwaysOk">Lưu</button><span class="pst${/⚠/.test(PM.st)?' bad':''}">${esc(PM.st)}</span></div>
+    <table class="pmt"><tr><th>Cảng</th><th>Mẫu bảng</th><th>Người nhận</th><th>Tiêu đề</th><th></th></tr>${P.map((p,i)=>`<tr><td><b>${esc(p.name)}</b></td><td>${TPL_NAME[p.tpl]||p.tpl}</td><td>${pmMails(p.to).length} To${pmMails(p.cc).length?' · '+pmMails(p.cc).length+' CC':''}</td><td class="sj">${esc(p.subj)}</td><td><button class="btn small" data-pme="${i}">✎ Sửa</button></td></tr>`).join('')}</table>
     <div class="row" style="margin-top:8px;gap:8px"><button class="btn small" data-pme="new">＋ Thêm cảng</button><span class="sub">Chỗ trống tự điền: <b>{ngày}</b> = ngày gửi (ddmmyy), <b>{sà lan}</b> = tên các sà lan gửi cảng đó.</span></div>`}
-$('#pmBook').addEventListener('click',e=>{const b=e.target.closest('[data-pme]');if(b)pmEdit(b.dataset.pme==='new'?-1:+b.dataset.pme)});
-function pmEdit(i){const p=i>=0?PM.ports[i]:{name:'',tpl:'std',to:'',cc:'',subj:'Cập nhật: KHSL - SOWATCO - {ngày}',greet:'Kính gửi : OC ...\nSOWATCO gửi các anh cập nhật KHSL ngày {ngày}\nTrân trọng cám ơn!'};
+$('#pmBook').addEventListener('click',e=>{if(e.target.id==='pmAlwaysOk'){const v=$('#pmAlways').value.trim();if(!pmMails(v).length&&v)return toast('Email chưa đúng');return pmSaveCC(pmMails(v).join('; '))}
+  const b=e.target.closest('[data-pme]');if(b)pmEdit(b.dataset.pme==='new'?-1:+b.dataset.pme)});
+async function pmEdit(i){if(DB&&!PM.ok)await pmLoad();const p=i>=0?PM.ports[i]:{name:'',tpl:'std',to:'',cc:'',subj:'Cập nhật: KHSL - SOWATCO - {ngày}',greet:'Kính gửi : OC ...\nSOWATCO gửi các anh cập nhật KHSL ngày {ngày}\nTrân trọng cám ơn!'};
   const o=modal(`<h3 style="margin:0 0 10px">${i>=0?'Sửa email cảng '+esc(p.name):'Thêm cảng mới'}</h3>
    <div class="pmf"><label>Tên cảng <span class="sub">(viết giống cột FROM / TO)</span><input id="pmN" value="${esc(p.name)}"></label>
    <label>Mẫu bảng<select id="pmT"><option value="std"${p.tpl==='std'?' selected':''}>Chuẩn SOWATCO</option><option value="pap"${p.tpl==='pap'?' selected':''}>Mẫu PAP (Loading)</option></select></label>
@@ -1504,8 +1529,8 @@ function pmEdit(i){const p=i>=0?PM.ports[i]:{name:'',tpl:'std',to:'',cc:'',subj:
     if(PM.ports.some((x,j)=>j!==i&&x.name.toUpperCase()===n))return toast('Cảng '+n+' đã có');
     if(!pmMails(o.querySelector('#pmTo').value).length)return toast('Chưa có email người nhận (To)');
     const v={name:n,tpl:o.querySelector('#pmT').value,to:o.querySelector('#pmTo').value.trim(),cc:o.querySelector('#pmCC').value.trim(),subj:o.querySelector('#pmS').value.trim(),greet:o.querySelector('#pmG').value.replace(/\r/g,'')};
-    if(i>=0)PM.ports[i]=v;else PM.ports.push(v);o.remove();pmSave()};
-  const d=o.querySelector('#pmDel');if(d)d.onclick=()=>{if(d.dataset.arm!=='1'){d.dataset.arm='1';d.textContent='Bấm lần nữa để xoá';return}PM.ports.splice(i,1);o.remove();pmSave()}}
+    const oldName=i>=0?PM.ports[i].name:null;if(i>=0)PM.ports[i]=v;else PM.ports.push(v);o.remove();pmSavePort(v,oldName)};
+  const d=o.querySelector('#pmDel');if(d)d.onclick=()=>{if(d.dataset.arm!=='1'){d.dataset.arm='1';d.textContent='Bấm lần nữa để xoá';return}const del=PM.ports.splice(i,1)[0];o.remove();pmDelPort(del)}}
 // --- khớp dòng kế hoạch với cảng (theo FROM / TO, mỗi dòng có thể nhiều cảng xuống dòng)
 const pmLines=v=>String(v||'').split('\n').map(x=>x.trim().toUpperCase()).filter(Boolean);
 const pmHit=(v,port)=>{const P=port.toUpperCase();return pmLines(v).some(x=>x===P||new RegExp('(^|[^A-Z0-9])'+P.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^A-Z0-9])').test(x))};
@@ -1527,15 +1552,17 @@ function pmMailHtml(p,rows){const g=pmFill(p.greet,rows).split('\n').map(l=>`<di
   const t=p.tpl==='pap'?papHtml(rows,p.name):plHtml(rows).h;
   const txt=pmFill(p.greet,rows)+'\n\n'+(p.tpl==='pap'?rows.map((r,i)=>`${i+1}\t${r.name||r.code}\t${plTeu(r)} teu\t${plEta(r)}\t${(r.remark||'').replace(/\n/g,' / ')}\t${r.warn||''}`).join('\n'):plHtml(rows).txt);
   return {h:g+'<div>&nbsp;</div>'+t+'<div>&nbsp;</div>',txt}}
-function pmOpenMail(p,rows){const to=pmMails(p.to).join(';'),cc=pmMails(p.cc).join(';');
+const pmCCs=p=>[...new Set([...pmMails(PM.cc),...pmMails(p.cc)].map(x=>x.toLowerCase()))];
+const pmTos=p=>{const c=pmCCs(p);return pmMails(p.to).filter(x=>!c.includes(x.toLowerCase()))};
+function pmOpenMail(p,rows){const to=pmTos(p).join(';'),cc=pmCCs(p).join(';');
   const url=`mailto:${to}?${cc?'cc='+encodeURIComponent(cc)+'&':''}subject=${encodeURIComponent(pmFill(p.subj,rows))}`;
   const a=document.createElement('a');a.href=url;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500)}
-$('#plMail').onclick=()=>{pdFlush();const rows=plRowsData();if(!rows.length)return toast('Chưa có dòng nào có dữ liệu');
+$('#plMail').onclick=async()=>{pdFlush();if(DB)await pmLoad();const rows=plRowsData();if(!rows.length)return toast('Chưa có dòng nào có dữ liệu');
   const hit=PM.ports.map((p,i)=>({p,i,rows:pmRows(p.name,rows)})).filter(x=>x.rows.length);
   const known=new Set(PM.ports.map(p=>p.name.toUpperCase()));const other=[...new Set(rows.flatMap(r=>[...pmLines(r.from),...pmLines(r.to)]))].filter(x=>![...known].some(k=>pmHit(x,k)));
   const sent=new Set(PD.vers.filter(v=>v.day===PD.day&&v.kind==='sent').flatMap(v=>v.mail||[]));
   const o=modal(`<h3 style="margin:0 0 4px">✉ Gửi email cho cảng</h3><div class="sub" style="margin-bottom:10px">Bấm <b>Gửi</b> → Outlook mở email mới đã có người nhận và tiêu đề → bấm <b>Ctrl+V</b> để dán lời chào + bảng → kiểm tra rồi <b>Send</b>.</div>
-    <div class="pml">${hit.length?hit.map(x=>`<div class="it"><b class="pn">${esc(x.p.name)}</b><span class="m">${x.rows.length} sà lan: ${esc(x.rows.map(r=>r.code||r.name).join(', '))}<br><span class="sub">${TPL_NAME[x.p.tpl]} · ${pmMails(x.p.to).length} người nhận · ${esc(pmFill(x.p.subj,x.rows))}</span></span>${sent.has(x.p.name)?'<span class="ok">✓ đã gửi</span>':''}<button class="btn small primary" data-pms="${x.i}">Gửi</button></div>`).join(''):'<div class="empty">Không có cảng nào trong bảng khớp với danh bạ email.</div>'}</div>
+    <div class="pml">${hit.length?hit.map(x=>`<div class="it"><b class="pn">${esc(x.p.name)}</b><span class="m">${x.rows.length} sà lan: ${esc(x.rows.map(r=>r.code||r.name).join(', '))}<br><span class="sub">${TPL_NAME[x.p.tpl]} · ${pmTos(x.p).length} To · CC: ${esc(pmCCs(x.p).join(', ')||'—')}<br>${esc(pmFill(x.p.subj,x.rows))}</span></span>${sent.has(x.p.name)?'<span class="ok">✓ đã gửi</span>':''}<button class="btn small primary" data-pms="${x.i}">Gửi</button></div>`).join(''):'<div class="empty">Không có cảng nào trong bảng khớp với danh bạ email.</div>'}</div>
     ${other.length?`<div class="sub" style="margin-top:8px">Chưa có trong danh bạ: <b>${esc(other.join(', '))}</b> – thêm ở mục "✉ Danh bạ email cảng" bên dưới bảng.</div>`:''}
     <div class="sub" style="margin-top:8px">Nếu bấm Gửi mà Outlook không mở: Windows → Cài đặt → Ứng dụng → Ứng dụng mặc định → chọn <b>Outlook</b> cho email (MAILTO).</div>
     <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-mclose>Đóng</button></div>`);
