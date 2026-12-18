@@ -411,7 +411,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       
       <details class="pmbox" id="crBox"><summary>🚢 Danh mục hãng tàu <span class="sub" id="crCount"></span></summary><div id="crBook"></div></details>
       <details class="pmbox" id="pmBox"><summary>✉ Danh bạ email cảng <span class="sub" id="pmCount"></span></summary><div id="pmBook"></div></details>
-      <div class="appver">Phiên bản 18/12/2026 14:15 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 18/12/2026 14:20 · <span id="syncMode"></span></div>
     </div>
   </section>
   <section id="v-fleet" hidden>
@@ -1405,8 +1405,7 @@ let plArm=false;$('#plClear').onclick=()=>{if(!plArm){plArm=true;$('#plClear').t
   plArm=false;$('#plClear').textContent='🗑 Xoá hết';const bk=plRowsData().length;(bk?pdAddVer('backup'):Promise.resolve()).then(()=>{PL.rows=[plNew()];plSave();renderPlan();toast(bk?'Đã xoá bảng – bản dự phòng "Trước khi xoá" đã được lưu':'Đã xoá bảng kế hoạch')})};
 let PL_FONT='Calibri,Arial,sans-serif';
 // Hãng tàu trong Remark: in đậm, chữ đỏ (chỉ khi viết HOA, đứng riêng thành 1 từ)
-const PL_CARR_DEF=['ONE','HMM','CMA','MAE','OCL','OOCL','COS','ZIM','WHL','MSC','ESL','YML','HLC','HPL','EMC'];
-let PL_CARR=(()=>{try{const v=JSON.parse(localStorage.getItem('salan.carriers')||'null');return Array.isArray(v)&&v.length?v:PL_CARR_DEF.slice()}catch(e){return PL_CARR_DEF.slice()}})();
+let PL_CARR=[]; // danh mục hãng tàu: lấy từ máy chủ (tab Kế hoạch → 🚢 Danh mục hãng tàu)
 let PL_CARR_RE;function carrRe(){const L=[...PL_CARR].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));PL_CARR_RE=new RegExp('(^|[^A-Za-z0-9])('+(L.join('|')||'(?!)')+')(?![A-Za-z0-9])','g')}carrRe();
 const plCarr=t=>String(t).replace(PL_CARR_RE,(m,a,c)=>`${a}<font color="#E00000"><b style="color:#E00000;font-weight:bold">${c}</b></font>`);
 // Ô Remark trên web: tô hãng tàu ngay khi gõ (div contenteditable, văn bản thuần + \n)
@@ -1477,9 +1476,8 @@ let pdBusy=false;
 function liveStart(){if(!DB||liveStart.on)return;liveStart.on=true;
   try{DB.collection('logs').where('wk','==',PM_WK).onSnapshot(q=>{let ports=[],g=null,cr=null;
     q.docs.forEach(d=>{const v=d.data()||{};if(d.id==='CFG__carriers'&&Array.isArray(v.list))cr=v.list;else if(d.id.startsWith('CFG__port__')&&v.port)ports.push(v.port);else if(d.id==='CFG__global')g=v});
-    if(cr&&JSON.stringify([...cr].map(x=>String(x).toUpperCase()).sort())!==JSON.stringify(PL_CARR))crSet(cr,false);
-    if(ports.length){PM.ports=ports.sort((a,b)=>(a.ord??99)-(b.ord??99)||String(a.name).localeCompare(b.name));PM.ok=true}
-    if(g&&g.cc!=null)PM.cc=g.cc;if(ports.length||g){PM.st='☁ Đã đồng bộ '+hm(new Date());pmCache();renderPortBook()}},e=>console.error(e))}catch(e){console.error(e)}
+    cr=cr||[];if(JSON.stringify([...cr].map(x=>String(x).trim().toUpperCase()).sort())!==JSON.stringify(PL_CARR))crSet(cr,false);
+    PM.ports=ports.sort((a,b)=>(a.ord??99)-(b.ord??99)||String(a.name).localeCompare(b.name));PM.cc=(g&&g.cc)||'';PM.ok=true;PM.st='☁ Đã đồng bộ '+hm(new Date());renderPortBook()},e=>console.error(e))}catch(e){console.error(e)}
   try{DB.collection('logs').where('wk','==',PH_WK).onSnapshot(q=>{if(!PD.loaded)return;const min=keepKeys()[0];const days={},vers=[];
     q.docs.forEach(d=>{const v=d.data()||{};const day=v.day||(v.ts?dKey(new Date(v.ts)):'');if(!day||day<min)return;
       if(v.kind==='day')days[day]={rows:v.rows||[],upd:v.upd||0,by:v.by||''};else vers.push({...v,id:d.id,day,kind:v.kind==='backup'?'backup':'sent'})});
@@ -1547,32 +1545,25 @@ $('#plHist').onclick=()=>{const keep=keepKeys().slice().reverse();let h='';
 // ===================== EMAIL CẢNG (danh bạ + gửi qua Outlook) =====================
 // Lưu Firebase: logs/CFG__portmail (wk='0000-cfg'). Mẫu bảng: 'std' = Chuẩn SOWATCO, 'pap' = Mẫu PAP (Discharge/Loading)
 const PM_WK='0000-cfg';
-const PM_DEF=[
- {name:'TCIT',tpl:'std',to:'Yard Control <yardcontrol@tcit.com.vn>; TCIT Thuy Phan <thuy.phan@tcit.com.vn>; Dinh Thi Van Khanh <khanh.dinh@tcit.com.vn>; Gen TCIT Doc <gen.doc@tcit.com.vn>; Vu Thi Hoa <hoa.vu@tcit.com.vn>; Gate In Out <gate.doc@tcit.com.vn>; TCIT Control Center <oc@tcit.com.vn>; TCIT Customer Service <cs@tcit.com.vn>; TCIT Duty team <dutyteam@tcit.com.vn>; Dao Do Minh <dao.do@tcit.com.vn>; Ban Cau Cang Truc <tbcc@tcit.com.vn>; BargingSWC <barging@sowatco.com.vn>; Vụ Hiện Trường Thương <billing@tcit.com.vn>; Hà Quý Dương <duong.ha@tcit.com.vn>; lincoln.hai@sowatco.com.vn',cc:'',subj:'Cập nhật: KHSL - SOWATCO - {ngày}',greet:'Kính gửi : OC TCIT\nCC VTTH , Thương Vụ TCIT,\nSWC gửi các anh cập nhật KHSL ngày {ngày}\nTrân trọng cám ơn!'},
- {name:'TCTT',tpl:'std',to:'Tony Quan <tony.quan@sowatco.com.vn>; VCVN TCTT Tổ điều hành <vcvn.tctt@saigonnewport.com.vn>; TCTT Control <operation.tctt@saigonnewport.com.vn>; VTTH TCTT <doc.tctt@saigonnewport.com.vn>; thuongvu.tctt <thuongvu.tctt@saigonnewport.com.vn>; ngungnv@saigonnewport.com.vn; Trần Hồng Sơn PTP TCTT <sonth@saigonnewport.com.vn>; TP TCTT Hà Anh Tuấn <tuanha@saigonnewport.com.vn>; BargingSWC <barging@sowatco.com.vn>; PTP TCTT Nguyễn Hải An <annh@saigonnewport.com.vn>; Nguyễn Đăng Kiên TP TCTT <kiennd@saigonnewport.com.vn>; Ethan Thach <ethan.thach@sowatco.com.vn>; lincoln.hai@sowatco.com.vn',cc:'',subj:'Cập nhật: KHSL - SOWATCO - {ngày}',greet:'Kính gửi : OC TCTT,\nCC VTTH, Thương Vụ TCTT\n\nSOWATCO gửi các anh cập nhập KHSL ngày {ngày}\nKính mong quý cảng hỗ trợ!'},
- {name:'SSIT',tpl:'std',to:'Chu Van Hai <Hai.Chu@ssit.com.vn>; Le Tien Manh <Manh.Le@ssit.com.vn>; OPSPLNVSL SSIT <SSITOPSPLNVSL@ssit.com.vn>; OPSPLNYRD SSIT <SSITOPSPLNYRD@ssit.com.vn>; Chuc Du Vu <Du.VuChuc@ssit.com.vn>; SSITOPSEXESM@ssit.com.vn; Thomas Trung <thomas.trung@sowatco.com.vn>; William Liem <William.liem@sowatco.com.vn>; Ethan Thach <ethan.thach@sowatco.com.vn>; OPSEXETSV SSIT <SSITOPSEXETSV@ssit.com.vn>; BargingSWC <barging@sowatco.com.vn>; lincoln.hai@sowatco.com.vn',cc:'',subj:'BERTH APPLICATION for barge {sà lan}',greet:'Dear SSIT team,\nSOWATCO send the berth application get empty as details below:\nThanks you for your support!'},
- {name:'CMIT',tpl:'std',to:'CMITOPSPLNYRD <CMITOPSPLNYRD@cmit.com.vn>; BargingSWC <barging@sowatco.com.vn>; CMITOPSBER <CMITOPSBER@cmit.com.vn>; CMITOPSPLNCCO <CMITOPSPLNCCO@cmit.com.vn>; Vu Thi Thu Thuy <Vu.Thu.Thuy@cmit.com.vn>; Van Phan Thi Cam <Phan.Cam.Van@cmit.com.vn>; lincoln.hai@sowatco.com.vn',cc:'',subj:'BERTH APPLICATION for barge {sà lan}',greet:'Dear CMIT team,\nSOWATCO send the berth application get empty as details below:\nThanks you for your support!'},
- {name:'PAP',tpl:'pap',to:'Documents | PAP <Documents@phuocanport.com>; Vessel | PAP <vessel@phuocanport.com>; Operations | PAP <operations@phuocanport.com>; Yard | PAP <Yard@phuocanport.com>; Marketing | PAP <marketing@phuocanport.com>; OPS Management | PAP <opsmanagement@phuocanport.com>; BargingSWC <barging@sowatco.com.vn>',cc:'',subj:'BERTH APPLICATION for barge {sà lan}',greet:'Dear PAP team,\nSOWATCO send the berth application get empty as details below:\nThanks you for your support!'}];
+
 // Mỗi cảng lưu 1 tài liệu riêng (logs/CFG__port__TÊN) + "Luôn CC" (logs/CFG__global) + bản sao trên máy để không bao giờ mất
 const PM_ALWAYS_CC='lincoln.hai@sowatco.com.vn';
-var PM={ports:JSON.parse(JSON.stringify(PM_DEF)),cc:PM_ALWAYS_CC,loaded:false,ok:false,st:''};
+var PM={ports:[],cc:'',loaded:false,ok:false,st:''};
 const pmMails=s=>[...new Set((String(s||'').match(/[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)||[]).map(x=>x.trim()))];
 const TPL_NAME={std:'Chuẩn SOWATCO',pap:'Mẫu PAP'};
 const pmKey=n=>'CFG__port__'+String(n).toUpperCase().replace(/[^A-Z0-9]/g,'_');
 function pmCache(){try{localStorage.setItem('salan.portMail2',JSON.stringify({ports:PM.ports,cc:PM.cc,ts:Date.now()}))}catch(e){}}
 async function pmPutPort(p){if(!DB)return;await queue(()=>DB.collection('logs').doc(pmKey(p.name)).set({wk:PM_WK,port:p,upd:Date.now(),by:myName||editor||''}))}
-async function pmLoad(){const cache=lsGet('salan.portMail2',null)||(Array.isArray(lsGet('salan.portMail',null))?{ports:lsGet('salan.portMail',null)}:null);
-  try{if(DB){const q=await DB.collection('logs').where('wk','==',PM_WK).get();let ports=[],old=null,g=null;
-      q.docs.forEach(d=>{const v=d.data()||{};if(d.id==='CFG__carriers'&&Array.isArray(v.list)){crSet(v.list,false);return}if(d.id.startsWith('CFG__port__')&&v.port)ports.push(v.port);else if(d.id==='CFG__global')g=v;else if(d.id==='CFG__portmail'&&Array.isArray(v.ports))old=v.ports});
-      if(ports.length)PM.ports=ports.sort((a,b)=>(a.ord??99)-(b.ord??99)||String(a.name).localeCompare(b.name));
-      else{PM.ports=(old||(cache&&cache.ports)||PM.ports).map((p,i)=>({...p,ord:i}));for(const p of PM.ports)await pmPutPort(p)} // chuyển dữ liệu cũ lên máy chủ
-      if(g&&g.cc!=null)PM.cc=g.cc;else if(cache&&cache.cc!=null)PM.cc=cache.cc;
-      if(g==null)await queue(()=>DB.collection('logs').doc('CFG__global').set({wk:PM_WK,cc:PM.cc,upd:Date.now()}));
-      if(!q.docs.some(d=>d.id==='CFG__carriers'))await queue(()=>DB.collection('logs').doc('CFG__carriers').set({wk:PM_WK,list:PL_CARR,upd:Date.now()}));
-      PM.ok=true;PM.st='☁ Đã đồng bộ '+hm(new Date())}
-    else{if(cache){PM.ports=cache.ports||PM.ports;if(cache.cc!=null)PM.cc=cache.cc}PM.ok=true;PM.st=''}}
-  catch(e){console.error(e);if(cache){PM.ports=cache.ports||PM.ports;if(cache.cc!=null)PM.cc=cache.cc}PM.ok=false;PM.st='⚠ Chưa tải được từ máy chủ – đang dùng bản lưu trên máy này'}
-  PM.loaded=true;pmCache();renderPortBook()}
+async function pmLoad(){
+  // CHỈ lấy dữ liệu thật trên máy chủ (không dùng danh sách soạn sẵn). Chế độ 1 máy: lấy từ máy này.
+  if(!DB){const c=lsGet('salan.portMail2',null);PM.ports=(c&&c.ports)||[];PM.cc=(c&&c.cc)||'';crSet(lsGet('salan.carriers',[]),false);PM.ok=true;PM.loaded=true;renderPortBook();return}
+  try{const q=await DB.collection('logs').where('wk','==',PM_WK).get();let ports=[],old=null,g=null,cr=null;
+    q.docs.forEach(d=>{const v=d.data()||{};if(d.id==='CFG__carriers'&&Array.isArray(v.list))cr=v.list;else if(d.id.startsWith('CFG__port__')&&v.port)ports.push(v.port);else if(d.id==='CFG__global')g=v;else if(d.id==='CFG__portmail'&&Array.isArray(v.ports))old=v.ports});
+    if(!ports.length&&old){ports=old.map((p,i)=>({...p,ord:i}));for(const p of ports)await pmPutPort(p)} // chuyển danh bạ cũ (đã lưu trên máy chủ) sang cách lưu mới
+    PM.ports=ports.sort((a,b)=>(a.ord??99)-(b.ord??99)||String(a.name).localeCompare(b.name));PM.cc=(g&&g.cc)||'';crSet(cr||[],false);
+    PM.ok=true;PM.st='☁ Đã đồng bộ '+hm(new Date())}
+  catch(e){console.error(e);PM.ok=false;PM.st='⚠ Chưa tải được từ máy chủ – thử tải lại trang'}
+  PM.loaded=true;renderPortBook()}
 async function pmVerify(key){if(!DB)return true;try{const q=await DB.collection('logs').where('wk','==',PM_WK).get();return q.docs.some(d=>d.id===key)}catch(e){return false}}
 async function pmSavePort(p,oldName){PM.ports.forEach((x,i)=>x.ord=i);pmCache();renderPortBook();
   try{await pmPutPort(p);if(DB&&oldName&&pmKey(oldName)!==pmKey(p.name))await queue(()=>DB.collection('logs').doc(pmKey(oldName)).delete());
@@ -1593,8 +1584,8 @@ $('#crBook').addEventListener('click',e=>{const x=e.target.closest('[data-crx]')
 $('#crBook').addEventListener('keydown',e=>{if(e.target.id==='crIn'&&e.key==='Enter'){e.preventDefault();$('#crAdd').click()}});
 renderCarrBook();
 function renderPortBook(){const el=$('#pmBook');if(!el)return;const P=PM.ports;
-  $('#pmCount').textContent=`(${P.length} cảng · luôn CC ${pmMails(PM.cc).join(', ')||'—'})`;
-  el.innerHTML=`<div class="pmcc"><label>📌 Luôn CC cho mọi email:</label><input id="pmAlways" value="${esc(PM.cc)}" placeholder="email; email"><button class="btn small" id="pmAlwaysOk">Lưu</button><span class="pst${/⚠/.test(PM.st)?' bad':''}">${esc(PM.st)}</span></div>
+  $('#pmCount').textContent=`(${P.length} cảng)`;
+  el.innerHTML=`<div class="pmcc"><label>📌 Luôn CC cho mọi email:</label><input id="pmAlways" value="${esc(PM.cc)}" placeholder="email; email (lincoln.hai@sowatco.com.vn luôn được CC)"><button class="btn small" id="pmAlwaysOk">Lưu</button><span class="pst${/⚠/.test(PM.st)?' bad':''}">${esc(PM.st)}</span></div>
     <table class="pmt"><tr><th>Cảng</th><th>Mẫu bảng</th><th>Người nhận</th><th>Tiêu đề</th><th></th></tr>${P.map((p,i)=>`<tr><td><b>${esc(p.name)}</b></td><td>${TPL_NAME[p.tpl]||p.tpl}</td><td>${pmMails(p.to).length} To${pmMails(p.cc).length?' · '+pmMails(p.cc).length+' CC':''}</td><td class="sj">${esc(p.subj)}</td><td><button class="btn small" data-pme="${i}">✎ Sửa</button></td></tr>`).join('')}</table>
     <div class="row" style="margin-top:8px;gap:8px"><button class="btn small" data-pme="new">＋ Thêm cảng</button><span class="sub">Chỗ trống tự điền: <b>{ngày}</b> = ngày gửi (ddmmyy), <b>{sà lan}</b> = tên các sà lan gửi cảng đó.</span></div>`}
 $('#pmBook').addEventListener('click',e=>{if(e.target.id==='pmAlwaysOk'){const v=$('#pmAlways').value.trim();if(!pmMails(v).length&&v)return toast('Email chưa đúng');return pmSaveCC(pmMails(v).join('; '))}
@@ -1639,7 +1630,7 @@ function pmMailHtml(p,rows){const g=pmFill(p.greet,rows).split('\n').map(l=>`<di
   const t=p.tpl==='pap'?papHtml(rows,p.name):plHtml(rows).h;
   const txt=pmFill(p.greet,rows)+'\n\n'+(p.tpl==='pap'?rows.map((r,i)=>`${i+1}\t${r.name||r.code}\t${plTeu(r)} teu\t${plEta(r)}\t${(r.remark||'').replace(/\n/g,' / ')}\t${r.warn||''}`).join('\n'):plHtml(rows).txt);
   return {h:g+'<div>&nbsp;</div>'+t+'<div>&nbsp;</div>',txt}}
-const pmCCs=p=>[...new Set([...pmMails(PM.cc),...pmMails(p.cc)].map(x=>x.toLowerCase()))];
+const pmCCs=p=>[...new Set([PM_ALWAYS_CC,...pmMails(PM.cc),...pmMails(p.cc)].map(x=>x.toLowerCase()))];
 const pmTos=p=>{const c=pmCCs(p);return pmMails(p.to).filter(x=>!c.includes(x.toLowerCase()))};
 function pmOpenMail(p,rows){const to=pmTos(p).join(';'),cc=pmCCs(p).join(';');
   const url=`mailto:${to}?${cc?'cc='+encodeURIComponent(cc)+'&':''}subject=${encodeURIComponent(pmFill(p.subj,rows))}`;
