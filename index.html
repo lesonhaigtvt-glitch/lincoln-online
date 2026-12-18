@@ -148,6 +148,9 @@ aside.chat.open{display:flex}
 .pmcc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 10px;padding:8px 10px;background:#EEF5FD;border:1px solid #B5CDE8;border-radius:8px;font-size:13px}.pmcc label{font-weight:700;color:#16406F}.pmcc input{flex:1;min-width:240px;font:inherit;border:1px solid var(--line2);border-radius:8px;padding:6px 9px;background:#fff}
 .crw{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.crc{display:inline-flex;align-items:center;gap:2px;background:#EEF3F8;color:#2B4C6F;font-weight:700;border:1px solid #C9D8E8;border-radius:999px;padding:3px 4px 3px 10px;font-size:12.5px}.crc button{border:0;background:transparent;color:#7A93AD;cursor:pointer;font:inherit;padding:0 5px;border-radius:999px}.crc button:hover{color:#2B4C6F;background:#DCE7F2}.crc.arm{background:#5B6B7C;border-color:#5B6B7C;color:#fff}.crc.arm button{color:#fff}.cradd{display:inline-flex;gap:6px;margin-left:6px}.cradd input{width:150px;font:inherit;font-size:13px;border:1px solid var(--line2);border-radius:8px;padding:5px 8px;text-transform:uppercase}
 .appver{margin-top:8px;font-size:11px;color:#9AA6B2;text-align:right}
+.tpf{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}.tpf label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.tpf label.ck{flex-direction:row;align-items:center;gap:6px;font-weight:500}.tpf input:not([type=checkbox]):not([type=color]){font:inherit;font-weight:400;border:1px solid var(--line2);border-radius:8px;padding:6px 9px;min-width:180px}.tpf input[type=color]{width:54px;height:34px;border:1px solid var(--line2);border-radius:8px;padding:2px;background:#fff}
+.tpcols{max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:8px}.tpcols table{border-collapse:collapse;width:100%;font-size:12.5px}.tpcols th{position:sticky;top:0;background:#F3F7FB;color:var(--text2);font-weight:600;padding:6px;text-align:left;z-index:1}.tpcols td{border-top:1px solid var(--line);padding:4px 6px}.tpcols td.kn{color:var(--text2);white-space:nowrap}.tpcols tr.off td:not(:first-child){opacity:.45}.tpcols input:not([type=checkbox]),.tpcols select{font:inherit;font-size:12.5px;border:1px solid var(--line2);border-radius:6px;padding:3px 6px}.tpcols .btn.small{padding:2px 7px}
+.tpprev{overflow:auto;max-height:30vh;background:#fff;border:1px dashed var(--line2);border-radius:8px;padding:8px}
 .pml{display:flex;flex-direction:column;gap:8px}.pml .it{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff}.pml .pn{font-size:16px;min-width:56px;color:var(--navy,#0B2545)}.pml .m{flex:1;font-size:13px}.pml .ok{color:#2E7D32;font-weight:700;font-size:12.5px}
 .bsearch{margin-left:14px;display:flex;align-items:center;gap:8px;font-weight:400}.bsearch input{border:1px solid var(--line2);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;width:230px;background:#fff}.bsearch input:focus{outline:2px solid var(--accent)}
 #bargeTable tr.hit td{background:#FFF8DC}
@@ -410,8 +413,9 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <details class="pmbox" id="crBox"><summary>🚢 Danh mục hãng tàu <span class="sub" id="crCount"></span></summary><div id="crBook"></div></details>
+      <details class="pmbox" id="tpBox"><summary>📐 Mẫu bảng <span class="sub" id="tpCount"></span></summary><div id="tpBook"></div></details>
       <details class="pmbox" id="pmBox"><summary>✉ Danh bạ email cảng <span class="sub" id="pmCount"></span></summary><div id="pmBook"></div></details>
-      <div class="appver">Phiên bản 18/12/2026 14:20 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 18/12/2026 22:20 · <span id="syncMode"></span></div>
     </div>
   </section>
   <section id="v-fleet" hidden>
@@ -1445,7 +1449,15 @@ function plHtml(src){
 $('#plCopy').onclick=async()=>{const o=plHtml();if(!o.n)return toast('Chưa có dòng nào có dữ liệu');await plCopyOut(o);pdFlush();await pdAddVer('sent')};
 // ===================== KẾ HOẠCH THEO NGÀY =====================
 // Firebase: logs/PLANDAY__yyyy-mm-dd = bảng của ngày (tự lưu) · logs/PLAN__<ts> = bản đã gửi / bản dự phòng (khoá). Giữ 3 ngày.
-const PH_WK='0000-plan',PH_DAYS=3;var PD_SRC=false;
+// wk '9999-…' để bản cũ (còn lưu trong trình duyệt) không xoá nhầm khi dọn nhật ký cũ
+const PH_WK='9999-plan',PH_OLD='0000-plan',PH_DAYS=3;
+const PCOL='plans',CCOL='config';
+const PQ=()=>DB.collection(PCOL).get(),CQ=()=>DB.collection(CCOL).get();
+// chuyển dữ liệu cũ (đang nằm trong 'logs') sang 2 nhóm mới 'plans' và 'config' – chạy 1 lần khi nhóm mới còn trống
+async function oldMig(){if(oldMig.p)return oldMig.p;return oldMig.p=(async()=>{try{const [p,c]=await Promise.all([PQ(),CQ()]);const nP=!p.docs.length,nC=!c.docs.length;if(!nP&&!nC||!canWrite)return;
+  const q=await DB.collection('logs').where('wk','in',['9999-plan','0000-plan','9999-cfg','0000-cfg']).get();
+  for(const d of q.docs){const v=d.data()||{};const isP=/plan$/.test(v.wk);if(isP&&nP)await DB.collection(PCOL).doc(d.id).set({...v,wk:PH_WK});else if(!isP&&nC)await DB.collection(CCOL).doc(d.id).set({...v,wk:PM_WK})}}catch(e){console.error('oldMig',e)}})()}
+function wkMig(q,NEW,OLD){q.docs.forEach(d=>{const v=d.data()||{};if(v.wk===OLD&&canWrite)DB.collection('logs').doc(d.id).set({...v,wk:NEW}).catch(()=>{})})}var PD_SRC=false;
 const dKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const dShow=k=>{const p=k.split('-');return `${p[2]}/${p[1]}`},dVN=k=>{const p=k.split('-');return `${p[2]}/${p[1]}/${p[0]}`};
 const todayKey=()=>dKey(new Date());
@@ -1456,15 +1468,15 @@ const plPorts=rows=>[...new Set((rows||[]).flatMap(r=>String(r.from||'').split('
 const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}};
 function pdLocalSave(){try{localStorage.setItem('salan.planDays',JSON.stringify(PD.days));localStorage.setItem('salan.planHist',JSON.stringify(PD.vers))}catch(e){}}
 async function pdLoad(){const min=keepKeys()[0];let days={},vers=[];
-  if(DB){const q=await DB.collection('logs').where('wk','==',PH_WK).get();
+  if(DB){await oldMig();const q=await PQ();
     q.docs.forEach(d=>{const v=d.data()||{};const day=v.day||(v.ts?dKey(new Date(v.ts)):'');
-      if(!day||day<min){if(canWrite)DB.collection('logs').doc(d.id).delete().catch(()=>{});return}
+      if(!day||day<min){if(canWrite)DB.collection(PCOL).doc(d.id).delete().catch(()=>{});return}
       if(v.kind==='day')days[day]={rows:v.rows||[],upd:v.upd||0,by:v.by||''};else vers.push({...v,id:d.id,day,kind:v.kind==='backup'?'backup':'sent'})})}
   else{days=lsGet('salan.planDays',{});vers=lsGet('salan.planHist',[]).map(v=>({...v,day:v.day||dKey(new Date(v.ts)),kind:v.kind==='backup'?'backup':'sent'}));
     Object.keys(days).forEach(k=>{if(k<min)delete days[k]});vers=vers.filter(v=>v.day>=min)}
   // bản sao trên máy: bản nào máy chủ chưa có (do mất mạng lúc gửi) thì bổ sung và đẩy lại lên máy chủ
   const hc=lsGet('salan.planHistCache',[]).filter(v=>v&&v.day>=min);const ids=new Set(vers.map(v=>v.id));
-  for(const v of hc){if(!ids.has(v.id)){vers.push(v);if(DB){const {id,...d}=v;DB.collection('logs').doc(id).set(d).catch(()=>{})}}}
+  for(const v of hc){if(!ids.has(v.id)){vers.push(v);if(DB){const {id,...d}=v;DB.collection(PCOL).doc(id).set({...d,wk:PH_WK}).catch(()=>{})}}}
   try{localStorage.setItem('salan.planHistCache',JSON.stringify(vers.filter(v=>v.day>=keepKeys()[0])))}catch(e){}
   PD.days=days;PD.vers=vers.sort((a,b)=>a.ts-b.ts);
   // chuyển bảng cũ (lưu trên máy) thành kế hoạch hôm nay – chỉ 1 lần
@@ -1474,11 +1486,11 @@ async function pdLoad(){const min=keepKeys()[0];let days={},vers=[];
 let pdBusy=false;
 // ===== Đồng bộ trực tiếp: hãng tàu, danh bạ email, kế hoạch ngày → máy nào sửa thì máy khác thấy ngay =====
 function liveStart(){if(!DB||liveStart.on)return;liveStart.on=true;
-  try{DB.collection('logs').where('wk','==',PM_WK).onSnapshot(q=>{let ports=[],g=null,cr=null;
-    q.docs.forEach(d=>{const v=d.data()||{};if(d.id==='CFG__carriers'&&Array.isArray(v.list))cr=v.list;else if(d.id.startsWith('CFG__port__')&&v.port)ports.push(v.port);else if(d.id==='CFG__global')g=v});
+  try{DB.collection(CCOL).onSnapshot(q=>{let ports=[],g=null,cr=null,tp=[];
+    q.docs.forEach(d=>{const v=d.data()||{};if(d.id.startsWith('CFG__tpl__')&&v.tpl){tp.push(v.tpl);return}if(d.id==='CFG__carriers'&&Array.isArray(v.list))cr=v.list;else if(d.id.startsWith('CFG__port__')&&v.port)ports.push(v.port);else if(d.id==='CFG__global')g=v});
     cr=cr||[];if(JSON.stringify([...cr].map(x=>String(x).trim().toUpperCase()).sort())!==JSON.stringify(PL_CARR))crSet(cr,false);
-    PM.ports=ports.sort((a,b)=>(a.ord??99)-(b.ord??99)||String(a.name).localeCompare(b.name));PM.cc=(g&&g.cc)||'';PM.ok=true;PM.st='☁ Đã đồng bộ '+hm(new Date());renderPortBook()},e=>console.error(e))}catch(e){console.error(e)}
-  try{DB.collection('logs').where('wk','==',PH_WK).onSnapshot(q=>{if(!PD.loaded)return;const min=keepKeys()[0];const days={},vers=[];
+    PM.ports=ports.sort((a,b)=>(a.ord??99)-(b.ord??99)||String(a.name).localeCompare(b.name));PM.cc=(g&&g.cc)||'';PM.ok=true;PM.st='☁ Đã đồng bộ '+hm(new Date());if(tp.length)TPLS=tp.sort((a,b)=>(a.ord??99)-(b.ord??99));renderPortBook();renderTplBook()},e=>console.error(e))}catch(e){console.error(e)}
+  try{DB.collection(PCOL).onSnapshot(q=>{if(!PD.loaded)return;const min=keepKeys()[0];const days={},vers=[];
     q.docs.forEach(d=>{const v=d.data()||{};const day=v.day||(v.ts?dKey(new Date(v.ts)):'');if(!day||day<min)return;
       if(v.kind==='day')days[day]={rows:v.rows||[],upd:v.upd||0,by:v.by||''};else vers.push({...v,id:d.id,day,kind:v.kind==='backup'?'backup':'sent'})});
     const ids=new Set(vers.map(v=>v.id));PD.vers.forEach(v=>{if(!ids.has(v.id))vers.push(v)}); // giữ bản chưa lên máy chủ
@@ -1500,12 +1512,12 @@ function pdQueue(){if(!PD.loaded)return;clearTimeout(PD.t);PD.st='Đang lưu…'
 function pdFlush(){if(PD.t){clearTimeout(PD.t);PD.t=0;pdSaveNow()}}
 async function pdSaveNow(rows){const day=PD.day;rows=rows||plRowsData();const doc={wk:PH_WK,kind:'day',day,rows,upd:Date.now(),by:myName||editor||''};
   PD.days[day]={rows,upd:doc.upd,by:doc.by};PD.fresh=false;
-  try{if(DB)await queue(()=>DB.collection('logs').doc('PLANDAY__'+day).set(doc));else pdLocalSave();PD.st='☁ Đã lưu '+hm(new Date(doc.upd))}
+  try{if(DB)await queue(()=>DB.collection(PCOL).doc('PLANDAY__'+day).set(doc));else pdLocalSave();PD.st='☁ Đã lưu '+hm(new Date(doc.upd))}
   catch(e){PD.st='⚠ Chưa lưu được – kiểm tra mạng'}pdStatus()}
 async function pdAddVer(kind,rowsIn,portsIn,mail){const rows=rowsIn||plRowsData();if(!rows.length)return null;const ts=Date.now();
   const v={wk:PH_WK,kind,day:PD.day,ts,by:myName||editor||'',n:rows.length,teu:rows.reduce((s,r)=>s+plTeu(r),0),ports:portsIn||plPorts(rows),rows};if(mail)v.mail=mail;
   PD.vers.push({...v,id:'PLAN__'+ts});try{const hc=lsGet('salan.planHistCache',[]);hc.push({...v,id:'PLAN__'+ts});localStorage.setItem('salan.planHistCache',JSON.stringify(hc.filter(x=>x.day>=keepKeys()[0])))}catch(e){}
-  try{if(DB)await queue(()=>DB.collection('logs').doc('PLAN__'+ts).set(v));else pdLocalSave()}catch(e){toast('Không lưu được bản '+(kind==='sent'?'đã gửi':'dự phòng'))}
+  try{if(DB)await queue(()=>DB.collection(PCOL).doc('PLAN__'+ts).set(v));else pdLocalSave()}catch(e){toast('Không lưu được bản '+(kind==='sent'?'đã gửi':'dự phòng'))}
   renderPlanBar();return v}
 const pdSent=day=>PD.vers.filter(v=>v.day===day&&v.kind==='sent');
 const verLabel=v=>v.kind==='backup'?'⟲ Trước khi xoá':'Bản '+(pdSent(v.day).findIndex(x=>x.id===v.id)+1);
@@ -1544,37 +1556,38 @@ $('#plHist').onclick=()=>{const keep=keepKeys().slice().reverse();let h='';
   o.querySelector('.phl').onclick=e=>{const b=e.target.closest('[data-hv]');if(!b)return;const v=PD.vers.find(x=>x.id===b.dataset.hv);if(v){o.remove();pdVerModal(v)}}};
 // ===================== EMAIL CẢNG (danh bạ + gửi qua Outlook) =====================
 // Lưu Firebase: logs/CFG__portmail (wk='0000-cfg'). Mẫu bảng: 'std' = Chuẩn SOWATCO, 'pap' = Mẫu PAP (Discharge/Loading)
-const PM_WK='0000-cfg';
+const PM_WK='9999-cfg',PM_OLD='0000-cfg';
 
 // Mỗi cảng lưu 1 tài liệu riêng (logs/CFG__port__TÊN) + "Luôn CC" (logs/CFG__global) + bản sao trên máy để không bao giờ mất
 const PM_ALWAYS_CC='lincoln.hai@sowatco.com.vn';
 var PM={ports:[],cc:'',loaded:false,ok:false,st:''};
 const pmMails=s=>[...new Set((String(s||'').match(/[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)||[]).map(x=>x.trim()))];
-const TPL_NAME={std:'Chuẩn SOWATCO',pap:'Mẫu PAP'};
+
 const pmKey=n=>'CFG__port__'+String(n).toUpperCase().replace(/[^A-Z0-9]/g,'_');
 function pmCache(){try{localStorage.setItem('salan.portMail2',JSON.stringify({ports:PM.ports,cc:PM.cc,ts:Date.now()}))}catch(e){}}
-async function pmPutPort(p){if(!DB)return;await queue(()=>DB.collection('logs').doc(pmKey(p.name)).set({wk:PM_WK,port:p,upd:Date.now(),by:myName||editor||''}))}
+async function pmPutPort(p){if(!DB)return;await queue(()=>DB.collection(CCOL).doc(pmKey(p.name)).set({wk:PM_WK,port:p,upd:Date.now(),by:myName||editor||''}))}
 async function pmLoad(){
   // CHỈ lấy dữ liệu thật trên máy chủ (không dùng danh sách soạn sẵn). Chế độ 1 máy: lấy từ máy này.
-  if(!DB){const c=lsGet('salan.portMail2',null);PM.ports=(c&&c.ports)||[];PM.cc=(c&&c.cc)||'';crSet(lsGet('salan.carriers',[]),false);PM.ok=true;PM.loaded=true;renderPortBook();return}
-  try{const q=await DB.collection('logs').where('wk','==',PM_WK).get();let ports=[],old=null,g=null,cr=null;
-    q.docs.forEach(d=>{const v=d.data()||{};if(d.id==='CFG__carriers'&&Array.isArray(v.list))cr=v.list;else if(d.id.startsWith('CFG__port__')&&v.port)ports.push(v.port);else if(d.id==='CFG__global')g=v;else if(d.id==='CFG__portmail'&&Array.isArray(v.ports))old=v.ports});
+  if(!DB){const c=lsGet('salan.portMail2',null);PM.ports=(c&&c.ports)||[];PM.cc=(c&&c.cc)||'';crSet(lsGet('salan.carriers',[]),false);const lt=lsGet('salan.tpls',null);TPLS=Array.isArray(lt)&&lt.length?lt:[JSON.parse(JSON.stringify(TPL_STD)),JSON.parse(JSON.stringify(TPL_PAP))];PM.ok=true;PM.loaded=true;renderPortBook();renderTplBook();return}
+  try{await oldMig();const q=await CQ();let ports=[],old=null,g=null,cr=null,tp=[];
+    q.docs.forEach(d=>{const v=d.data()||{};if(d.id.startsWith('CFG__tpl__')&&v.tpl){tp.push(v.tpl);return}if(d.id==='CFG__carriers'&&Array.isArray(v.list))cr=v.list;else if(d.id.startsWith('CFG__port__')&&v.port)ports.push(v.port);else if(d.id==='CFG__global')g=v;else if(d.id==='CFG__portmail'&&Array.isArray(v.ports))old=v.ports});
     if(!ports.length&&old){ports=old.map((p,i)=>({...p,ord:i}));for(const p of ports)await pmPutPort(p)} // chuyển danh bạ cũ (đã lưu trên máy chủ) sang cách lưu mới
     PM.ports=ports.sort((a,b)=>(a.ord??99)-(b.ord??99)||String(a.name).localeCompare(b.name));PM.cc=(g&&g.cc)||'';crSet(cr||[],false);
+    if(tp.length)TPLS=tp.sort((a,b)=>(a.ord??99)-(b.ord??99));else{TPLS=[JSON.parse(JSON.stringify(TPL_STD)),JSON.parse(JSON.stringify(TPL_PAP))];if(canWrite)for(const t of TPLS)await queue(()=>DB.collection(CCOL).doc('CFG__tpl__'+t.id).set({wk:PM_WK,tpl:t,upd:Date.now()}))}
     PM.ok=true;PM.st='☁ Đã đồng bộ '+hm(new Date())}
   catch(e){console.error(e);PM.ok=false;PM.st='⚠ Chưa tải được từ máy chủ – thử tải lại trang'}
-  PM.loaded=true;renderPortBook()}
-async function pmVerify(key){if(!DB)return true;try{const q=await DB.collection('logs').where('wk','==',PM_WK).get();return q.docs.some(d=>d.id===key)}catch(e){return false}}
+  PM.loaded=true;renderPortBook();renderTplBook()}
+async function pmVerify(key){if(!DB)return true;try{const q=await CQ();return q.docs.some(d=>d.id===key)}catch(e){return false}}
 async function pmSavePort(p,oldName){PM.ports.forEach((x,i)=>x.ord=i);pmCache();renderPortBook();
-  try{await pmPutPort(p);if(DB&&oldName&&pmKey(oldName)!==pmKey(p.name))await queue(()=>DB.collection('logs').doc(pmKey(oldName)).delete());
+  try{await pmPutPort(p);if(DB&&oldName&&pmKey(oldName)!==pmKey(p.name))await queue(()=>DB.collection(CCOL).doc(pmKey(oldName)).delete());
     const ok=await pmVerify(pmKey(p.name));PM.st=ok?'☁ Đã lưu lên máy chủ '+hm(new Date()):'⚠ Chưa lưu được lên máy chủ – bản trên máy này vẫn giữ';toast(ok?'Đã lưu email cảng '+p.name:'⚠ Chưa lưu được lên máy chủ')}
   catch(e){PM.st='⚠ Chưa lưu được lên máy chủ – bản trên máy này vẫn giữ'}renderPortBook()}
-async function pmDelPort(p){pmCache();renderPortBook();try{if(DB)await queue(()=>DB.collection('logs').doc(pmKey(p.name)).delete());toast('Đã xoá cảng '+p.name)}catch(e){}}
-async function pmSaveCC(v){PM.cc=v;pmCache();renderPortBook();try{if(DB)await queue(()=>DB.collection('logs').doc('CFG__global').set({wk:PM_WK,cc:v,upd:Date.now(),by:myName||editor||''}));PM.st='☁ Đã lưu lên máy chủ '+hm(new Date());toast('Đã lưu email luôn CC')}catch(e){PM.st='⚠ Chưa lưu được lên máy chủ'}renderPortBook()}
+async function pmDelPort(p){pmCache();renderPortBook();try{if(DB)await queue(()=>DB.collection(CCOL).doc(pmKey(p.name)).delete());toast('Đã xoá cảng '+p.name)}catch(e){}}
+async function pmSaveCC(v){PM.cc=v;pmCache();renderPortBook();try{if(DB)await queue(()=>DB.collection(CCOL).doc('CFG__global').set({wk:PM_WK,cc:v,upd:Date.now(),by:myName||editor||''}));PM.st='☁ Đã lưu lên máy chủ '+hm(new Date());toast('Đã lưu email luôn CC')}catch(e){PM.st='⚠ Chưa lưu được lên máy chủ'}renderPortBook()}
 // ---- Danh mục hãng tàu: tô đỏ đậm trong Remark (viết HOA, đứng riêng). Lưu logs/CFG__carriers + bản sao trên máy
 function crSet(list,save){PL_CARR=[...new Set(list.map(x=>String(x).trim().toUpperCase()).filter(Boolean))].sort();carrRe();try{localStorage.setItem('salan.carriers',JSON.stringify(PL_CARR))}catch(e){}
   renderCarrBook();if(window.PD&&PD.loaded&&!document.activeElement?.closest?.('#plTable'))renderPlan();
-  if(save&&DB)queue(()=>DB.collection('logs').doc('CFG__carriers').set({wk:PM_WK,list:PL_CARR,upd:Date.now(),by:myName||editor||''})).then(()=>toast('Đã lưu danh mục hãng tàu')).catch(()=>toast('⚠ Chưa lưu được lên máy chủ'))}
+  if(save&&DB)queue(()=>DB.collection(CCOL).doc('CFG__carriers').set({wk:PM_WK,list:PL_CARR,upd:Date.now(),by:myName||editor||''})).then(()=>toast('Đã lưu danh mục hãng tàu')).catch(()=>toast('⚠ Chưa lưu được lên máy chủ'))}
 function renderCarrBook(){const el=$('#crBook');if(!el)return;$('#crCount').textContent=`(${PL_CARR.length} hãng)`;
   el.innerHTML=`<div class="crw">${PL_CARR.map(c=>`<span class="crc">${esc(c)}<button title="Xoá ${esc(c)}" data-crx="${esc(c)}">×</button></span>`).join('')}
    <span class="cradd"><input id="crIn" placeholder="Thêm hãng, vd TSL" maxlength="10" autocomplete="off"><button class="btn small" id="crAdd">＋ Thêm</button></span></div>
@@ -1586,14 +1599,14 @@ renderCarrBook();
 function renderPortBook(){const el=$('#pmBook');if(!el)return;const P=PM.ports;
   $('#pmCount').textContent=`(${P.length} cảng)`;
   el.innerHTML=`<div class="pmcc"><label>📌 Luôn CC cho mọi email:</label><input id="pmAlways" value="${esc(PM.cc)}" placeholder="email; email (lincoln.hai@sowatco.com.vn luôn được CC)"><button class="btn small" id="pmAlwaysOk">Lưu</button><span class="pst${/⚠/.test(PM.st)?' bad':''}">${esc(PM.st)}</span></div>
-    <table class="pmt"><tr><th>Cảng</th><th>Mẫu bảng</th><th>Người nhận</th><th>Tiêu đề</th><th></th></tr>${P.map((p,i)=>`<tr><td><b>${esc(p.name)}</b></td><td>${TPL_NAME[p.tpl]||p.tpl}</td><td>${pmMails(p.to).length} To${pmMails(p.cc).length?' · '+pmMails(p.cc).length+' CC':''}</td><td class="sj">${esc(p.subj)}</td><td><button class="btn small" data-pme="${i}">✎ Sửa</button></td></tr>`).join('')}</table>
+    <table class="pmt"><tr><th>Cảng</th><th>Mẫu bảng</th><th>Người nhận</th><th>Tiêu đề</th><th></th></tr>${P.map((p,i)=>`<tr><td><b>${esc(p.name)}</b></td><td>${esc(tplName(p.tpl))}</td><td>${pmMails(p.to).length} To${pmMails(p.cc).length?' · '+pmMails(p.cc).length+' CC':''}</td><td class="sj">${esc(p.subj)}</td><td><button class="btn small" data-pme="${i}">✎ Sửa</button></td></tr>`).join('')}</table>
     <div class="row" style="margin-top:8px;gap:8px"><button class="btn small" data-pme="new">＋ Thêm cảng</button><span class="sub">Chỗ trống tự điền: <b>{ngày}</b> = ngày gửi (ddmmyy), <b>{sà lan}</b> = tên các sà lan gửi cảng đó.</span></div>`}
 $('#pmBook').addEventListener('click',e=>{if(e.target.id==='pmAlwaysOk'){const v=$('#pmAlways').value.trim();if(!pmMails(v).length&&v)return toast('Email chưa đúng');return pmSaveCC(pmMails(v).join('; '))}
   const b=e.target.closest('[data-pme]');if(b)pmEdit(b.dataset.pme==='new'?-1:+b.dataset.pme)});
 async function pmEdit(i){if(DB&&!PM.ok)await pmLoad();const p=i>=0?PM.ports[i]:{name:'',tpl:'std',to:'',cc:'',subj:'Cập nhật: KHSL - SOWATCO - {ngày}',greet:'Kính gửi : OC ...\nSOWATCO gửi các anh cập nhật KHSL ngày {ngày}\nTrân trọng cám ơn!'};
   const o=modal(`<h3 style="margin:0 0 10px">${i>=0?'Sửa email cảng '+esc(p.name):'Thêm cảng mới'}</h3>
    <div class="pmf"><label>Tên cảng <span class="sub">(viết giống cột FROM / TO)</span><input id="pmN" value="${esc(p.name)}"></label>
-   <label>Mẫu bảng<select id="pmT"><option value="std"${p.tpl==='std'?' selected':''}>Chuẩn SOWATCO</option><option value="pap"${p.tpl==='pap'?' selected':''}>Mẫu PAP (Loading)</option></select></label>
+   <label>Mẫu bảng<select id="pmT">${TPLS.map(t=>`<option value="${esc(t.id)}"${p.tpl===t.id?' selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
    <label class="w">To <span class="sub" id="pmTc"></span><textarea id="pmTo" rows="3" placeholder="Dán danh sách từ Outlook: Tên <email>; Tên <email>">${esc(p.to)}</textarea></label>
    <label class="w">CC <span class="sub" id="pmCc"></span><textarea id="pmCC" rows="2">${esc(p.cc||'')}</textarea></label>
    <label class="w">Tiêu đề<input id="pmS" value="${esc(p.subj)}"></label>
@@ -1610,6 +1623,76 @@ async function pmEdit(i){if(DB&&!PM.ok)await pmLoad();const p=i>=0?PM.ports[i]:{
     const oldName=i>=0?PM.ports[i].name:null;if(i>=0)PM.ports[i]=v;else PM.ports.push(v);o.remove();pmSavePort(v,oldName)};
   const d=o.querySelector('#pmDel');if(d)d.onclick=()=>{if(d.dataset.arm!=='1'){d.dataset.arm='1';d.textContent='Bấm lần nữa để xoá';return}const del=PM.ports.splice(i,1)[0];o.remove();pmDelPort(del)}}
 // --- khớp dòng kế hoạch với cảng (theo FROM / TO, mỗi dòng có thể nhiều cảng xuống dòng)
+// ===================== MẪU BẢNG (tự tạo / sửa) – lưu config/CFG__tpl__<id> =====================
+const TQ=['20F','40F','45F','20RF','40RF','20E','40E','45E'];
+const TCOL={stt:'STT',code:'CODE',barge:'Tên sà lan',from:'FROM (cảng đi)',to:'TO (cảng đến)',berth:'Berth (để trống)',loa:'LOA (để trống)',eta:'ETA',
+  '20F':'20F','40F':'40F','45F':'45F','20RF':'20RF','40RF':'40RF','20E':'20E','40E':'40E','45E':'45E',teu:'Tổng TEU',cont:'Tổng container',remark:'Remark',warn:'SĐT / Cảnh báo'};
+const TST={'':'Thường','b':'Đậm','r':'Chữ đỏ đậm','y':'Nền vàng','g':'Nền xám'};
+const THB={'':'Theo mẫu','#FFC000':'Cam','#BDD7EE':'Xanh nhạt','#FFFF00':'Vàng','#C6E0B4':'Xanh lá nhạt','#D9D9D9':'Xám','#F8CBAD':'Hồng'};
+const tc=(k,l,w,o={})=>({k,l,w,on:true,st:'',hb:'',hc:'',g:TQ.includes(k),...o});
+const TPL_STD={id:'std',name:'Chuẩn SOWATCO',hb:'#FFC000',grp:'LOAD',rf:false,sub:true,ord:0,cols:[tc('stt','STT',30),tc('code','CODE',50,{st:'b'}),tc('barge','BARGE',180,{st:'b'}),tc('from','FROM',62),tc('to','TO',100,{st:'r'}),tc('eta','ETA',88),
+  ...TQ.map(k=>tc(k,k,38,{hc:k.includes('RF')?'#FF0000':'',st:k.includes('RF')?'r':''})),tc('teu','Teu',42,{g:true,st:'g'}),tc('remark','Remark',200,{hb:'#BDD7EE'}),tc('warn','CẢNH BÁO',115,{hb:'#FFFF00',st:'b'}),
+  tc('berth','BERTH',46,{on:false}),tc('loa','LOA (m)',48,{on:false}),tc('cont','Container',56,{on:false})]};
+const TPL_PAP={id:'pap',name:'Mẫu PAP',hb:'#BDD7EE',grp:'Loading',rf:true,sub:false,ord:1,cols:[tc('stt','SEQ',40,{st:'b'}),tc('barge','BARGE',170,{st:'y'}),tc('berth','Berth',60),
+  ...['20F','40F','45F','20E','40E','45E'].map(k=>tc(k,k.slice(0,2)+"'"+k.slice(2),38,{st:'b'})),tc('20RF','20RF',38,{on:false}),tc('40RF','40RF',38,{on:false}),
+  tc('cont','Container|Total',66,{st:'r'}),tc('teu','TEUS|Total',56,{st:'r',g:false}),tc('eta','TIME|ETA',110,{st:'y'}),tc('remark','REMARK',240),tc('warn','PHONE NUMBER',120,{st:'b'}),
+  tc('code','CODE',50,{on:false}),tc('from','FROM',62,{on:false}),tc('to','TO',100,{on:false}),tc('loa','LOA (m)',48,{on:false})]};
+var TPLS=[];
+const tplById=id=>TPLS.find(t=>t.id===id)||(id==='pap'?TPL_PAP:id==='std'?TPL_STD:null);
+const tplName=id=>(tplById(id)||{name:id||'—'}).name;
+function tplVal(k,r,i,t){const q=x=>+r.q[x]||0;
+  if(TQ.includes(k)){let v=q(k);if(t.rf){if(k==='20F')v+=q('20RF');if(k==='40F')v+=q('40RF')}return v||''}
+  switch(k){case 'stt':return i+1;case 'code':return esc(r.code||'');case 'barge':return esc(r.name||r.code||'');case 'from':return esc(r.from||'').replace(/\n/g,'<br>');case 'to':return esc(r.to||'').replace(/\n/g,'<br>');
+    case 'eta':return plEta(r);case 'teu':return plTeu(r)||'';case 'cont':return TQ.reduce((s,x)=>s+q(x),0)||'';case 'remark':return plCarr(esc(r.remark||'')).replace(/\n/g,'<br>');case 'warn':return esc(r.warn||'');default:return ''}}
+function tplHtml(t,rows){const F='font-family:Calibri,Arial,sans-serif;',B=`border:1px solid #7F7F7F;padding:3px 4px;${F}font-size:10pt;line-height:1.25;vertical-align:middle;`;
+  const C=t.cols.filter(c=>c.on&&!(t.rf&&(c.k==='20RF'||c.k==='40RF')));if(!C.length)return '<i>Mẫu chưa có cột nào</i>';
+  const TW=C.reduce((s,c)=>s+(+c.w||40),0),hasG=C.some(c=>c.g),ST={b:'font-weight:bold;',r:'color:#E00000;font-weight:bold;',y:'background:#FFFF00;font-weight:bold;',g:'background:#E7E6E6;font-weight:bold;'};
+  const lab=s=>esc(s||'').split('|').join('<br>');
+  const th=(c,a)=>`<th ${a} style="${B}background:${c.hb||t.hb||'#FFC000'};color:${c.hc||'#000'};font-weight:normal;font-size:9pt;text-align:center">${c.hc?`<font color="${c.hc}">${lab(c.l)}</font>`:lab(c.l)}</th>`;
+  let h=`<table width="${TW}" cellspacing="0" cellpadding="0" border="1" style="border-collapse:collapse;table-layout:fixed;width:${TW}px;${F}border:1px solid #7F7F7F"><colgroup>${C.map(c=>`<col width="${+c.w||40}" style="width:${+c.w||40}px">`).join('')}</colgroup><tr>`;
+  for(let i=0;i<C.length;i++){const c=C[i];if(c.g){let n=1;while(C[i+n]&&C[i+n].g)n++;h+=`<th colspan="${n}" style="${B}background:${t.hb||'#FFC000'};font-weight:normal;font-size:9pt;text-align:center">${esc(t.grp||'')}</th>`;i+=n-1}else h+=th(c,hasG?'rowspan="2"':'')}
+  h+='</tr>';if(hasG)h+=`<tr>${C.filter(c=>c.g).map(c=>th(c,'')).join('')}</tr>`;
+  rows.forEach((r,i)=>{h+='<tr style="height:30px">'+C.map(c=>{const v=tplVal(c.k,r,i,t);const left=c.k==='barge'||c.k==='remark';const red=c.st==='r'&&v!==''&&v!=null;
+    return `<td${['barge','eta','code','warn'].includes(c.k)?' nowrap':''} style="${B}text-align:${left?'left;padding-left:6px':'center'};${ST[c.st]||''}${c.k==='barge'?'font-size:11pt;':''}${['barge','eta','code','warn'].includes(c.k)?'white-space:nowrap;':''}">${v===''||v==null?'&nbsp;':red?`<font color="#E00000">${v}</font>`:v}</td>`}).join('')+'</tr>'});
+  if(t.sub){const num=c=>TQ.includes(c.k)||c.k==='teu'||c.k==='cont';const fi=C.findIndex(num);const GR='background:#E7E6E6;';
+    if(fi>0){h+=`<tr style="height:24px"><td colspan="${fi}" style="${B}${GR}text-align:center;color:#833C0B;font-weight:bold">Subtotal Barge</td>`+C.slice(fi).map(c=>{let v='';if(num(c)){v=rows.reduce((s,r,i)=>s+(+tplVal(c.k,r,i,t)||0),0)||''}return `<td style="${B}${GR}text-align:center;font-weight:bold">${v===''?'&nbsp;':v}</td>`}).join('')+'</tr>'}}
+  return h+'</table>'}
+function tplTxt(t,rows){const C=t.cols.filter(c=>c.on&&!(t.rf&&(c.k==='20RF'||c.k==='40RF')));const strip=s=>String(s).replace(/<br>/g,' / ').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+  return [C.map(c=>c.l.replace(/\|/g,' ')).join('\t'),...rows.map((r,i)=>C.map(c=>strip(tplVal(c.k,r,i,t))).join('\t'))].join('\n')}
+async function tplPut(t){TPLS=TPLS.filter(x=>x.id!==t.id).concat([t]).sort((a,b)=>(a.ord??99)-(b.ord??99));try{localStorage.setItem('salan.tpls',JSON.stringify(TPLS))}catch(e){}renderTplBook();
+  if(DB){try{await queue(()=>DB.collection(CCOL).doc('CFG__tpl__'+t.id).set({wk:PM_WK,tpl:t,upd:Date.now(),by:myName||editor||''}));toast('Đã lưu mẫu bảng '+t.name)}catch(e){toast('⚠ Chưa lưu được mẫu bảng lên máy chủ')}}else toast('Đã lưu mẫu bảng '+t.name)}
+async function tplDel(t){TPLS=TPLS.filter(x=>x.id!==t.id);try{localStorage.setItem('salan.tpls',JSON.stringify(TPLS))}catch(e){}renderTplBook();if(DB)try{await queue(()=>DB.collection(CCOL).doc('CFG__tpl__'+t.id).delete())}catch(e){}}
+function renderTplBook(){const el=$('#tpBook');if(!el)return;$('#tpCount').textContent=`(${TPLS.length} mẫu)`;
+  el.innerHTML=`<table class="pmt"><tr><th>Mẫu</th><th>Số cột</th><th>Đang dùng cho cảng</th><th></th></tr>${TPLS.map(t=>{const used=PM.ports.filter(p=>p.tpl===t.id).map(p=>p.name);return `<tr><td><b>${esc(t.name)}</b></td><td>${t.cols.filter(c=>c.on&&!(t.rf&&/RF$/.test(c.k))).length}</td><td>${used.length?esc(used.join(', ')):'<span class="sub">—</span>'}</td><td style="white-space:nowrap"><button class="btn small" data-tpe="${esc(t.id)}">✎ Sửa</button> <button class="btn small" data-tpc="${esc(t.id)}">⧉ Nhân bản</button></td></tr>`}).join('')}</table>
+  <div class="row" style="margin-top:8px;gap:8px"><button class="btn small" data-tpn>＋ Tạo mẫu mới</button><span class="sub">Mỗi cảng chọn 1 mẫu trong "✉ Danh bạ email cảng".</span></div>`}
+$('#tpBook').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tpe)return tplEdit(JSON.parse(JSON.stringify(tplById(b.dataset.tpe))),false);
+  if(b.dataset.tpc){const s=JSON.parse(JSON.stringify(tplById(b.dataset.tpc)));s.id='t'+Date.now().toString(36);s.name=s.name+' (bản sao)';s.ord=TPLS.length;return tplEdit(s,true)}
+  if(b.dataset.tpn!==undefined){const s=JSON.parse(JSON.stringify(TPL_STD));s.id='t'+Date.now().toString(36);s.name='Mẫu mới';s.ord=TPLS.length;return tplEdit(s,true)}});
+function tplEdit(t,isNew){const sample=()=>{const r=plRowsData();return r.length?r.slice(0,3):[{code:'S20',name:'SOWATCO 20',from:'SSIT',to:'SWC LB',etaT:'21:30',etaD:'18/12/2026',q:{'20E':12,'40E':36,'40RF':2},remark:'12/36 empty MSC to SWC',warn:'0917.593.520'}]};
+  const used=PM.ports.filter(p=>p.tpl===t.id).map(p=>p.name);
+  const sel=(o,v,a)=>`<select ${a}>${Object.entries(o).map(([k,l])=>`<option value="${k}"${k===(v||'')?' selected':''}>${l}</option>`).join('')}</select>`;
+  const rowsHtml=()=>t.cols.map((c,i)=>`<tr class="${c.on?'':'off'}"><td><input type="checkbox" data-ci="${i}" data-cf="on"${c.on?' checked':''}></td><td class="kn">${esc(TCOL[c.k]||c.k)}</td>
+    <td><input data-ci="${i}" data-cf="l" value="${esc(c.l)}"></td><td><input type="number" min="20" max="400" data-ci="${i}" data-cf="w" value="${+c.w||40}" style="width:62px"></td>
+    <td>${sel(TST,c.st,`data-ci="${i}" data-cf="st"`)}</td><td>${sel(THB,c.hb,`data-ci="${i}" data-cf="hb"`)}</td><td>${sel({'':'Đen','#FF0000':'Đỏ'},c.hc,`data-ci="${i}" data-cf="hc"`)}</td>
+    <td>${TQ.includes(c.k)?'✓':(c.k==='teu'||c.k==='cont')?`<input type="checkbox" data-ci="${i}" data-cf="g"${c.g?' checked':''}>`:''}</td>
+    <td style="white-space:nowrap"><button class="btn small" data-mv="${i}" data-d="-1" ${i?'':'disabled'}>▲</button><button class="btn small" data-mv="${i}" data-d="1" ${i<t.cols.length-1?'':'disabled'}>▼</button></td></tr>`).join('');
+  const o=modal(`<h3 style="margin:0 0 10px">${isNew?'Tạo mẫu bảng':'Sửa mẫu bảng'}</h3>
+   <div class="tpf"><label>Tên mẫu<input id="tpN" value="${esc(t.name)}"></label><label>Màu tiêu đề<input type="color" id="tpH" value="${t.hb||'#FFC000'}"></label>
+    <label>Tên nhóm số lượng<input id="tpG" value="${esc(t.grp||'')}" placeholder="vd LOAD, Loading"></label>
+    <label class="ck"><input type="checkbox" id="tpRF"${t.rf?' checked':''}> Gộp 20RF/40RF vào 20F/40F</label><label class="ck"><input type="checkbox" id="tpS"${t.sub?' checked':''}> Dòng Subtotal</label></div>
+   <div class="sub" style="margin:6px 0">Bỏ tick để ẩn cột · ▲▼ đổi thứ tự · gõ <b>|</b> trong tên cột để xuống dòng (vd <i>Container|Total</i>) · cột "Nhóm" = nằm dưới tiêu đề nhóm số lượng.</div>
+   <div class="tpcols"><table><tr><th>Hiện</th><th>Dữ liệu</th><th>Tên cột</th><th>Rộng</th><th>Kiểu ô</th><th>Nền tiêu đề</th><th>Chữ TĐ</th><th>Nhóm</th><th></th></tr><tbody id="tpRows">${rowsHtml()}</tbody></table></div>
+   <div class="sub" style="margin:10px 0 4px">Xem trước (dữ liệu bảng hôm nay):</div><div class="tpprev" id="tpPrev"></div>
+   <div class="row" style="justify-content:space-between;gap:8px;margin-top:10px">${!isNew?`<button class="btn danger" id="tpDel" ${used.length?`disabled title="Đang dùng cho ${esc(used.join(', '))}"`:''}>Xoá mẫu</button>`:'<span></span>'}<span class="row" style="gap:8px"><button class="btn" data-mclose>Huỷ</button><button class="btn primary" id="tpOk">Lưu mẫu</button></span></div>`);
+  o.querySelector('.mbox').style.width='min(1180px,97vw)';
+  const prev=()=>{t.name=o.querySelector('#tpN').value.trim()||'Mẫu';t.hb=o.querySelector('#tpH').value;t.grp=o.querySelector('#tpG').value;t.rf=o.querySelector('#tpRF').checked;t.sub=o.querySelector('#tpS').checked;o.querySelector('#tpPrev').innerHTML=tplHtml(t,sample())};
+  const redraw=()=>{o.querySelector('#tpRows').innerHTML=rowsHtml();prev()};prev();
+  o.addEventListener('input',e=>{const x=e.target,i=x.dataset.ci;if(i!==undefined){const c=t.cols[+i],f=x.dataset.cf;c[f]=x.type==='checkbox'?x.checked:f==='w'?+x.value:x.value;if(f==='on')x.closest('tr').classList.toggle('off',!x.checked)}prev()});
+  o.addEventListener('change',e=>{if(e.target.tagName==='SELECT'||e.target.type==='checkbox'||e.target.type==='color')prev()});
+  o.querySelector('#tpRows').addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(!b)return;const i=+b.dataset.mv,j=i+(+b.dataset.d);[t.cols[i],t.cols[j]]=[t.cols[j],t.cols[i]];redraw()});
+  o.querySelector('#tpOk').onclick=()=>{prev();if(!t.cols.some(c=>c.on))return toast('Mẫu cần ít nhất 1 cột');o.remove();tplPut(t)};
+  const d=o.querySelector('#tpDel');if(d)d.onclick=()=>{if(d.dataset.arm!=='1'){d.dataset.arm='1';d.textContent='Bấm lần nữa để xoá';return}o.remove();tplDel(t)}}
 const pmLines=v=>String(v||'').split('\n').map(x=>x.trim().toUpperCase()).filter(Boolean);
 const pmHit=(v,port)=>{const P=port.toUpperCase();return pmLines(v).some(x=>x===P||new RegExp('(^|[^A-Z0-9])'+P.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^A-Z0-9])').test(x))};
 const pmRows=(port,rows)=>(rows||plRowsData()).filter(r=>pmHit(r.from,port)||pmHit(r.to,port));
@@ -1627,8 +1710,8 @@ function papHtml(rows,port){const F='font-family:Calibri,Arial,sans-serif;',B=`b
     h+=`<tr style="height:30px">${td(i+1,'font-weight:bold')}${td(esc(r.name||r.code),YW+'font-weight:bold;font-size:11pt;text-align:left;padding-left:6px',1)}${td('')}${v.map(x=>td(n(x),'font-weight:bold')).join('')}${td(tot||'','color:#FF0000;font-weight:bold')}${td(plTeu(r)||'','color:#FF0000;font-weight:bold')}${td(plEta(r),YW+'font-weight:bold',1)}${td(plCarr(esc(r.remark||'')).replace(/\n/g,'<br>'),'text-align:left;padding-left:6px')}${td(esc(r.warn||''),'font-weight:bold',1)}</tr>`});
   return h+'</table>'}
 function pmMailHtml(p,rows){const g=pmFill(p.greet,rows).split('\n').map(l=>`<div style="font-family:'Aptos Display',Aptos,Calibri,Arial,sans-serif;font-size:11pt;margin:0"><font face="Aptos Display">${l.trim()?esc(l):'&nbsp;'}</font></div>`).join('');
-  const t=p.tpl==='pap'?papHtml(rows,p.name):plHtml(rows).h;
-  const txt=pmFill(p.greet,rows)+'\n\n'+(p.tpl==='pap'?rows.map((r,i)=>`${i+1}\t${r.name||r.code}\t${plTeu(r)} teu\t${plEta(r)}\t${(r.remark||'').replace(/\n/g,' / ')}\t${r.warn||''}`).join('\n'):plHtml(rows).txt);
+  const T=tplById(p.tpl)||TPL_STD,t=tplHtml(T,rows);
+  const txt=pmFill(p.greet,rows)+'\n\n'+tplTxt(T,rows);
   return {h:g+'<div>&nbsp;</div>'+t+'<div>&nbsp;</div>',txt}}
 const pmCCs=p=>[...new Set([PM_ALWAYS_CC,...pmMails(PM.cc),...pmMails(p.cc)].map(x=>x.toLowerCase()))];
 const pmTos=p=>{const c=pmCCs(p);return pmMails(p.to).filter(x=>!c.includes(x.toLowerCase()))};
@@ -1640,7 +1723,7 @@ $('#plMail').onclick=async()=>{pdFlush();if(DB)await pmLoad();const rows=plRowsD
   const known=new Set(PM.ports.map(p=>p.name.toUpperCase()));const other=[...new Set(rows.flatMap(r=>[...pmLines(r.from),...pmLines(r.to)]))].filter(x=>![...known].some(k=>pmHit(x,k)));
   const sent=new Set(PD.vers.filter(v=>v.day===PD.day&&v.kind==='sent').flatMap(v=>v.mail||[]));
   const o=modal(`<h3 style="margin:0 0 4px">✉ Gửi email cho cảng</h3><div class="sub" style="margin-bottom:10px">Bấm <b>Gửi</b> → Outlook mở email mới đã có người nhận và tiêu đề → bấm <b>Ctrl+V</b> để dán lời chào + bảng → kiểm tra rồi <b>Send</b>.</div>
-    <div class="pml">${hit.length?hit.map(x=>`<div class="it"><b class="pn">${esc(x.p.name)}</b><span class="m">${x.rows.length} sà lan: ${esc(x.rows.map(r=>r.code||r.name).join(', '))}<br><span class="sub">${TPL_NAME[x.p.tpl]} · ${pmTos(x.p).length} To · CC: ${esc(pmCCs(x.p).join(', ')||'—')}<br>${esc(pmFill(x.p.subj,x.rows))}</span></span>${sent.has(x.p.name)?'<span class="ok">✓ đã gửi</span>':''}<button class="btn small primary" data-pms="${x.i}">Gửi</button></div>`).join(''):'<div class="empty">Không có cảng nào trong bảng khớp với danh bạ email.</div>'}</div>
+    <div class="pml">${hit.length?hit.map(x=>`<div class="it"><b class="pn">${esc(x.p.name)}</b><span class="m">${x.rows.length} sà lan: ${esc(x.rows.map(r=>r.code||r.name).join(', '))}<br><span class="sub">${esc(tplName(x.p.tpl))} · ${pmTos(x.p).length} To · CC: ${esc(pmCCs(x.p).join(', ')||'—')}<br>${esc(pmFill(x.p.subj,x.rows))}</span></span>${sent.has(x.p.name)?'<span class="ok">✓ đã gửi</span>':''}<button class="btn small primary" data-pms="${x.i}">Gửi</button></div>`).join(''):'<div class="empty">Không có cảng nào trong bảng khớp với danh bạ email.</div>'}</div>
     ${other.length?`<div class="sub" style="margin-top:8px">Chưa có trong danh bạ: <b>${esc(other.join(', '))}</b> – thêm ở mục "✉ Danh bạ email cảng" bên dưới bảng.</div>`:''}
     <div class="sub" style="margin-top:8px">Nếu bấm Gửi mà Outlook không mở: Windows → Cài đặt → Ứng dụng → Ứng dụng mặc định → chọn <b>Outlook</b> cho email (MAILTO).</div>
     <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-mclose>Đóng</button></div>`);
@@ -1988,7 +2071,7 @@ async function cleanup(){ // xoá tin nhắn > 24h; người quản lý dọn th
     const c=await DB.collection('chat').where('ts','<',Date.now()-24*3600e3).limit(100).get();
     for(const d of c.docs)await DB.collection('chat').doc(d.id).delete();
     if(canAdmin){const l=await DB.collection('logs').where('wk','<',wkKey(Date.now()-26*7*864e5)).limit(100).get();
-      for(const d of l.docs){if(String(d.data().wk).startsWith('0000-'))continue;await DB.collection('logs').doc(d.id).delete()}}
+      for(const d of l.docs){if(/^(0000|9999)-/.test(String(d.data().wk)))continue;await DB.collection('logs').doc(d.id).delete()}}
   }catch(e){}
 }
 setInterval(cleanup,30*60e3);
