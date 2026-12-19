@@ -213,6 +213,10 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
 .leghint{margin-top:10px;font-size:13px;color:#7A5300;background:#FFF6DD;border:1px solid #F3DFA2;border-radius:8px;padding:7px 10px}
 .linkbtn{border:0;background:transparent;color:#1B5E9E;font:inherit;font-size:12.5px;cursor:pointer;padding:6px 2px;text-decoration:underline}
 .mport .sub{margin:0 6px;font-size:12px}
+.legeta{flex-basis:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;padding:8px;border:1px dashed #d4a017;border-radius:8px;background:#FFF8E1;font-size:13px;color:#7a5a00}
+.legeta b{min-width:0;color:inherit;text-decoration:none}.legeta .lt{flex-basis:100%}
+.legeta input{padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:14px}
+.legeta input[type=text]{width:72px;font-weight:600}
 .greet{margin:-2px 0 10px}.greet .g1{font-size:16px;color:var(--navy,#0B2545)}.greet .g2{font-size:12.5px;color:var(--text2)}
 #submitBtn.busy{opacity:.85;cursor:wait}.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:fxSpin .7s linear infinite;vertical-align:-2px;margin-right:4px}
 .netw{margin-top:10px;background:#FFF6DD;border:1px solid #F3DFA2;color:#7A5300;border-radius:8px;padding:8px 11px;font-size:13px}.netw.bad{background:#FDECEC;border-color:#F3C4C4;color:#9A1C1C}
@@ -419,7 +423,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <details class="pmbox" id="crBox"><summary>🚢 Danh mục hãng tàu <span class="sub" id="crCount"></span></summary><div id="crBook"></div></details>
       <details class="pmbox" id="tpBox"><summary>📐 Mẫu bảng <span class="sub" id="tpCount"></span></summary><div id="tpBook"></div></details>
       <details class="pmbox" id="pmBox"><summary>✉ Danh bạ email cảng <span class="sub" id="pmCount"></span></summary><div id="pmBook"></div></details>
-      <div class="appver">Phiên bản 19/12/2026 08:45 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 19/12/2026 09:15 · <span id="syncMode"></span></div>
     </div>
   </section>
   <section id="v-fleet" hidden>
@@ -809,11 +813,14 @@ function nextStep(st,id){if(!st||!st.s)return {c:'Xuất',s:'Chờ xếp',fl:[],
     case 'Đang dỡ':{const left=routeSort(tl,c).filter(p=>!(c0.done||[]).includes(p)&&p!==c0.at);if(tl.length>1&&left.length)return {c,s:sameCluster(c0.at,left[0])?'Chờ dỡ':'Di chuyển',fl,tl,at:left[0],done:[...(c0.done||[]),c0.at].filter(Boolean)};
       const here=c0.at||tl[tl.length-1]||'';return {c:c==='Xuất'?'Nhập':'Xuất',s:'Chờ xếp',fl:here?[here]:[],tl:[]}}
   }return {c,s:st.s,fl,tl}}
-function syncForm(id,ns){const st=norm(ns||statuses[id]);const n=nextStep(st,id);
-  F.c=n.c;F.s=statusesFor(n.c).includes(n.s)?n.s:'Chờ xếp';F.fl=n.fl;F.tl=n.tl;F.editTo=false;F.editFrom=false;F.sugg=st&&st.s?F.s:null;
+// Không gợi ý bước tiếp theo: form hiển thị đúng tình trạng hiện tại, sà lan tự chọn bước kế
+function curForm(st,id){if(!st||!st.s||st.s==='Standby')return {c:(st&&st.c)||'Xuất',s:'Chờ xếp',fl:[],tl:[]};const c0=cur(id);
+  return {c:st.c||'Xuất',s:c0.auto&&c0.s?c0.s:st.s,fl:[...(st.fl||[])],tl:[...(st.tl||[])],at:c0.at||null,done:[...(c0.done||st.done||[])],lat:c0.lat||null,ldone:[...(c0.ldone||st.ldone||[])]}}
+function syncForm(id,ns){const st=norm(ns||statuses[id]);const n=curForm(st,id);
+  F.c=n.c;F.s=statusesFor(n.c).includes(n.s)?n.s:'Chờ xếp';F.fl=n.fl;F.tl=n.tl;F.editTo=false;F.editFrom=false;F.sugg=null;
   {const c0=cur(id);F.done=n.done?[...n.done]:n.c===(st&&st.c)?[...(c0.done||[])]:[];F.at=n.at||c0.at||null;F.ldone=[...(n.ldone||[])];F.lat=n.lat||null;F.showAll=false}
-  let hh=12;if(n.s==='Di chuyển'){if(n.lat&&(n.ldone||[]).length)hh=legHrs(n.ldone[n.ldone.length-1],n.lat);else if(n.at&&(n.done||[]).length)hh=legHrs(n.done[n.done.length-1],n.at)}
-  const a=new Date(Date.now()+hh*3600e3);$('#etaD').value=ymd(a);$('#etaT').value=hm(a);F._synced=id}
+  let hh=12;
+  const a=new Date(Date.now()+hh*3600e3);$('#etaD').value=ymd(a);$('#etaT').value=hm(a);F._auto=null;F.legPend=null;F._synced=id}
 function selectBarge(id){
   F.bid=id;pickOpen=false;try{localStorage.setItem('salan.my',id)}catch(e){}subBargeLogs(id);
   syncForm(id);
@@ -837,10 +844,13 @@ function baseRegion(){const c=cur(F.bid);if(!c||!c.s)return null;
   if(c.s==='Di chuyển'&&!c.leg)return PORT_REGION[(c.tl||[]).slice(-1)[0]]||null;
   if(LOAD_ST.includes(c.s))return PORT_REGION[(c.fl||[])[0]]||null;return null}
 // Di chuyển giữa các cảng xếp (leg 'load') hoặc giữa các cảng dỡ khác cụm (leg 'unload'): không tính lượt
+function legEtaBox(p){const L=F.legPend;if(!L||L.port!==p)return '';return `<div class="legeta"><span class="lt">🚩 Đang chạy tới <b>${esc(p)}</b> – nhập ETA:</span><input type="date" id="legD" value="${L.d}"> <input type="text" id="legT" inputmode="numeric" maxlength="5" placeholder="21:30" value="${L.t}" autocomplete="off"> <span class="lt" style="font-size:12px">Rồi bấm <b>Cập nhật tình trạng</b> · không tính lượt</span></div>`}
+function setLegPend(from,nx){if(nx&&from&&!sameCluster(from,nx)){const a=new Date(Date.now()+legHrs(from,nx)*3600e3);F.legPend={port:nx,d:ymd(a),t:hm(a)}}else F.legPend=null}
+document.addEventListener('input',e=>{if(F.legPend&&(e.target.id==='legD'||e.target.id==='legT'))F.legPend[e.target.id==='legD'?'d':'t']=e.target.value});
 function legOf(){if(F.s!=='Di chuyển'||F.c==='Ballast')return null;const c=cur(F.bid);
   const fl=routeSort(F.fl,F.c),left=fl.filter(p=>!(F.ldone||[]).includes(p));
   if(fl.length>1&&(F.ldone||[]).length&&left.length)return {leg:'load',port:F.lat&&left.includes(F.lat)?F.lat:left[0]};
-  if(c&&(UNLOAD_ST.includes(c.s)||c.leg==='unload')&&F.tl.length>1&&F.at&&!(F.done||[]).includes(F.at))return {leg:'unload',port:F.at};
+  if(c&&(UNLOAD_ST.includes(c.s)||c.leg==='unload')&&F.tl.length>1&&F.at&&!(F.done||[]).includes(F.at)&&!(UNLOAD_ST.includes(c.s)&&c.at===F.at))return {leg:'unload',port:F.at};
   return null}
 function portPicker(sel,key,groups){
   return groups.map(id=>RBY[id]).map(r=>`<div class="portGroup"><div class="rg">${esc(r.name)}</div><div class="btns">${r.ports.map(p=>{const i=(sel.length>1?routeSort(sel,F.c):sel).indexOf(p);return `<button class="btn ${i>=0?'on':''}" data-k="${key}" data-p="${esc(p)}">${i>=0&&sel.length>1?`<sup>${i+1}</sup> `:''}${esc(p)}</button>`}).join('')}</div></div>`).join('');
@@ -897,14 +907,14 @@ function renderForm(){
   if(lg){$('#fMulti').innerHTML=`<div class="leghint">🚩 Di chuyển tới ${lg.leg==='load'?'cảng xếp':'cảng dỡ'} tiếp theo: <b>${esc(lg.port)}</b> – nhập ETA tới cảng này · <i>không tính lượt</i> <button class="linkbtn" data-dropleg="${esc(lg.port)}">Bỏ cảng ${esc(lg.port)}</button></div>`}
   else if(lmulti){const fl=routeSort(F.fl,F.c);F.ldone=(F.ldone||[]).filter(p=>fl.includes(p));if(!F.lat||!fl.includes(F.lat)||F.ldone.includes(F.lat))F.lat=fl.find(p=>!F.ldone.includes(p))||null;
     $('#fMulti').innerHTML=`<h3>Xếp nhiều cảng <span class="sub">— thứ tự theo tuyến; chọn cảng đang ${F.s==='Chờ xếp'?'chờ xếp':'xếp'}, xếp xong thì bấm "Xếp xong"</span></h3>`+
-      fl.map((p,i)=>{const dn=F.ldone.includes(p),here=F.lat===p;return `<div class="mport ${dn?'dn':''} ${here?'here':''}"><b><sup>${i+1}</sup> ${esc(p)}</b><span class="sub">${dn?'đã xếp xong':here?esc(F.s):'chờ xếp'}</span>
+      fl.map((p,i)=>{const dn=F.ldone.includes(p),here=F.lat===p&&!(F.legPend&&F.legPend.port===p);return `<div class="mport ${dn?'dn':''} ${here?'here':''}"><b><sup>${i+1}</sup> ${esc(p)}</b><span class="sub">${dn?'đã xếp xong':here?esc(F.s):'chờ xếp'}</span>
         <button class="btn small ${here?'on':''}" data-lat="${esc(p)}" ${dn?'disabled':''}>📍 Đang ở đây</button>
-        <button class="btn small ${dn?'ok':''}" data-ldone="${esc(p)}">${dn?'✓ Đã xếp xong':'Xếp xong'}</button></div>`}).join('')}
+        <button class="btn small ${dn?'ok':''}" data-ldone="${esc(p)}">${dn?'✓ Đã xếp xong':'Xếp xong'}</button>${dn?'':legEtaBox(p)}</div>`}).join('')}
   else if(multi){F.tl=routeSort(F.tl,F.c);F.done=(F.done||[]).filter(p=>F.tl.includes(p));if(!F.at||!F.tl.includes(F.at)||F.done.includes(F.at))F.at=F.tl.find(p=>!F.done.includes(p))||null;
     $('#fMulti').innerHTML=`<h3>Dỡ nhiều cảng <span class="sub">— chọn cảng đang ${F.s==='Đang dỡ'?'dỡ':'chờ dỡ'} và đánh dấu cảng đã dỡ xong</span></h3>`+
-      F.tl.map(p=>{const dn=F.done.includes(p),here=F.at===p;return `<div class="mport ${dn?'dn':''} ${here?'here':''}"><b>${esc(p)}</b>
+      F.tl.map(p=>{const dn=F.done.includes(p),here=F.at===p&&!(F.legPend&&F.legPend.port===p);return `<div class="mport ${dn?'dn':''} ${here?'here':''}"><b>${esc(p)}</b>
         <button class="btn small ${here?'on':''}" data-at="${esc(p)}" ${dn?'disabled':''}>📍 Đang ở đây</button>
-        <button class="btn small ${dn?'ok':''}" data-done="${esc(p)}">${dn?'✓ Đã dỡ xong':'Dỡ xong'}</button></div>`}).join('');
+        <button class="btn small ${dn?'ok':''}" data-done="${esc(p)}">${dn?'✓ Đã dỡ xong':'Dỡ xong'}</button>${dn?'':legEtaBox(p)}</div>`}).join('');
   }else $('#fMulti').innerHTML='';
   $('#submitBtn').disabled=!canWrite;
   $('#standbyBtn').hidden=barges[F.bid].type!=='Vendor';$('#standbyBtn').disabled=!canWrite||cur(F.bid).standby;
@@ -912,22 +922,32 @@ function renderForm(){
 $('#bargePanel').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.c){F.c=b.dataset.c;renderForm()}
-  else if(b.dataset.s){const prevS=F.s;F.s=b.dataset.s;if(LOAD_ST.includes(F.s)){F.done=[];F.at=null}else if(F.s!=='Di chuyển'){F.ldone=[];F.lat=null}if(F.s==='Chờ xếp'&&prevS!=='Chờ xếp'&&ST_IDX[prevS]>=3)F.tl=[];renderForm()}
+  else if(b.dataset.s){const prevS=F.s;F.s=b.dataset.s;F.legPend=null;if(LOAD_ST.includes(F.s)){F.done=[];F.at=null}else if(F.s!=='Di chuyển'){F.ldone=[];F.lat=null}if(F.s==='Chờ xếp'&&prevS!=='Chờ xếp'&&ST_IDX[prevS]>=3){F.tl=[];F.fl=[];F.done=[];F.at=null;F.ldone=[];F.lat=null}
+    if(F.s!=='Di chuyển'&&F._auto){F.done=F._auto.done;F.at=F._auto.at;F.ldone=F._auto.ldone;F.lat=F._auto.lat;F._auto=null}
+    if(F.s==='Di chuyển'&&prevS!=='Di chuyển'&&F.c!=='Ballast'){
+      // Đang ở cảng xếp/dỡ của chuyến nhiều cảng mà bấm Di chuyển → coi như xong cảng hiện tại, chạy sang cảng kế
+      const bk={done:[...(F.done||[])],at:F.at,ldone:[...(F.ldone||[])],lat:F.lat};
+      if(UNLOAD_ST.includes(prevS)&&F.tl.length>1){const tl=routeSort(F.tl,F.c),here=F.at;F.done=F.done||[];
+        if(here&&!F.done.includes(here)&&tl.some(p=>p!==here&&!F.done.includes(p))){F.done.push(here);F.at=tl.find(p=>!F.done.includes(p));F._auto=bk}}
+      else if(['Đang xếp','Chờ chốt'].includes(prevS)&&F.fl.length>1){const fl=routeSort(F.fl,F.c),here=F.lat||fl.find(p=>!(F.ldone||[]).includes(p));F.ldone=F.ldone||[];
+        if(here&&!F.ldone.includes(here)){F.ldone.push(here);const nx=fl.find(p=>!F.ldone.includes(p));F.lat=nx||null;F._auto=bk}}}
+    if(F.s==='Di chuyển'&&prevS!=='Di chuyển'){const lg=legOf();let hh=12;if(lg){const prev=lg.leg==='load'?(F.ldone||[]).slice(-1)[0]:(F.done||[]).slice(-1)[0];if(prev)hh=legHrs(prev,lg.port)}const a=new Date(Date.now()+hh*3600e3);$('#etaD').value=ymd(a);$('#etaT').value=hm(a)}
+    renderForm()}
   else if(b.dataset.edit){F.editTo=true;renderForm()}
-  else if(b.dataset.at){F.at=b.dataset.at;renderForm()}
+  else if(b.dataset.at){F.at=b.dataset.at;F.legPend=null;renderForm()}
   else if(b.dataset.showall!==undefined){F.showAll=!F.showAll;renderForm()}
   else if(b.dataset.dropleg){const p=b.dataset.dropleg;F.fl=F.fl.filter(x=>x!==p);F.tl=F.tl.filter(x=>x!==p);F.ldone=(F.ldone||[]).filter(x=>x!==p);if(F.at===p)F.at=null;if(F.lat===p)F.lat=null;toast('Đã bỏ cảng '+p);renderForm()}
-  else if(b.dataset.lat){F.lat=b.dataset.lat;renderForm()}
-  else if(b.dataset.ldone){const p=b.dataset.ldone;F.ldone=F.ldone||[];const i=F.ldone.indexOf(p);if(i>=0){F.ldone.splice(i,1);renderForm();return}
+  else if(b.dataset.lat){F.lat=b.dataset.lat;F.legPend=null;renderForm()}
+  else if(b.dataset.ldone){const p=b.dataset.ldone;F.ldone=F.ldone||[];const i=F.ldone.indexOf(p);if(i>=0){F.ldone.splice(i,1);F.legPend=null;renderForm();return}
     F.ldone.push(p);const fl=routeSort(F.fl,F.c),left=fl.filter(x=>!F.ldone.includes(x));
-    if(!left.length){F.s='Di chuyển';F.lat=null;toast('Đã xếp xong tất cả cảng – chọn cảng dỡ, nhập ETA rồi cập nhật Di chuyển');renderForm();return}
-    const nx=left[0],from=F.lat||p;F.lat=nx;
-    if(sameCluster(from,nx)){F.s='Chờ xếp';toast('Tiếp theo: Chờ xếp tại '+nx+' (cùng cụm)')}else{F.s='Di chuyển';const a=new Date(Date.now()+legHrs(from,nx)*3600e3);$('#etaD').value=ymd(a);$('#etaT').value=hm(a);toast('Tiếp theo: Di chuyển tới '+nx+' – nhập ETA')}
+    if(!left.length){F.lat=null;F.legPend=null;toast('Đã xếp xong tất cả cảng');renderForm();return}
+    const nx=left[0];F.lat=nx;setLegPend(p,nx);
+    toast(F.legPend?'Xếp xong '+p+' – nhập ETA tới '+nx:'Đã đánh dấu xếp xong '+p);
     renderForm()}
-  else if(b.dataset.done){const p=b.dataset.done;F.done=F.done||[];const i=F.done.indexOf(p);if(i>=0)F.done.splice(i,1);else{F.done.push(p);if(F.at===p)F.at=null}
+  else if(b.dataset.done){const p=b.dataset.done;F.done=F.done||[];const i=F.done.indexOf(p);if(i>=0){F.done.splice(i,1);F.legPend=null}else{F.done.push(p);if(F.at===p)F.at=null}
     if(F.tl.every(x=>F.done.includes(x))){F.done.pop();return toast('Còn ít nhất 1 cảng chưa dỡ xong. Dỡ xong hết thì cập nhật tình trạng Chờ xếp cho chuyến mới.')}
-    if(i<0){const tl=routeSort(F.tl,F.c),nx=tl.find(x=>!F.done.includes(x));if(nx){F.at=nx;
-      if(sameCluster(p,nx)){F.s='Chờ dỡ';toast('Tiếp theo: Chờ dỡ tại '+nx+' (cùng cụm)')}else{F.s='Di chuyển';const a=new Date(Date.now()+legHrs(p,nx)*3600e3);$('#etaD').value=ymd(a);$('#etaT').value=hm(a);toast('Tiếp theo: Di chuyển tới '+nx+' – nhập ETA')}}}
+    if(i<0){const tl=routeSort(F.tl,F.c),nx=tl.find(x=>!F.done.includes(x));if(nx){F.at=nx;setLegPend(p,nx);
+      toast(F.legPend?'Dỡ xong '+p+' – nhập ETA tới '+nx:'Đã đánh dấu dỡ xong '+p);}}
     renderForm()}
   else if(b.dataset.k){const a=F[b.dataset.k];const p=b.dataset.p;const i=a.indexOf(p);if(i>=0)a.splice(i,1);else a.push(p);renderForm()}
 });
@@ -963,6 +983,7 @@ function renderBargeMsgs(){
 }
 $('#submitBtn').onclick=async()=>{
   const bid=F.bid;if(!bid)return;
+  if(F.legPend&&F.c!=='Ballast'){const L=F.legPend;F.legPend=null;F.s='Di chuyển';$('#etaD').value=L.d;$('#etaT').value=L.t;renderForm()}
   const sp=formSpec();const now=Date.now();
   const s=F.c==='Ballast'?'Di chuyển':F.s;
   if(sp.from&&!F.fl.length){if(sp.need)$('#fFrom').scrollIntoView({behavior:'smooth',block:'center'});return toast(F.c==='Ballast'?'Chọn cảng đi':'⚠ Chưa có cảng xếp – chọn cảng xếp trước khi cập nhật')}
