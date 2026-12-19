@@ -423,7 +423,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <details class="pmbox" id="crBox"><summary>🚢 Danh mục hãng tàu <span class="sub" id="crCount"></span></summary><div id="crBook"></div></details>
       <details class="pmbox" id="tpBox"><summary>📐 Mẫu bảng <span class="sub" id="tpCount"></span></summary><div id="tpBook"></div></details>
       <details class="pmbox" id="pmBox"><summary>✉ Danh bạ email cảng <span class="sub" id="pmCount"></span></summary><div id="pmBook"></div></details>
-      <div class="appver">Phiên bản 19/12/2026 09:25 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 19/12/2026 09:30 · <span id="syncMode"></span></div>
     </div>
   </section>
   <section id="v-fleet" hidden>
@@ -844,7 +844,7 @@ function baseRegion(){const c=cur(F.bid);if(!c||!c.s)return null;
   if(c.s==='Di chuyển'&&!c.leg)return PORT_REGION[(c.tl||[]).slice(-1)[0]]||null;
   if(LOAD_ST.includes(c.s))return PORT_REGION[(c.fl||[])[0]]||null;return null}
 // Di chuyển giữa các cảng xếp (leg 'load') hoặc giữa các cảng dỡ khác cụm (leg 'unload'): không tính lượt
-function legEtaBox(p){const L=F.legPend;if(!L||L.port!==p)return '';return `<div class="legeta"><span class="lt">🚩 Đang chạy tới <b>${esc(p)}</b> – nhập ETA:</span><input type="date" id="legD" value="${L.d}"> <input type="text" id="legT" inputmode="numeric" maxlength="5" placeholder="21:30" value="${L.t}" autocomplete="off"> <span class="lt" style="font-size:12px">Rồi bấm <b>Cập nhật tình trạng</b> · không tính lượt</span></div>`}
+function legEtaBox(p){const L=F.legPend;if(!L||L.port!==p)return '';return `<div class="legeta"><span class="lt">🚩 Đang chạy tới <b>${esc(p)}</b> – nhập ETA:</span><input type="date" id="legD" value="${L.d}"> <input type="text" id="legT" inputmode="numeric" maxlength="5" placeholder="21:30" value="${L.t}" autocomplete="off"> <span class="lt" style="font-size:12px">Rồi bấm <b>Cập nhật tình trạng</b></span></div>`}
 function setLegPend(from,nx){if(nx&&from&&!sameCluster(from,nx)){const a=new Date(Date.now()+legHrs(from,nx)*3600e3);F.legPend={port:nx,d:ymd(a),t:hm(a)}}else F.legPend=null}
 document.addEventListener('input',e=>{if(F.legPend&&(e.target.id==='legD'||e.target.id==='legT'))F.legPend[e.target.id==='legD'?'d':'t']=e.target.value});
 function legOf(){if(F.s!=='Di chuyển'||F.c==='Ballast')return null;const c=cur(F.bid);
@@ -904,7 +904,7 @@ function renderForm(){
   // sà lan dỡ nhiều cảng
   const lmulti=LOAD_ST.includes(F.s)&&F.c!=='Ballast'&&F.fl.length>1;const lg=legOf();
   const multi=UNLOAD_ST.includes(F.s)&&F.c!=='Ballast'&&F.tl.length>1;
-  if(lg){$('#fMulti').innerHTML=`<div class="leghint">🚩 Di chuyển tới ${lg.leg==='load'?'cảng xếp':'cảng dỡ'} tiếp theo: <b>${esc(lg.port)}</b> – nhập ETA tới cảng này · <i>không tính lượt</i> <button class="linkbtn" data-dropleg="${esc(lg.port)}">Bỏ cảng ${esc(lg.port)}</button></div>`}
+  if(lg){$('#fMulti').innerHTML=`<div class="leghint">🚩 Di chuyển tới ${lg.leg==='load'?'cảng xếp':'cảng dỡ'} tiếp theo: <b>${esc(lg.port)}</b> – nhập ETA tới cảng này</div>`}
   else if(lmulti){const fl=routeSort(F.fl,F.c);F.ldone=(F.ldone||[]).filter(p=>fl.includes(p));if(!F.lat||!fl.includes(F.lat)||F.ldone.includes(F.lat))F.lat=fl.find(p=>!F.ldone.includes(p))||null;
     $('#fMulti').innerHTML=`<h3>Xếp nhiều cảng <span class="sub">— thứ tự theo tuyến; chọn cảng đang ${F.s==='Chờ xếp'?'chờ xếp':'xếp'}, xếp xong thì bấm "Xếp xong"</span></h3>`+
       fl.map((p,i)=>{const dn=F.ldone.includes(p),here=F.lat===p&&!(F.legPend&&F.legPend.port===p);return `<div class="mport ${dn?'dn':''} ${here?'here':''}"><b><sup>${i+1}</sup> ${esc(p)}</b><span class="sub">${dn?'đã xếp xong':here?esc(F.s):'chờ xếp'}</span>
