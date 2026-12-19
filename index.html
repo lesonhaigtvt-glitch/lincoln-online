@@ -147,6 +147,8 @@ aside.chat.open{display:flex}
 .pmf{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pmf label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.pmf label.w{grid-column:1/-1}.pmf input,.pmf select,.pmf textarea{font:inherit;font-weight:400;border:1px solid var(--line2);border-radius:8px;padding:7px 9px;resize:vertical}
 .pmcc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 10px;padding:8px 10px;background:#EEF5FD;border:1px solid #B5CDE8;border-radius:8px;font-size:13px}.pmcc label{font-weight:700;color:#16406F}.pmcc input{flex:1;min-width:240px;font:inherit;border:1px solid var(--line2);border-radius:8px;padding:6px 9px;background:#fff}
 .crw{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.crc{display:inline-flex;align-items:center;gap:2px;background:#EEF3F8;color:#2B4C6F;font-weight:700;border:1px solid #C9D8E8;border-radius:999px;padding:3px 4px 3px 10px;font-size:12.5px}.crc button{border:0;background:transparent;color:#7A93AD;cursor:pointer;font:inherit;padding:0 5px;border-radius:999px}.crc button:hover{color:#2B4C6F;background:#DCE7F2}.crc.arm{background:#5B6B7C;border-color:#5B6B7C;color:#fff}.crc.arm button{color:#fff}.cradd{display:inline-flex;gap:6px;margin-left:6px}.cradd input{width:150px;font:inherit;font-size:13px;border:1px solid var(--line2);border-radius:8px;padding:5px 8px;text-transform:uppercase}
+details.fold>summary{cursor:pointer;list-style:none;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::before{content:'▸';color:var(--text2);font-size:13px;width:12px}details.fold[open]>summary::before{content:'▾'}details.fold[open]>summary{margin-bottom:12px}details.fold>summary:hover{color:var(--accent)}
+.fwho{text-align:right;font-size:13px;color:var(--text2);margin:0 2px 10px}
 .appver{margin-top:8px;font-size:11px;color:#9AA6B2;text-align:right}
 .tpf{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}.tpf label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.tpf label.ck{flex-direction:row;align-items:center;gap:6px;font-weight:500}.tpf input:not([type=checkbox]):not([type=color]){font:inherit;font-weight:400;border:1px solid var(--line2);border-radius:8px;padding:6px 9px;min-width:180px}.tpf input[type=color]{width:54px;height:34px;border:1px solid var(--line2);border-radius:8px;padding:2px;background:#fff}
 .tpcols{max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:8px}.tpcols table{border-collapse:collapse;width:100%;font-size:12.5px}.tpcols th{position:sticky;top:0;background:#F3F7FB;color:var(--text2);font-weight:600;padding:6px;text-align:left;z-index:1}.tpcols td{border-top:1px solid var(--line);padding:4px 6px}.tpcols td.kn{color:var(--text2);white-space:nowrap}.tpcols tr.off td:not(:first-child){opacity:.45}.tpcols input:not([type=checkbox]),.tpcols select{font:inherit;font-size:12.5px;border:1px solid var(--line2);border-radius:6px;padding:3px 6px}.tpcols .btn.small{padding:2px 7px}
@@ -420,10 +422,8 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div id="plBar" class="pbar"></div>
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
-      <details class="pmbox" id="crBox"><summary>🚢 Danh mục hãng tàu <span class="sub" id="crCount"></span></summary><div id="crBook"></div></details>
-      <details class="pmbox" id="tpBox"><summary>📐 Mẫu bảng <span class="sub" id="tpCount"></span></summary><div id="tpBook"></div></details>
-      <details class="pmbox" id="pmBox"><summary>✉ Danh bạ email cảng <span class="sub" id="pmCount"></span></summary><div id="pmBook"></div></details>
-      <div class="appver">Phiên bản 19/12/2026 09:30 · <span id="syncMode"></span></div>
+      <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
+      <div class="appver">Phiên bản 19/12/2026 18:30 · <span id="syncMode"></span></div>
     </div>
   </section>
   <section id="v-fleet" hidden>
@@ -434,13 +434,16 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div id="gateErr" style="color:var(--s8);font-size:13px;margin-top:6px"></div>
     </div>
     <div id="fleetBody">
-    <div class="card" id="linkCard">
-      <h2>🔗 Đường link chia sẻ</h2>
+    <div class="fwho" id="whoBox"></div>
+    <details class="card fold" id="linkCard">
+      <summary>🔗 Đường link chia sẻ</summary>
       <div class="sub" style="margin:-6px 0 10px">Gửi đúng link cho từng nhóm. Link sà lan chỉ mở trang cập nhật, không thấy trang điều hành.</div>
       <div id="linkList"></div>
-    </div>
-    <div class="card" id="addCard">
-      <h2>Thêm sà lan</h2>
+    </details>
+    <details class="card fold" id="fleetCard">
+      <summary>🚢 Danh mục sà lan <span class="sub" id="fleetSub"></span></summary>
+    <div id="addCard" style="margin-bottom:14px">
+      <h3 style="margin-top:0">Thêm sà lan</h3>
       <div class="row">
         <div class="field"><label>Tên sà lan</label><input id="nName" placeholder="VD: S30"></div>
         <div class="field"><label>Loại hình</label><select id="nType"><option>Nội bộ</option><option>Vendor</option></select></div>
@@ -448,10 +451,11 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
         <button class="btn primary" id="addBtn" style="align-self:flex-end">Thêm</button>
       </div>
     </div>
-    <div class="card">
-      <h2>Danh mục sà lan <span class="sub" id="fleetSub"></span><span id="whoBox" style="margin-left:auto;font-size:13px;font-weight:400;color:var(--text2);white-space:nowrap"></span></h2>
       <div class="tablewrap"><table id="fleetTable"></table></div>
-    </div>
+    </details>
+    <details class="card fold" id="crBox"><summary>🏢 Danh mục hãng tàu <span class="sub" id="crCount"></span></summary><div id="crBook"></div></details>
+    <details class="card fold" id="tpBox"><summary>📐 Mẫu bảng <span class="sub" id="tpCount"></span></summary><div id="tpBook"></div></details>
+    <details class="card fold" id="pmBox"><summary>✉ Danh bạ email cảng <span class="sub" id="pmCount"></span></summary><div id="pmBook"></div></details>
     </div>
   </section>
 </main>
@@ -1826,7 +1830,7 @@ $('#plMail').onclick=async()=>{pdFlush();if(DB&&!liveStart.on)await pmLoad();con
   const sent=new Set(PD.vers.filter(v=>v.day===PD.day&&v.kind==='sent').flatMap(v=>v.mail||[]));
   const o=modal(`<h3 style="margin:0 0 4px">✉ Gửi email cho cảng</h3><div class="sub" style="margin-bottom:10px">Bấm <b>Gửi</b> → Outlook mở email mới đã có người nhận và tiêu đề → bấm <b>Ctrl+V</b> để dán lời chào + bảng → kiểm tra rồi <b>Send</b>.</div>
     <div class="pml">${hit.length?hit.map(x=>`<div class="it"><b class="pn">${esc(x.p.name)}</b><span class="m">${x.rows.length} sà lan: ${esc(x.rows.map(r=>r.code||r.name).join(', '))}<br><span class="sub">${esc(tplName(x.p.tpl))} · ${pmTos(x.p).length} To · CC: ${esc(pmCCs(x.p).join(', ')||'—')}<br>${esc(pmFill(x.p.subj,x.rows))}</span></span>${sent.has(x.p.name)?'<span class="ok">✓ đã gửi</span>':''}<button class="btn small primary" data-pms="${x.i}">Gửi</button></div>`).join(''):'<div class="empty">Không có cảng nào trong bảng khớp với danh bạ email.</div>'}</div>
-    ${other.length?`<div class="sub" style="margin-top:8px">Chưa có trong danh bạ: <b>${esc(other.join(', '))}</b> – thêm ở mục "✉ Danh bạ email cảng" bên dưới bảng.</div>`:''}
+    ${other.length?`<div class="sub" style="margin-top:8px">Chưa có trong danh bạ: <b>${esc(other.join(', '))}</b> – thêm ở mục "✉ Danh bạ email cảng" trong tab Danh mục.</div>`:''}
     <div class="sub" style="margin-top:8px">Nếu bấm Gửi mà Outlook không mở: Windows → Cài đặt → Ứng dụng → Ứng dụng mặc định → chọn <b>Outlook</b> cho email (MAILTO).</div>
     <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" data-mclose>Đóng</button></div>`);
   o.querySelector('.mbox').style.width='min(640px,96vw)';
@@ -1984,6 +1988,7 @@ function renderFleet(){
   $('#gateCard').hidden=!!editor;$('#fleetBody').hidden=!editor;$('#linkCard').hidden=!editor;
   if(editor)renderLinks();
   if(!editor)return;
+  if(!PM.loaded&&!liveStart.on&&!renderFleet._pm){renderFleet._pm=1;pmLoad()}
   const canAdmin=catEdit();
   $('#whoBox').innerHTML=`Người cập nhật: <b>${esc(capName(editor))}</b> · <a href="#fleet" data-logout style="color:var(--accent)">Đổi người</a>`;
   const list=bargeList();
@@ -2099,6 +2104,7 @@ function setView(v){
   if(!isBargeLink&&location.hash!=='#'+view)history.replaceState(null,'','#'+view);
   renderAll();if(view==='plan')pdEnter();
 }
+document.addEventListener('click',e=>{if(e.target.closest('[data-gofleet]'))setView('fleet')});
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)};
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if((h===LINK_NOIBO||h===LINK_VENDOR)!==isBargeLink)location.reload();else setView(h)});
 
