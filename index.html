@@ -423,7 +423,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 19/12/2026 18:30 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 19/12/2026 19:00 · <span id="syncMode"></span></div>
     </div>
   </section>
   <section id="v-fleet" hidden>
@@ -750,6 +750,7 @@ let wq=Promise.resolve();
 function queue(fn){const p=wq.then(fn);wq=p.catch(()=>{});return p.catch(e=>{console.error(e);handleWriteErr(e);throw e})}
 function handleWriteErr(e){
   if(e&&(e.code==='invalid_argument'||e.code==='permission-denied')){canWrite=false;toast('Bạn chỉ có quyền xem – không thể lưu. Hãy nhờ chủ trang cấp quyền Contributor.');}
+  else if(e&&e.code==='resource-exhausted'){quotaMsg();toast('Firebase đã hết lượt miễn phí hôm nay – thử lại sau 15:00')}
   else if(e&&e.code==='quota_exceeded') toast('Bộ nhớ dữ liệu đã đầy: '+(e.message||''));
   else toast('Không lưu được: '+(e&&(e.message||e.code)||'lỗi'));
 }
@@ -1182,9 +1183,11 @@ function honorMe(){
 }
 let honorShown=false;
 function maybeHonorPopup(){
-  if(isBargeLink||honorShown||!dataReady)return;honorShown=true;
+  if(isBargeLink||honorShown||!dataReady)return;
   const a=monday(Date.now()).getTime()-7*864e5,b=a+7*864e5;const key=wkKey(a);
-  try{if(localStorage.getItem('salan.honor')===key)return}catch(e){}
+  try{if(localStorage.getItem('salan.honor')===key){honorShown=true;return}}catch(e){}
+  if(LOADW&&needWk(-1)<LOADW){if(!maybeHonorPopup.w){maybeHonorPopup.w=1;ensureLogs(needWk(-1)).then(ok=>{if(!ok)honorShown=true;scheduleRender()})}return}
+  honorShown=true;
   const r=honorRank(a,b);if(!r.length)return;
   try{localStorage.setItem('salan.honor',key)}catch(e){}
   const w=r[0],last=new Date(b-864e5);
@@ -1849,9 +1852,9 @@ let wOff=0;let BSORT={k:'name',d:1};
 document.addEventListener('click',e=>{const r=e.target.closest('[data-reason]');if(r)editReason(r.dataset.reason)});
 $('#bargeTable').addEventListener('click',e=>{const a=e.target.closest('[data-addtrip]');if(a){e.stopPropagation();editTrip(a.dataset.addtrip,null);return}
   const b=e.target.closest('[data-trip]');if(!b)return;e.stopPropagation();const [bid,key]=b.dataset.trip.split('|');editTrip(bid,key)});
-$('#bargeTable').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;
+$('#bargeTable').addEventListener('click',e=>{const lm=e.target.closest('[data-loadm]');if(lm){e.stopPropagation();ensureLogs(lm.dataset.loadm);return}const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;
   if(BSORT.k===k)BSORT.d=-BSORT.d;else BSORT={k,d:['name','type','pos','st'].includes(k)?1:-1};renderDash()});const charts={};
-$('#wPrev').onclick=()=>{if(wOff<=-5)return toast('Chỉ xem được 6 tuần gần nhất');wOff--;renderDash()};$('#wNext').onclick=()=>{wOff++;renderDash()};$('#wNow').onclick=()=>{wOff=0;renderDash()};
+$('#wPrev').onclick=()=>{if(wOff<=-25)return toast('Chỉ xem được 26 tuần gần nhất');wOff--;renderDash()};$('#wNext').onclick=()=>{wOff++;renderDash()};$('#wNow').onclick=()=>{wOff=0;renderDash()};
 const bKey=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').replace(/[^a-z0-9]/gi,'').toLowerCase();
 function bFilter(){const q=bKey($('#bSearch').value);let n=0;const trs=$$('#bargeTable tr[data-bn]');
   trs.forEach(tr=>{const ok=!q||tr.dataset.bn.includes(q);tr.style.display=ok?'':'none';tr.classList.toggle('hit',!!q&&ok);if(ok)n++});
@@ -1864,7 +1867,9 @@ function renderDash(){
   const [wa,wb]=weekRange(wOff);const A=wa.getTime(),B=wb.getTime();
   const ma=new Date(wa.getFullYear(),wa.getMonth(),1),mb=new Date(wa.getFullYear(),wa.getMonth()+1,1);
   const last=new Date(B-864e5);
-  $('#wLbl').textContent=`Tuần ${fmtD(wa)} – ${fmtD(last)}/${last.getFullYear()}${wOff===0?' (tuần này)':''}`;
+  {const nw=[needWk(wOff),needWk(hOff)].sort()[0];if(LOADW&&nw<LOADW&&!ensureLogs.busy)ensureLogs(nw)}
+  const mNeed=wkKey(monday(ma).getTime()-7*864e5),mOK=!LOADW||mNeed>=LOADW;
+  $('#wLbl').textContent=`Tuần ${fmtD(wa)} – ${fmtD(last)}/${last.getFullYear()}${wOff===0?' (tuần này)':''}${ensureLogs.busy?' · đang tải số liệu…':''}`;
   const list=bargeList().map(b=>({b,c:cur(b.id),w:statsOf(b.id,A,B),m:statsOf(b.id,ma.getTime(),mb.getTime())}));
   const mov=list.filter(x=>x.c.moving),atp=list.filter(x=>x.c.region);
   const teu=a=>a.reduce((s,x)=>s+(+x.b.teu||0),0);
@@ -1903,7 +1908,7 @@ function renderDash(){
 
   // bảng sà lan
   const mName=`T${wa.getMonth()+1}`;
-  const COLS=[['name','Sà lan'],['st','Tình trạng'],['util','Khai thác tuần'],['trips','Lượt trong tuần'],['X','Xuất','n'],['N','Nhập','n'],['B','Ballast','n'],['legs','Lượt tuần','n'],['rw','Round/tuần','n'],['rm','Round/'+mName,'n'],['upd','Cập nhật']];
+  const COLS=[['name','Sà lan'],['st','Tình trạng'],['util','Khai thác tuần'],['trips','Lượt trong tuần'],['X','Xuất','n'],['N','Nhập','n'],['B','Ballast','n'],['legs','Lượt tuần','n'],['rw','Round/tuần','n'],['rm','Round/'+mName+(mOK?'':` <button class="tadd" data-loadm="${mNeed}" title="Tải số liệu cả tháng (tốn thêm lượt đọc)">⤓ tải</button>`),'n'],['upd','Cập nhật']];
   const posTxt=c=>c.moving?`${pj(c.fl)||'?'} → ${pj(c.tl)}`:pj(c.pl);
   const val={name:null,util:x=>{const u=utilOf(x.b.id,A,B);return u.tot?u.pct:null},st:x=>{const i=STATUSES.indexOf(x.c.moving?'Di chuyển':x.c.s);return i<0?99:i},trips:x=>{const l=legsOf(x.b.id).filter(q=>q.ts>=A&&q.ts<B).map(q=>q.ts);return l.length?Math.min(...l):null},
     X:x=>x.w.X,N:x=>x.w.N,B:x=>x.w.B,legs:x=>x.w.legs,rw:x=>x.w.round,rm:x=>x.m.round,upd:x=>x.c.upd||null};
@@ -1918,7 +1923,7 @@ function renderDash(){
     <td><span class="pill" style="color:var(${ST_VAR[c.s]})"><span class="sw"></span>${esc(c.s)}</span>${c.auto?' <span class="auto">tự động</span>':''}</td>
     <td>${utilCell(utilOf(x.b.id,A,B))}</td>
     <td class="trl">${tripLines(x.b.id,A,B)}</td>
-    <td class="n">${x.w.X||''}</td><td class="n">${x.w.N||''}</td><td class="n">${x.w.B||''}</td><td class="n" title="${esc(tripTip(x.b.id,A,B))}" style="cursor:help">${x.w.legs}</td><td class="n"><b>${num(x.w.round)}</b></td><td class="n">${num(x.m.round)}</td>
+    <td class="n">${x.w.X||''}</td><td class="n">${x.w.N||''}</td><td class="n">${x.w.B||''}</td><td class="n" title="${esc(tripTip(x.b.id,A,B))}" style="cursor:help">${x.w.legs}</td><td class="n"><b>${num(x.w.round)}</b></td><td class="n">${mOK?num(x.m.round):'<span class="sub">·</span>'}</td>
     <td class="${stale?'stale':'sub'}" title="${c.upd?fmt(c.upd):''}">${c.upd?ago(c.upd):'—'}</td></tr>`});
   $('#bargeTable').innerHTML=list.length?bt:'<tr><td class="empty">Chưa có sà lan.</td></tr>';bFilter();
 
@@ -2120,7 +2125,7 @@ function renderAll(){
 }
 let dataReady=false;
 let rq=0;function scheduleRender(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;renderAll()})}
-setInterval(()=>{if(view==='dash'){renderMap();renderDash()}if(F.bid)renderCurState()},60000);
+setInterval(()=>{if(view==='dash'){renderMap();renderDash()}if(F.bid)renderCurState();if(isBargeLink&&F.bid)subBargeLogs(F.bid)},60000); // sang tuần mới thì đổi nhật ký theo dõi
 
 // ===================== KHỞI ĐỘNG =====================
 function demoMode(msg){
@@ -2136,26 +2141,52 @@ function localId(){let id=null;try{id=localStorage.getItem('salan.uid');if(!id){
 function showName(){$('#nameRow').hidden=false;$('#nameRow').style.display='flex';$('#myName').value=myName}
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function subscribe(){PD_SRC=true;if(view==='plan')setTimeout(pdEnter,0);
-  const timer=setTimeout(()=>{if(!online)setSync('Chưa tải được dữ liệu – đang thử lại…','warn')},10000);
-  const ok=s=>{if(!(s&&s.metadata&&s.metadata.fromCache)){online=true;clearTimeout(timer);setSync('Đồng bộ trực tuyến','on')}};
-  const err=e=>{clearTimeout(timer);setSync('Mất kết nối dữ liệu ('+(e&&e.code||'lỗi')+')','warn')};
-  let seeded=false;
-  DB.collection('barges').onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());barges=o;ok(s);scheduleRender();
+  const timer=setTimeout(()=>{if(!online)netCheck()},10000);
+  const ok=s=>{if(!(s&&s.metadata&&s.metadata.fromCache)){if(!online&&!isBargeLink&&!dataReady)setTimeout(()=>{dataReady=true;scheduleRender()},1500);online=true;clearTimeout(timer);setSync('Đồng bộ trực tuyến','on');if(quotaOut){quotaOut=false;$('#banner').innerHTML=''}}};
+  const err=e=>{clearTimeout(timer);if(e&&e.code==='resource-exhausted')return quotaMsg();setSync('Mất kết nối dữ liệu ('+(e&&e.code||'lỗi')+')','warn')};
+  let seeded=false,bgFirst=true;
+  // includeMetadataChanges: nhận tín hiệu "máy chủ đã xác nhận" kể cả khi dữ liệu không đổi (không tốn lượt đọc)
+  const MD=MODE==='firebase'?[{includeMetadataChanges:true}]:[];
+  DB.collection('barges').onSnapshot(...MD,s=>{ok(s);if(!bgFirst&&s.docChanges&&!s.docChanges().length)return;bgFirst=false;const o={};s.docs.forEach(d=>o[d.id]=d.data());barges=o;scheduleRender();
     if(MODE==='firebase'&&!seeded&&!s.metadata.fromCache&&s.empty){seeded=true;DEFAULT_BARGES.forEach((n,i)=>DB.collection('barges').doc(n).set({name:n,type:'Nội bộ',teu:null,order:i}).catch(()=>{}))}},err);
   if(!isBargeLink)DB.collection('status').onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());statuses=o;ok(s);scheduleRender()},err);
   // Tiết kiệm lượt đọc: link sà lan chỉ tải nhật ký của chính sà lan đó; trang điều hành tải 10 tuần gần nhất
   if(isBargeLink){subBargeLogs(F.bid);subscribe._ok=ok;subscribe._err=err}
-  else{const minW=wkKey(Date.now()-6*7*864e5); // 6 tuần: đủ round tuần/tháng
-    DB.collection('logs').where('wk','>=',minW).onSnapshot(s=>{const o={};s.docs.forEach(d=>{const v=d.data();if(v&&v.bid)o[d.id]=v});logs=o;ok(s);if(!s.metadata.fromCache)setTimeout(()=>{dataReady=true;scheduleRender()},1500);scheduleRender()},err)}
+  else{const minW=wkKey(Date.now()-7*864e5);LOADW=minW; // mặc định 2 tuần (tuần này + tuần trước); tuần cũ hơn tải thêm khi cần (ensureLogs)
+    DB.collection('logs').where('wk','>=',minW).onSnapshot(s=>{const o={};s.docs.forEach(d=>{const v=d.data();if(v&&v.bid)o[d.id]=v});liveLogs=o;logs={...OLDLOGS,...o};ok(s);if(!s.metadata.fromCache)setTimeout(()=>{dataReady=true;scheduleRender()},1500);scheduleRender()},err)}
   setTimeout(cleanup,8000); // bỏ theo dõi chat (giao diện chat đã bỏ) – chỉ dọn dẹp định kỳ
 }
-let blUnsub=null,blFor=null;
+let blUnsub=null,blFor=null,blUnsubs=[];
+let LOADW=null,OLDLOGS={},liveLogs={},quotaOut=false;
+function quotaMsg(){quotaOut=true;setSync('Hết lượt đọc miễn phí hôm nay','warn');
+  if(!isBargeLink)$('#banner').innerHTML='<div class="banner"><b>⚠ Firebase đã hết lượt đọc miễn phí hôm nay</b> (gói Spark 50.000 lượt/ngày). Số liệu đang hiện là bản lưu trên máy này, có thể chưa mới nhất. Hệ thống tự hoạt động lại khoảng <b>15:00</b>. Nên đóng bớt các tab điều hành không dùng.</div>'}
+// Sau 10 giây chưa có xác nhận từ máy chủ: hỏi thử máy chủ 1 lần (1 lượt đọc) để biết lý do thật
+function netCheck(){if(online||!DB)return;
+  if(MODE!=='firebase'){setSync('Chưa tải được dữ liệu – đang thử lại…','warn');return}
+  setSync('Đang kiểm tra kết nối…','warn');
+  DB.collection('barges').limit(1).get({source:'server'}).then(()=>{if(!online){online=true;setSync('Đồng bộ trực tuyến','on')}})
+    .catch(e=>{if(e&&e.code==='resource-exhausted')quotaMsg();else setSync('Mạng yếu – chưa kết nối được máy chủ, đang thử lại…','warn');setTimeout(netCheck,120000)})}
+const needWk=off=>wkKey(weekRange(off)[0].getTime()-7*864e5); // tuần cần xem + 1 tuần trước (chuyến bắt đầu từ tuần trước)
+function ensureLogs(minWk){if(!DB||isBargeLink||!LOADW||minWk>=LOADW)return Promise.resolve(true);
+  if(ensureLogs.p)return ensureLogs.p.then(()=>ensureLogs(minWk));
+  const hi=LOADW;const q=MODE==='firebase'?DB.collection('logs').where('wk','>=',minWk).where('wk','<',hi):DB.collection('logs').where('wk','>=',minWk);
+  ensureLogs.busy=true;if(view==='dash')renderDash();
+  return ensureLogs.p=q.get().then(sn=>{sn.docs.forEach(d=>{const v=d.data();if(v&&v.bid&&String(v.wk)<hi)OLDLOGS[d.id]=v});if(minWk<LOADW)LOADW=minWk;logs={...OLDLOGS,...liveLogs};return true})
+    .catch(e=>{if(e&&e.code==='resource-exhausted')quotaMsg();else toast('Chưa tải được số liệu tuần cũ – thử lại sau');return false})
+    .finally(()=>{ensureLogs.p=null;ensureLogs.busy=false;scheduleRender()})}
 let bsUnsub=null;
-function subBargeLogs(bid){if(!DB||!isBargeLink||!bid||blFor===bid)return;blFor=bid;if(blUnsub){try{blUnsub()}catch(e){}}if(bsUnsub){try{bsUnsub()}catch(e){}}logs={};
+function subBargeLogs(bid){if(!DB||!isBargeLink||!bid)return;const wk=wkKey(Date.now()),k=bid+'|'+wk;if(blFor===k)return;const sameB=blFor&&blFor.split('|')[0]===bid;blFor=k;
+  if(blUnsub){try{blUnsub()}catch(e){}}blUnsubs.forEach(u=>{try{u()}catch(e){}});blUnsubs=[];logs={};
+  // chỉ nhật ký tuần này + tuần trước + điều chỉnh của điều hành (3 tài liệu), không tải toàn bộ lịch sử
+  const ids=[bid+'__'+wk,bid+'__'+wkKey(Date.now()-7*864e5),'FIX__'+bid];const seen=new Set();
+  try{ids.forEach(id=>blUnsubs.push(DB.collection('logs').doc(id).onSnapshot(d=>{const v=d&&d.exists!==false&&d.data&&d.data();const o={...logs};if(v)o[id]=v;else delete o[id];logs=o;seen.add(id);subscribe._ok&&subscribe._ok(d);if(seen.size>=ids.length)dataReady=true;scheduleRender()},e=>subscribe._err&&subscribe._err(e))))}
+  catch(e){blUnsubs=[];blUnsub=DB.collection('logs').where('bid','==',bid).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());logs=o;subscribe._ok&&subscribe._ok(s);dataReady=true;scheduleRender()},e=>subscribe._err&&subscribe._err(e))}
+  if(sameB)return; // sang tuần mới: chỉ đổi nhật ký, giữ nguyên listener tình trạng
+  if(bsUnsub){try{bsUnsub()}catch(e){}}
   // chỉ tình trạng của chính sà lan này
   try{bsUnsub=DB.collection('status').doc(bid).onSnapshot(d=>{statuses={};const v=d&&d.exists!==false&&d.data&&d.data();if(v)statuses[bid]=v;subscribe._ok&&subscribe._ok(d);scheduleRender()},e=>subscribe._err&&subscribe._err(e))}
   catch(e){bsUnsub=DB.collection('status').onSnapshot(s=>{const o={};s.docs.forEach(x=>o[x.id]=x.data());statuses=o;scheduleRender()})}
-  blUnsub=DB.collection('logs').where('bid','==',bid).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());logs=o;subscribe._ok&&subscribe._ok(s);dataReady=true;scheduleRender()},e=>subscribe._err&&subscribe._err(e))}
+}
 async function init(){
   setView(isBargeLink?'barge':(location.hash.slice(1)||'barge'));
   if(window.claude&&typeof window.claude.use==='function'){
