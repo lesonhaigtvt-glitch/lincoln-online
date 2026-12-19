@@ -423,7 +423,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <details class="pmbox" id="crBox"><summary>🚢 Danh mục hãng tàu <span class="sub" id="crCount"></span></summary><div id="crBook"></div></details>
       <details class="pmbox" id="tpBox"><summary>📐 Mẫu bảng <span class="sub" id="tpCount"></span></summary><div id="tpBook"></div></details>
       <details class="pmbox" id="pmBox"><summary>✉ Danh bạ email cảng <span class="sub" id="pmCount"></span></summary><div id="pmBook"></div></details>
-      <div class="appver">Phiên bản 19/12/2026 09:15 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 19/12/2026 09:25 · <span id="syncMode"></span></div>
     </div>
   </section>
   <section id="v-fleet" hidden>
@@ -850,7 +850,7 @@ document.addEventListener('input',e=>{if(F.legPend&&(e.target.id==='legD'||e.tar
 function legOf(){if(F.s!=='Di chuyển'||F.c==='Ballast')return null;const c=cur(F.bid);
   const fl=routeSort(F.fl,F.c),left=fl.filter(p=>!(F.ldone||[]).includes(p));
   if(fl.length>1&&(F.ldone||[]).length&&left.length)return {leg:'load',port:F.lat&&left.includes(F.lat)?F.lat:left[0]};
-  if(c&&(UNLOAD_ST.includes(c.s)||c.leg==='unload')&&F.tl.length>1&&F.at&&!(F.done||[]).includes(F.at)&&!(UNLOAD_ST.includes(c.s)&&c.at===F.at))return {leg:'unload',port:F.at};
+  if(c&&(UNLOAD_ST.includes(c.s)||c.leg==='unload'||(c.s==='Di chuyển'&&(F.done||[]).length))&&F.tl.length>1&&F.at&&!(F.done||[]).includes(F.at)&&!(UNLOAD_ST.includes(c.s)&&c.at===F.at))return {leg:'unload',port:F.at};
   return null}
 function portPicker(sel,key,groups){
   return groups.map(id=>RBY[id]).map(r=>`<div class="portGroup"><div class="rg">${esc(r.name)}</div><div class="btns">${r.ports.map(p=>{const i=(sel.length>1?routeSort(sel,F.c):sel).indexOf(p);return `<button class="btn ${i>=0?'on':''}" data-k="${key}" data-p="${esc(p)}">${i>=0&&sel.length>1?`<sup>${i+1}</sup> `:''}${esc(p)}</button>`}).join('')}</div></div>`).join('');
