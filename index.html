@@ -149,6 +149,9 @@ aside.chat.open{display:flex}
 .crw{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.crc{display:inline-flex;align-items:center;gap:2px;background:#EEF3F8;color:#2B4C6F;font-weight:700;border:1px solid #C9D8E8;border-radius:999px;padding:3px 4px 3px 10px;font-size:12.5px}.crc button{border:0;background:transparent;color:#7A93AD;cursor:pointer;font:inherit;padding:0 5px;border-radius:999px}.crc button:hover{color:#2B4C6F;background:#DCE7F2}.crc.arm{background:#5B6B7C;border-color:#5B6B7C;color:#fff}.crc.arm button{color:#fff}.cradd{display:inline-flex;gap:6px;margin-left:6px}.cradd input{width:150px;font:inherit;font-size:13px;border:1px solid var(--line2);border-radius:8px;padding:5px 8px;text-transform:uppercase}
 details.fold>summary{cursor:pointer;list-style:none;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::before{content:'▸';color:var(--text2);font-size:13px;width:12px}details.fold[open]>summary::before{content:'▾'}details.fold[open]>summary{margin-bottom:12px}details.fold>summary:hover{color:var(--accent)}
 .fwho{text-align:right;font-size:13px;color:var(--text2);margin:0 2px 10px}
+.lnh{font-size:13.5px;font-weight:700;color:var(--navy,#0B2545);margin:14px 0 6px}.lnz{border:2px dashed var(--line2);border-radius:10px;padding:12px;text-align:center}.lnz.on{border-color:var(--accent);background:var(--accent-soft)}
+.lnf{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;background:#fff}.lnf .nm{font-weight:700;font-size:13px;word-break:break-all}.lnf .rw{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.lnf select,.lnf input{font:inherit;font-size:14px;border:1px solid var(--line2);border-radius:8px;padding:8px;flex:1 1 150px;min-width:0;background:#fff}.lnf input.q{flex-basis:100%;font-weight:700}.lnf select[data-k=code]{flex:2 1 200px}
+.lnd{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.lnpre{white-space:pre-wrap;word-break:break-word;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:13.5px}
 .appver{margin-top:8px;font-size:11px;color:#9AA6B2;text-align:right}
 .tpf{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}.tpf label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.tpf label.ck{flex-direction:row;align-items:center;gap:6px;font-weight:500}.tpf input:not([type=checkbox]):not([type=color]){font:inherit;font-weight:400;border:1px solid var(--line2);border-radius:8px;padding:6px 9px;min-width:180px}.tpf input[type=color]{width:54px;height:34px;border:1px solid var(--line2);border-radius:8px;padding:2px;background:#fff}
 .tpcols{max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:8px}.tpcols table{border-collapse:collapse;width:100%;font-size:12.5px}.tpcols th{position:sticky;top:0;background:#F3F7FB;color:var(--text2);font-weight:600;padding:6px;text-align:left;z-index:1}.tpcols td{border-top:1px solid var(--line);padding:4px 6px}.tpcols td.kn{color:var(--text2);white-space:nowrap}.tpcols tr.off td:not(:first-child){opacity:.45}.tpcols input:not([type=checkbox]),.tpcols select{font:inherit;font-size:12.5px;border:1px solid var(--line2);border-radius:6px;padding:3px 6px}.tpcols .btn.small{padding:2px 7px}
@@ -416,6 +419,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
         <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
           <button class="btn small" id="plAdd">＋ Thêm dòng</button>
           <button class="btn small primary" id="plMail">✉ Gửi email cảng</button>
+          <button class="btn small primary" id="plList">📦 Gửi list nhập</button>
           <button class="btn small" id="plCopy">📋 Copy bảng</button>
           <button class="btn small" id="plHist">🕘 Lịch sử</button>
           <button class="btn small danger" id="plClear">🗑 Xoá hết</button></span></h2>
@@ -423,7 +427,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 19/12/2026 19:00 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 20/12/2026 15:30 · <span id="syncMode"></span></div>
     </div>
   </section>
   <section id="v-fleet" hidden>
@@ -1841,6 +1845,99 @@ $('#plMail').onclick=async()=>{pdFlush();if(DB&&!liveStart.on)await pmLoad();con
     const m=pmMailHtml(x.p,x.rows);try{if(!window.ClipboardItem)throw 0;await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([m.h],{type:'text/html'}),'text/plain':new Blob([m.txt],{type:'text/plain'})})])}catch(err){o.remove();return plCopyOut(m)}
     pmOpenMail(x.p,x.rows);await pdAddVer('sent',x.rows,[x.p.name],[x.p.name]);
     const it=b.closest('.it');if(!it.querySelector('.ok'))b.insertAdjacentHTML('beforebegin','<span class="ok">✓ đã gửi</span>');b.textContent='Gửi lại';toast(`Đã mở Outlook cho ${x.p.name} – bấm Ctrl+V vào thân email`)}};
+// ===================== GỬI LIST NHẬP (file Excel đã xếp ở Cái Mép) =====================
+// File đọc ngay trên máy này (thư viện SheetJS, chỉ tải khi mở tính năng). Không đưa file lên máy chủ, không tốn lượt đọc Firebase.
+const LN_DEST=[['SWC LB','LB','Dear LB',/\bLB\b|LONG ?BINH|SWC/i],['VICT','VICT','Dear VICT',/VICT/i],['ICD Sotrans','ICD Sotrans','Dear ICD Sotrans',/SOTRANS|ICD/i]];
+const LN_PORTS=['TCIT','TCTT','CMIT','SSIT','GML','PAP','ODA','H.Thái'];
+const LN_ALIAS={HDM:'HMM'}; // mã hãng trong file → tên viết trong email
+const LN_CONT=/^(container ?no\.?|container ?number|unit nbr)$/i;
+const LN_CAR=[/^line ?op(er)?$/i,/^line operator$/i,/^line oper\/ ?agent$/i,/^carrier loading$/i,/^agent$/i,/^opr$/i,/^carrier$/i];
+const LN_SIZ=[/iso/i,/^container type$/i,/^size$/i,/^length$/i];
+let LN={files:[],dest:null};
+function lnLib(){if(window.XLSX)return Promise.resolve();return lnLib.p||(lnLib.p=loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js').catch(e=>{lnLib.p=null;throw e}))}
+const lnKey=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'D').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/([A-Z])0+(\d)/g,'$1$2');
+const lnQty=a=>a[0]+'/'+a[1]+(a[2]?'/'+a[2]:'');
+const lnFmt=(res,ord)=>ord.map(c=>lnQty(res[c])+' '+c).join(' + ');
+function lnParse(buf){const wb=XLSX.read(buf,{type:'array'});
+  for(const sn of wb.SheetNames){const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:false,defval:''});
+    const hr=rows.slice(0,40).findIndex(r=>r.some(v=>LN_CONT.test(String(v).trim())));if(hr<0)continue;
+    const h=rows[hr].map(v=>String(v).trim());const ci=h.findIndex(c=>LN_CONT.test(c));
+    const pick=ps=>{for(const p of ps){const i=h.findIndex(c=>p.test(c));if(i>=0)return i}return -1};
+    const ca=pick(LN_CAR),si=pick(LN_SIZ),bi=h.findIndex(c=>/^barge$/i.test(c));
+    const res={},ord=[];let n=0,bad=0,barge='';
+    rows.slice(hr+1).forEach(r=>{const cn=String(r[ci]||'').trim().toUpperCase();if(!/^[A-Z]{4}\d{6,7}$/.test(cn))return;n++;
+      let car=ca>=0?String(r[ca]||'').trim().toUpperCase():'';car=LN_ALIAS[car]||car||'?';
+      const s=si>=0?String(r[si]||'').trim().toUpperCase():'';const z=/^(20|40|45)$/.test(s)?{20:0,40:1,45:2}[s]:{'2':0,'4':1,'L':2,'9':2}[s[0]];
+      if(z===undefined){bad++;return}
+      if(!res[car]){res[car]=[0,0,0];ord.push(car)}res[car][z]++;if(bi>=0&&!barge)barge=String(r[bi]||'').trim()});
+    if(n)return {n,bad,res,ord,barge}}
+  return {err:'Không tìm thấy danh sách container trong file'}}
+function lnGuessBarge(nm){const k=lnKey(nm);if(!k)return '';for(const [c,[n]] of Object.entries(PL_DIR))if(lnKey(n)===k||lnKey(c)===k)return c;return ''}
+function lnGuessPort(fn){const u=lnKey(fn);return LN_PORTS.find(p=>u.includes(lnKey(p)))||''}
+async function lnAdd(list){try{await lnLib()}catch(e){return toast('Không tải được bộ đọc Excel – kiểm tra mạng rồi thử lại')}
+  for(const file of list){if(!/\.xlsx?$/i.test(file.name)){toast('Bỏ qua '+file.name+' (không phải file Excel)');continue}
+    let r;try{r=lnParse(await file.arrayBuffer())}catch(e){r={err:'File bị lỗi hoặc có mật khẩu'}}
+    const f={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),file,name:file.name,...r,code:'',port:lnGuessPort(file.name)};
+    if(!f.err){f.code=lnGuessBarge(f.barge);f.auto=lnFmt(f.res,f.ord);f.txt=f.auto}LN.files.push(f)}
+  lnRender()}
+function lnBargeOpts(sel){const L=[...Object.entries(PL_DIR).map(([c,[n]])=>[c,n]),...bargeList().filter(b=>!PL_DIR[String(b.name).toUpperCase()]).map(b=>[String(b.name).toUpperCase(),String(b.name)])];
+  return `<option value="">— chọn sà lan —</option>`+L.map(([c,n])=>`<option value="${esc(c)}"${c===sel?' selected':''}>${esc(c)} – ${esc(n)}</option>`).join('')}
+function lnBook(){const d=LN_DEST.find(x=>x[0]===LN.dest);if(!d)return null;const want=lsGet('salan.lnBook',{})[d[0]];
+  return PM.ports.find(p=>p.name===want)||(want===''?null:PM.ports.find(p=>d[3].test(p.name)))||null}
+function lnBuild(){const d=LN_DEST.find(x=>x[0]===LN.dest);const ok=LN.files.filter(f=>!f.err&&f.code&&f.port&&String(f.txt||'').trim());
+  const G=[];ok.forEach(f=>{let g=G.find(x=>x.code===f.code);if(!g)G.push(g={code:f.code,ps:[]});let p=g.ps.find(x=>x.port===f.port);if(!p)g.ps.push(p={port:f.port,fs:[]});p.fs.push(f)});
+  const part=p=>{if(p.fs.every(f=>f.txt===f.auto)){const res={},ord=[];p.fs.forEach(f=>f.ord.forEach(c=>{if(!res[c]){res[c]=[0,0,0];ord.push(c)}f.res[c].forEach((v,i)=>res[c][i]+=v)}));return lnFmt(res,ord)}
+    return p.fs.map(f=>f.txt.trim()).join(' + ')};
+  const lines=G.map((g,i)=>`${i+1}. ${dirName(g.code)||g.code} : ${g.ps.map(p=>part(p)+' ('+p.port+')').join(' + ')}`);
+  return {d,n:G.length,subj:d?`CM ===> ${d[1]}, ${G.map(g=>g.code).join(', ')}`:'',body:d?[d[2],'List nhập',...lines].join('\n'):'',files:ok.map(f=>f.file),miss:LN.files.filter(f=>!f.err&&(!f.code||!f.port)).length}}
+function lnPreview(o){const b=lnBuild(),bk=lnBook(),el=o.querySelector('#lnOut');if(!el)return;
+  if(!b.d){el.innerHTML='<div class="sub">Chọn cảng dỡ để xem email.</div>';return}
+  const to=bk?pmTos(bk):[],cc=bk?pmCCs(bk):[...new Set([PM_ALWAYS_CC,...pmMails(PM.cc)].map(x=>x.toLowerCase()))];
+  el.innerHTML=`${b.miss?`<div class="warnbox">Còn ${b.miss} file chưa chọn sà lan hoặc cảng xếp – file đó chưa được đưa vào email.</div>`:''}
+    <div class="sub">Tiêu đề</div><div class="lnpre"><b>${esc(b.subj)}</b></div><div class="sub" style="margin-top:6px">Nội dung</div><div class="lnpre">${esc(b.body)}</div>
+    <div class="sub" style="margin-top:6px">To: ${to.length?esc(to.join('; ')):'<b style="color:var(--s8)">chưa có – chọn danh bạ ở bước 3</b>'}<br>CC: ${esc(cc.join('; ')||'—')}</div>
+    <div class="lnd" style="margin-top:10px"><button class="btn primary" data-ln="mail" ${b.n?'':'disabled'}>✉ Mở email</button>${navigator.canShare&&b.files.length&&navigator.canShare({files:b.files})?`<button class="btn" data-ln="share" ${b.n?'':'disabled'}>📤 Chia sẻ kèm file</button>`:''}
+    <button class="btn small" data-ln="cto" ${to.length?'':'disabled'}>📋 Copy To</button><button class="btn small" data-ln="ccc">📋 Copy CC</button><button class="btn small" data-ln="cbody" ${b.n?'':'disabled'}>📋 Copy nội dung</button></div>
+    <div class="sub" style="margin-top:6px">✉ Mở email: Outlook mở email mới đã điền người nhận, tiêu đề, nội dung → bấm 📎 gắn ${b.files.length} file Excel rồi gửi.${navigator.canShare?' 📤 Chia sẻ kèm file: gửi luôn file sang Outlook, có thể phải dán người nhận (Copy To / Copy CC).':''}</div>`}
+function lnRender(){const o=LN.o;if(!o||!o.isConnected)return;const bk=lnBook();
+  o.querySelector('#lnFiles').innerHTML=LN.files.length?LN.files.map(f=>`<div class="lnf" data-f="${f.id}"><div class="rw" style="margin:0;align-items:center"><span class="nm" style="flex:1">📄 ${esc(f.name)}</span><button class="tedit" data-ln="del" title="Bỏ file">✕</button></div>
+    ${f.err?`<div class="warnbox" style="margin:6px 0 0">${esc(f.err)}</div>`:`<div class="sub">${f.n} container${f.bad?` · <b style="color:var(--s8)">${f.bad} cont không rõ cỡ</b>`:''}${f.barge?' · sà lan trong file: '+esc(f.barge):''}</div>
+    <div class="rw"><select data-k="code">${lnBargeOpts(f.code)}</select><select data-k="port"><option value="">— cảng xếp —</option>${LN_PORTS.map(p=>`<option${p===f.port?' selected':''}>${esc(p)}</option>`).join('')}</select>
+    <input class="q" data-k="txt" value="${esc(f.txt)}" title="Sản lượng 20/40/45 theo hãng – sửa được"></div>`}</div>`).join(''):'<div class="sub">Chưa có file nào.</div>';
+  o.querySelector('#lnDest').innerHTML=LN_DEST.map(([n])=>`<button class="btn ${LN.dest===n?'on':''}" data-dest="${esc(n)}">${esc(n)}</button>`).join('')+
+    (LN.dest?`<div style="flex-basis:100%;margin-top:6px" class="sub">Người nhận theo danh bạ: <select data-k="book" style="font:inherit;border:1px solid var(--line2);border-radius:8px;padding:6px"><option value="">— không chọn —</option>${PM.ports.map(p=>`<option${bk&&bk.name===p.name?' selected':''}>${esc(p.name)}</option>`).join('')}</select>${PM.ports.length?'':' (danh bạ email cảng đang trống – thêm ở tab Danh mục)'}</div>`:'');
+  lnPreview(o)}
+function lnOpen(){pdFlush&&pdFlush();if(DB&&!PM.loaded&&!liveStart.on)pmLoad().then(()=>lnRender());lnLib().catch(()=>{});
+  const o=LN.o=modal(`<h3 style="margin:0 0 4px">📦 Gửi list nhập</h3><div class="sub" style="margin-bottom:8px">File chỉ đọc trên máy này, không đưa lên máy chủ.</div>
+    <div class="lnh">1. Chọn file Excel</div><div class="lnz" id="lnZone"><label class="btn primary" style="display:inline-block">📎 Chọn file<input type="file" id="lnIn" multiple accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
+      <div class="sub" style="margin-top:6px">Điện thoại: trong Outlook bấm "Lưu tệp đính kèm" trước, rồi chọn file ở ứng dụng Tệp. Máy tính: chọn file hoặc kéo thả vào khung này.</div></div>
+    <div class="lnh">2. Chọn sà lan và cảng xếp cho từng file</div><div id="lnFiles"></div>
+    <div class="lnh">3. Chọn cảng dỡ</div><div class="lnd" id="lnDest"></div>
+    <div class="lnh">4. Gửi email</div><div id="lnOut"></div>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><button class="btn small" data-ln="reset">↺ Làm lại từ đầu</button><button class="btn" data-mclose>Đóng</button></div>`);
+  const mb=o.querySelector('.mbox');mb.style.width='min(660px,96vw)';mb.style.maxHeight='92vh';mb.style.overflow='auto';
+  o.querySelector('#lnIn').onchange=e=>{const l=[...e.target.files];e.target.value='';lnAdd(l)};
+  const z=o.querySelector('#lnZone');z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('on')});z.addEventListener('dragleave',()=>z.classList.remove('on'));
+  z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('on');lnAdd([...e.dataTransfer.files])});
+  o.addEventListener('change',e=>{const t=e.target,k=t.dataset.k;if(!k)return;if(k==='book'){const m=lsGet('salan.lnBook',{});m[LN.dest]=t.value;try{localStorage.setItem('salan.lnBook',JSON.stringify(m))}catch(x){}lnRender();return}
+    const f=LN.files.find(x=>x.id===t.closest('[data-f]')?.dataset.f);if(!f)return;f[k]=t.value;if(k!=='txt')lnRender();else lnPreview(o)});
+  o.addEventListener('input',e=>{const t=e.target;if(t.dataset.k!=='txt')return;const f=LN.files.find(x=>x.id===t.closest('[data-f]')?.dataset.f);if(f){f.txt=t.value;lnPreview(o)}});
+  o.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.dest){LN.dest=b.dataset.dest;lnRender();return}
+    const a=b.dataset.ln;if(!a)return;const B=lnBuild(),bk=lnBook();
+    const to=bk?pmTos(bk):[],cc=bk?pmCCs(bk):[...new Set([PM_ALWAYS_CC,...pmMails(PM.cc)].map(x=>x.toLowerCase()))];
+    const cp=async(t,m)=>{try{await navigator.clipboard.writeText(t);toast(m)}catch(x){showText(t)}};
+    if(a==='del'){LN.files=LN.files.filter(x=>x.id!==b.closest('[data-f]').dataset.f);lnRender()}
+    else if(a==='reset'){LN.files=[];LN.dest=null;lnRender()}
+    else if(a==='cto')cp(to.join('; '),'Đã copy người nhận (To)');
+    else if(a==='ccc')cp(cc.join('; '),'Đã copy CC');
+    else if(a==='cbody')cp(B.subj+'\n\n'+B.body,'Đã copy tiêu đề và nội dung');
+    else if(a==='mail'){const url=`mailto:${to.join(';')}?${cc.length?'cc='+encodeURIComponent(cc.join(';'))+'&':''}subject=${encodeURIComponent(B.subj)}&body=${encodeURIComponent(B.body.replace(/\n/g,'\r\n')+'\r\n')}`;
+      const l=document.createElement('a');l.href=url;l.style.display='none';document.body.appendChild(l);l.click();setTimeout(()=>l.remove(),500);toast('Đã mở email – nhớ gắn '+B.files.length+' file Excel')}
+    else if(a==='share'){try{await navigator.share({files:B.files,title:B.subj,text:B.body})}catch(x){if(x&&x.name!=='AbortError')toast('Không chia sẻ được: '+(x.message||x))}}
+  });
+  lnRender()}
+$('#plList').onclick=lnOpen;
 async function plCopyOut({h,txt}){
   try{if(!window.ClipboardItem)throw 0;await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([h],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);toast('Đã copy bảng kế hoạch – dán (Ctrl+V) vào email')}
   catch(e){const o=modal(`<h3 style="margin:0 0 6px">Copy bảng kế hoạch</h3><div class="sub" style="margin-bottom:8px">Bôi đen bảng bên dưới (hoặc nhấn Ctrl+A trong khung) rồi Ctrl+C, dán vào email.</div><div id="plPrev" contenteditable="true" style="overflow:auto;max-height:60vh;border:1px solid var(--line);padding:8px;background:#fff">${h}</div><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary" data-mclose>Đóng</button></div>`);
