@@ -427,7 +427,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 20/12/2026 16:00 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 20/12/2026 16:15 · <span id="syncMode"></span></div>
     </div>
   </section>
   <section id="v-fleet" hidden>
@@ -449,7 +449,8 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
     <div id="addCard" style="margin-bottom:14px">
       <h3 style="margin-top:0">Thêm sà lan</h3>
       <div class="row">
-        <div class="field"><label>Tên sà lan</label><input id="nName" placeholder="VD: S30"></div>
+        <div class="field"><label>Mã sà lan</label><input id="nName" placeholder="VD: S30" style="width:110px"></div>
+        <div class="field"><label>Tên sà lan</label><input id="nFull" placeholder="VD: SOWATCO 30" style="width:200px"></div>
         <div class="field"><label>Loại hình</label><select id="nType"><option>Nội bộ</option><option>Vendor</option></select></div>
         <div class="field"><label>Sức chở (TEU)</label><input id="nTeu" type="number" min="0" style="width:110px"></div>
         <button class="btn primary" id="addBtn" style="align-self:flex-end">Thêm</button>
@@ -1463,7 +1464,8 @@ const PL_DIR={"S10":["SOWATCO 10","0917.593.510"],"S11":["SOWATCO 11","0917.593.
 // SĐT: ưu tiên Danh mục sà lan (dùng chung mọi máy) → bản sửa tay trên máy này → danh bạ gốc
 const catBarge=c=>c?Object.values(barges).find(x=>x&&x.name&&String(x.name).toUpperCase()===c):null;
 const catPh=b=>b?(b.phone!=null?b.phone:(PLP[String(b.name).toUpperCase()]??(PL_DIR[String(b.name).toUpperCase()]||[])[1]??'')):'';
-const dirName=c=>(c&&(PLN[c]||(PL_DIR[c]||[])[0]))||'',dirPh=c=>{if(!c)return '';const b=catBarge(c);if(b&&b.phone!=null)return b.phone;return PLP[c]||(PL_DIR[c]||[])[1]||''};
+const catName=b=>b?((b.fullName!=null&&String(b.fullName).trim()!=='')?b.fullName:(PLN[String(b.name).toUpperCase()]||(PL_DIR[String(b.name).toUpperCase()]||[])[0]||'')):'';
+const dirName=c=>{if(!c)return '';const b=catBarge(c);if(b&&b.fullName!=null&&String(b.fullName).trim()!=='')return b.fullName;return PLN[c]||(PL_DIR[c]||[])[0]||''},dirPh=c=>{if(!c)return '';const b=catBarge(c);if(b&&b.phone!=null)return b.phone;return PLP[c]||(PL_DIR[c]||[])[1]||''};
 PL.rows.forEach(r=>{r._pc=r.code||''});
 const plNew=()=>({code:'',name:'',from:'',to:'',etaT:'',etaD:(window.PD&&PD.day&&PD.day!==dKey(new Date()))?dVN(PD.day):plToday(),q:{},remark:'',warn:''});
 PL.rows.forEach(r=>{if(r.eta&&!r.etaD){const d=new Date(r.eta);if(!isNaN(d)){r.etaT=hm(d);r.etaD=`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`}}delete r.eta;delete r.berth;if(!r.etaD)r.etaD=plToday()});
@@ -1880,7 +1882,7 @@ async function lnAdd(list){try{await lnLib()}catch(e){return toast('Không tải
     const f={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),file,name:file.name,...r,code:'',port:lnGuessPort(file.name)};
     if(!f.err){f.code=lnGuessBarge(f.barge);f.auto=lnFmt(f.res,f.ord);f.txt=f.auto}LN.files.push(f)}
   lnRender()}
-function lnBargeOpts(sel){const L=[...Object.entries(PL_DIR).map(([c,[n]])=>[c,n]),...bargeList().filter(b=>!PL_DIR[String(b.name).toUpperCase()]).map(b=>[String(b.name).toUpperCase(),String(b.name)])];
+function lnBargeOpts(sel){const L=[...Object.keys(PL_DIR),...bargeList().map(b=>String(b.name).toUpperCase()).filter(c=>!PL_DIR[c])].map(c=>[c,dirName(c)||c]);
   return `<option value="">— chọn sà lan —</option>`+L.map(([c,n])=>`<option value="${esc(c)}"${c===sel?' selected':''}>${esc(c)} – ${esc(n)}</option>`).join('')}
 function lnBook(){const d=LN_DEST.find(x=>x[0]===LN.dest);if(!d)return null;const want=lsGet('salan.lnBook',{})[d[0]];
   return PM.ports.find(p=>p.name===want)||(want===''?null:PM.ports.find(p=>d[3].test(p.name)))||null}
@@ -2103,8 +2105,9 @@ function renderFleet(){
   const ns=list.filter(b=>b.standby).length;
   $('#fleetSub').textContent=`${list.length} sà lan${ns?` · ${ns} đang Standby (ẩn khỏi hệ thống)`:''}`;
   $('#addCard').hidden=!canAdmin;
-  let h=`<tr><th>Tên</th><th>Loại hình</th><th title="Số điện thoại hiện ở cột CẢNH BÁO trong tab Kế hoạch">SĐT Cảnh báo</th><th>Sức chở (TEU)</th><th>Người tạo</th><th>Tình trạng</th><th title="Tích để tạm ngưng khai thác: sà lan bị ẩn khỏi trang cập nhật, bản đồ và chỉ số">Standby</th>${canAdmin?'<th></th>':''}</tr>`;
+  let h=`<tr><th>Mã</th><th title="Tên đầy đủ – dùng cho cột BARGE ở tab Kế hoạch và email Gửi list nhập">Tên sà lan</th><th>Loại hình</th><th title="Số điện thoại hiện ở cột CẢNH BÁO trong tab Kế hoạch">SĐT Cảnh báo</th><th>Sức chở (TEU)</th><th>Người tạo</th><th>Tình trạng</th><th title="Tích để tạm ngưng khai thác: sà lan bị ẩn khỏi trang cập nhật, bản đồ và chỉ số">Standby</th>${canAdmin?'<th></th>':''}</tr>`;
   list.forEach(b=>{const c=cur(b.id);h+=`<tr class="${b.standby?'sbyRow':''}"><td><b>${esc(b.name)}</b></td>
+    <td>${canAdmin?`<input type="text" style="width:190px" data-fn="${esc(b.id)}" value="${esc(catName(b))}" placeholder="—">`:(esc(catName(b))||'—')}</td>
     <td>${canAdmin?`<select data-type="${esc(b.id)}"><option ${b.type==='Nội bộ'?'selected':''}>Nội bộ</option><option ${b.type==='Vendor'?'selected':''}>Vendor</option></select>`:esc(b.type)}</td>
     <td>${canAdmin?`<input type="text" inputmode="tel" style="width:130px" data-ph="${esc(b.id)}" value="${esc(catPh(b))}" placeholder="—">`:(esc(catPh(b))||'—')}</td>
     <td>${canAdmin?`<input type="number" min="0" style="width:90px" data-teu="${esc(b.id)}" value="${b.teu??''}" placeholder="—">`:(b.teu||'—')}</td>
@@ -2124,13 +2127,17 @@ $('#addBtn').onclick=async()=>{
   const id=slug(name);if(!id)return toast('Tên không hợp lệ');if(barges[id])return toast('Sà lan '+name+' đã có');
   const teu=$('#nTeu').value===''?null:Math.max(0,+$('#nTeu').value);
   if(!editor)return toast('Nhập tên người cập nhật trước');
-  try{await bargeWrite(id,{name,type:$('#nType').value,teu,order:Date.now(),createdBy:editor,createdAt:Date.now()});$('#nName').value='';$('#nTeu').value='';toast('Đã thêm '+name)}catch(e){}
+  const fullName=$('#nFull').value.trim()||null;
+  try{await bargeWrite(id,{name,fullName,type:$('#nType').value,teu,order:Date.now(),createdBy:editor,createdAt:Date.now()});$('#nName').value='';$('#nFull').value='';$('#nTeu').value='';toast('Đã thêm '+name)}catch(e){}
 };
 $('#fleetTable').addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.type)bargeWrite(t.dataset.type,{type:t.value}).catch(()=>{});
   if(t.dataset.sby){const id=t.dataset.sby;bargeWrite(id,{standby:t.checked}).then(()=>toast(bName(id)+(t.checked?' đã Standby – ẩn khỏi hệ thống':' đã đưa vào khai thác lại'))).catch(()=>{})}
   if(t.dataset.teu!==undefined){const v=t.value===''?null:Math.max(0,+t.value);bargeWrite(t.dataset.teu,{teu:v}).catch(()=>{})}
+  if(t.dataset.fn!==undefined){const id=t.dataset.fn,b=barges[id];if(!b)return;const code=String(b.name).toUpperCase(),old=catName(b),v=t.value.trim();t.value=v;
+    bargeWrite(id,{fullName:v}).then(()=>{delete PLN[code];const nv=v||dirName(code);let n=0;PL.rows.forEach(r=>{if((r.code||'').toUpperCase()===code&&(!r.name||r.name===old)){r.name=nv;n++}});
+      plSave();if(typeof renderPlan==='function')renderPlan();toast(`Đã lưu tên ${b.name}`+(nv?`: ${nv}`:'')+(n?` · cập nhật ${n} dòng trong Kế hoạch`:''))}).catch(()=>{})}
   if(t.dataset.ph!==undefined){const id=t.dataset.ph,b=barges[id];if(!b)return;const code=String(b.name).toUpperCase(),old=catPh(b),v=t.value.trim();t.value=v;
     bargeWrite(id,{phone:v}).then(()=>{delete PLP[code];let n=0;PL.rows.forEach(r=>{if((r.code||'').toUpperCase()===code&&(!r.warn||r.warn===old)){r.warn=v;n++}});
       plSave();if(typeof renderPlan==='function')renderPlan();toast(`Đã lưu SĐT ${b.name}`+(n?` · cập nhật ${n} dòng trong Kế hoạch`:''))}).catch(()=>{})}
