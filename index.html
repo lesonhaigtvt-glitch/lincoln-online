@@ -150,7 +150,7 @@ aside.chat.open{display:flex}
 details.fold>summary{cursor:pointer;list-style:none;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::before{content:'▸';color:var(--text2);font-size:13px;width:12px}details.fold[open]>summary::before{content:'▾'}details.fold[open]>summary{margin-bottom:12px}details.fold>summary:hover{color:var(--accent)}
 .fwho{text-align:right;font-size:13px;color:var(--text2);margin:0 2px 10px}
 .lnh{font-size:13.5px;font-weight:700;color:var(--navy,#0B2545);margin:14px 0 6px}.lnz{border:2px dashed var(--line2);border-radius:10px;padding:12px;text-align:center}.lnz.on{border-color:var(--accent);background:var(--accent-soft)}
-.lnf{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;background:#fff}.lnf .nm{font-weight:700;font-size:13px;word-break:break-all}.lnf .rw{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.lnf select,.lnf input{font:inherit;font-size:14px;border:1px solid var(--line2);border-radius:8px;padding:8px;flex:1 1 150px;min-width:0;background:#fff}.lnf input.q{flex-basis:100%;font-weight:700}.lnf select[data-k=code]{flex:2 1 200px}
+.lnf{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;background:#fff}.lnf .nm{font-weight:700;font-size:13px;word-break:break-all}.lnf .rw{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.lnf select,.lnf input{font:inherit;font-size:14px;border:1px solid var(--line2);border-radius:8px;padding:8px;flex:1 1 150px;min-width:0;background:#fff}.lnf input.q{flex-basis:100%;font-weight:700}.lnf input.cd{flex:1 1 130px;text-transform:uppercase;font-weight:700}.lnf .bn{flex-basis:100%;font-size:12.5px;color:var(--text2);margin-top:-2px}.lnf .bn:empty{display:none}
 .lnd{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.lnpre{white-space:pre-wrap;word-break:break-word;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:13.5px}
 .appver{margin-top:8px;font-size:11px;color:#9AA6B2;text-align:right}
 .tpf{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}.tpf label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.tpf label.ck{flex-direction:row;align-items:center;gap:6px;font-weight:500}.tpf input:not([type=checkbox]):not([type=color]){font:inherit;font-weight:400;border:1px solid var(--line2);border-radius:8px;padding:6px 9px;min-width:180px}.tpf input[type=color]{width:54px;height:34px;border:1px solid var(--line2);border-radius:8px;padding:2px;background:#fff}
@@ -427,7 +427,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 20/12/2026 16:15 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 20/12/2026 16:30 · <span id="syncMode"></span></div>
     </div>
   </section>
   <section id="v-fleet" hidden>
@@ -1827,7 +1827,7 @@ function papHtml(rows,port){const F='font-family:Calibri,Arial,sans-serif;',B=`b
 function pmMailHtml(p,rows){const g=pmFill(p.greet,rows).split('\n').map(l=>`<div style="font-family:'Aptos Display',Aptos,Calibri,Arial,sans-serif;font-size:11pt;margin:0"><font face="Aptos Display">${l.trim()?esc(l):'&nbsp;'}</font></div>`).join('');
   const T=tplById(p.tpl)||TPL_STD,t=tplHtml(T,rows);
   const txt=pmFill(p.greet,rows)+'\n\n'+tplTxt(T,rows);
-  return {h:g+'<div>&nbsp;</div>'+t+'<div>&nbsp;</div>',txt}}
+  return {h:g+'<div>&nbsp;</div>'+t,txt}} // không thêm dòng trống cuối: Outlook đã có sẵn 1 dòng trống trước chữ ký
 const pmCCs=p=>[...new Set([PM_ALWAYS_CC,...pmMails(PM.cc),...pmMails(p.cc)].map(x=>x.toLowerCase()))];
 const pmTos=p=>{const c=pmCCs(p);return pmMails(p.to).filter(x=>!c.includes(x.toLowerCase()))};
 function pmOpenMail(p,rows){const to=pmTos(p).join(';'),cc=pmCCs(p).join(';');
@@ -1882,6 +1882,7 @@ async function lnAdd(list){try{await lnLib()}catch(e){return toast('Không tải
     const f={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),file,name:file.name,...r,code:'',port:lnGuessPort(file.name)};
     if(!f.err){f.code=lnGuessBarge(f.barge);f.auto=lnFmt(f.res,f.ord);f.txt=f.auto}LN.files.push(f)}
   lnRender()}
+const lnBn=c=>c?(dirName(c)?'🚢 '+esc(dirName(c)):'⚠ Mã '+esc(c)+' chưa có trong danh mục – email sẽ ghi đúng mã này'):'';
 function lnBargeOpts(sel){const L=[...Object.keys(PL_DIR),...bargeList().map(b=>String(b.name).toUpperCase()).filter(c=>!PL_DIR[c])].map(c=>[c,dirName(c)||c]);
   return `<option value="">— chọn sà lan —</option>`+L.map(([c,n])=>`<option value="${esc(c)}"${c===sel?' selected':''}>${esc(c)} – ${esc(n)}</option>`).join('')}
 function lnBook(){const d=LN_DEST.find(x=>x[0]===LN.dest);if(!d)return null;const want=lsGet('salan.lnBook',{})[d[0]];
@@ -1904,8 +1905,8 @@ function lnPreview(o){const b=lnBuild(),bk=lnBook(),el=o.querySelector('#lnOut')
 function lnRender(){const o=LN.o;if(!o||!o.isConnected)return;const bk=lnBook();
   o.querySelector('#lnFiles').innerHTML=LN.files.length?LN.files.map(f=>`<div class="lnf" data-f="${f.id}"><div class="rw" style="margin:0;align-items:center"><span class="nm" style="flex:1">📄 ${esc(f.name)}</span><button class="tedit" data-ln="del" title="Bỏ file">✕</button></div>
     ${f.err?`<div class="warnbox" style="margin:6px 0 0">${esc(f.err)}</div>`:`<div class="sub">${f.n} container${f.bad?` · <b style="color:var(--s8)">${f.bad} cont không rõ cỡ</b>`:''}${f.barge?' · sà lan trong file: '+esc(f.barge):''}</div>
-    <div class="rw"><select data-k="code">${lnBargeOpts(f.code)}</select><select data-k="port"><option value="">— cảng xếp —</option>${LN_PORTS.map(p=>`<option${p===f.port?' selected':''}>${esc(p)}</option>`).join('')}</select>
-    <input class="q" data-k="txt" value="${esc(f.txt)}" title="Sản lượng 20/40/45 theo hãng – sửa được"></div>`}</div>`).join(''):'<div class="sub">Chưa có file nào.</div>';
+    <div class="rw"><input class="cd" data-k="code" value="${esc(f.code)}" placeholder="Mã sà lan, vd HEA" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"><select data-k="port"><option value="">— cảng xếp —</option>${LN_PORTS.map(p=>`<option${p===f.port?' selected':''}>${esc(p)}</option>`).join('')}</select>
+    <span class="bn">${lnBn(f.code)}</span><input class="q" data-k="txt" value="${esc(f.txt)}" title="Sản lượng 20/40/45 theo hãng – sửa được"></div>`}</div>`).join(''):'<div class="sub">Chưa có file nào.</div>';
   o.querySelector('#lnDest').innerHTML=LN_DEST.map(([n])=>`<button class="btn ${LN.dest===n?'on':''}" data-dest="${esc(n)}">${esc(n)}</button>`).join('')+
     (LN.dest?`<div style="flex-basis:100%;margin-top:6px" class="sub">Người nhận theo danh bạ: <select data-k="book" style="font:inherit;border:1px solid var(--line2);border-radius:8px;padding:6px"><option value="">— không chọn —</option>${PM.ports.map(p=>`<option${bk&&bk.name===p.name?' selected':''}>${esc(p.name)}</option>`).join('')}</select>${PM.ports.length?'':' (danh bạ email cảng đang trống – thêm ở tab Danh mục)'}</div>`:'');
   lnPreview(o)}
@@ -1922,8 +1923,9 @@ function lnOpen(){pdFlush&&pdFlush();if(DB&&!PM.loaded&&!liveStart.on)pmLoad().t
   const z=o.querySelector('#lnZone');z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('on')});z.addEventListener('dragleave',()=>z.classList.remove('on'));
   z.addEventListener('drop',e=>{e.preventDefault();z.classList.remove('on');lnAdd([...e.dataTransfer.files])});
   o.addEventListener('change',e=>{const t=e.target,k=t.dataset.k;if(!k)return;if(k==='book'){const m=lsGet('salan.lnBook',{});m[LN.dest]=t.value;try{localStorage.setItem('salan.lnBook',JSON.stringify(m))}catch(x){}lnRender();return}
-    const f=LN.files.find(x=>x.id===t.closest('[data-f]')?.dataset.f);if(!f)return;f[k]=t.value;if(k!=='txt')lnRender();else lnPreview(o)});
-  o.addEventListener('input',e=>{const t=e.target;if(t.dataset.k!=='txt')return;const f=LN.files.find(x=>x.id===t.closest('[data-f]')?.dataset.f);if(f){f.txt=t.value;lnPreview(o)}});
+    const f=LN.files.find(x=>x.id===t.closest('[data-f]')?.dataset.f);if(!f)return;f[k]=k==='code'?t.value.trim().toUpperCase():t.value;if(k==='port')lnRender();else lnPreview(o)});
+  o.addEventListener('input',e=>{const t=e.target,k=t.dataset.k;if(k!=='txt'&&k!=='code')return;const f=LN.files.find(x=>x.id===t.closest('[data-f]')?.dataset.f);if(!f)return;
+    if(k==='code'){f.code=t.value.trim().toUpperCase();const sp=t.closest('.lnf').querySelector('.bn');if(sp)sp.innerHTML=lnBn(f.code)}else f.txt=t.value;lnPreview(o)});
   o.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.dest){LN.dest=b.dataset.dest;lnRender();return}
     const a=b.dataset.ln;if(!a)return;const B=lnBuild(),bk=lnBook();
@@ -1936,7 +1938,7 @@ function lnOpen(){pdFlush&&pdFlush();if(DB&&!PM.loaded&&!liveStart.on)pmLoad().t
     else if(a==='cbody')cp(B.subj+'\n\n'+B.body,'Đã copy tiêu đề và nội dung');
     else if(a==='mail'){ // giống "Gửi email cảng": copy nội dung trước, link mailto không kèm nội dung để Outlook tự chèn chữ ký
       const F="font-family:'Aptos Display',Aptos,Calibri,Arial,sans-serif;font-size:11pt;margin:0";
-      const html=B.body.split('\n').map(l=>`<div style="${F}"><font face="Aptos Display">${l.trim()?esc(l):'&nbsp;'}</font></div>`).join('')+'<div>&nbsp;</div>';
+      const html=B.body.split('\n').map(l=>`<div style="${F}"><font face="Aptos Display">${l.trim()?esc(l):'&nbsp;'}</font></div>`).join('');
       try{if(!window.ClipboardItem)throw 0;await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([B.body],{type:'text/plain'})})])}
       catch(x){try{await navigator.clipboard.writeText(B.body)}catch(y){return showText(B.body)}}
       const url=`mailto:${to.join(';')}?${cc.length?'cc='+encodeURIComponent(cc.join(';'))+'&':''}subject=${encodeURIComponent(B.subj)}`;
