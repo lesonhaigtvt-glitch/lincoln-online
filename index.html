@@ -427,7 +427,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 20/12/2026 15:30 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 20/12/2026 16:00 · <span id="syncMode"></span></div>
     </div>
   </section>
   <section id="v-fleet" hidden>
@@ -1898,7 +1898,7 @@ function lnPreview(o){const b=lnBuild(),bk=lnBook(),el=o.querySelector('#lnOut')
     <div class="sub" style="margin-top:6px">To: ${to.length?esc(to.join('; ')):'<b style="color:var(--s8)">chưa có – chọn danh bạ ở bước 3</b>'}<br>CC: ${esc(cc.join('; ')||'—')}</div>
     <div class="lnd" style="margin-top:10px"><button class="btn primary" data-ln="mail" ${b.n?'':'disabled'}>✉ Mở email</button>${navigator.canShare&&b.files.length&&navigator.canShare({files:b.files})?`<button class="btn" data-ln="share" ${b.n?'':'disabled'}>📤 Chia sẻ kèm file</button>`:''}
     <button class="btn small" data-ln="cto" ${to.length?'':'disabled'}>📋 Copy To</button><button class="btn small" data-ln="ccc">📋 Copy CC</button><button class="btn small" data-ln="cbody" ${b.n?'':'disabled'}>📋 Copy nội dung</button></div>
-    <div class="sub" style="margin-top:6px">✉ Mở email: Outlook mở email mới đã điền người nhận, tiêu đề, nội dung → bấm 📎 gắn ${b.files.length} file Excel rồi gửi.${navigator.canShare?' 📤 Chia sẻ kèm file: gửi luôn file sang Outlook, có thể phải dán người nhận (Copy To / Copy CC).':''}</div>`}
+    <div class="sub" style="margin-top:6px">✉ Mở email: app copy sẵn nội dung → Outlook mở email mới có người nhận, tiêu đề và chữ ký của anh → dán nội dung (iPhone: chạm giữ → Dán; máy tính: Ctrl+V) → bấm 📎 gắn ${b.files.length} file Excel rồi gửi.${navigator.canShare?' 📤 Chia sẻ kèm file: gửi luôn file sang Outlook, có thể phải dán người nhận (Copy To / Copy CC).':''}</div>`}
 function lnRender(){const o=LN.o;if(!o||!o.isConnected)return;const bk=lnBook();
   o.querySelector('#lnFiles').innerHTML=LN.files.length?LN.files.map(f=>`<div class="lnf" data-f="${f.id}"><div class="rw" style="margin:0;align-items:center"><span class="nm" style="flex:1">📄 ${esc(f.name)}</span><button class="tedit" data-ln="del" title="Bỏ file">✕</button></div>
     ${f.err?`<div class="warnbox" style="margin:6px 0 0">${esc(f.err)}</div>`:`<div class="sub">${f.n} container${f.bad?` · <b style="color:var(--s8)">${f.bad} cont không rõ cỡ</b>`:''}${f.barge?' · sà lan trong file: '+esc(f.barge):''}</div>
@@ -1932,8 +1932,14 @@ function lnOpen(){pdFlush&&pdFlush();if(DB&&!PM.loaded&&!liveStart.on)pmLoad().t
     else if(a==='cto')cp(to.join('; '),'Đã copy người nhận (To)');
     else if(a==='ccc')cp(cc.join('; '),'Đã copy CC');
     else if(a==='cbody')cp(B.subj+'\n\n'+B.body,'Đã copy tiêu đề và nội dung');
-    else if(a==='mail'){const url=`mailto:${to.join(';')}?${cc.length?'cc='+encodeURIComponent(cc.join(';'))+'&':''}subject=${encodeURIComponent(B.subj)}&body=${encodeURIComponent(B.body.replace(/\n/g,'\r\n')+'\r\n')}`;
-      const l=document.createElement('a');l.href=url;l.style.display='none';document.body.appendChild(l);l.click();setTimeout(()=>l.remove(),500);toast('Đã mở email – nhớ gắn '+B.files.length+' file Excel')}
+    else if(a==='mail'){ // giống "Gửi email cảng": copy nội dung trước, link mailto không kèm nội dung để Outlook tự chèn chữ ký
+      const F="font-family:'Aptos Display',Aptos,Calibri,Arial,sans-serif;font-size:11pt;margin:0";
+      const html=B.body.split('\n').map(l=>`<div style="${F}"><font face="Aptos Display">${l.trim()?esc(l):'&nbsp;'}</font></div>`).join('')+'<div>&nbsp;</div>';
+      try{if(!window.ClipboardItem)throw 0;await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([B.body],{type:'text/plain'})})])}
+      catch(x){try{await navigator.clipboard.writeText(B.body)}catch(y){return showText(B.body)}}
+      const url=`mailto:${to.join(';')}?${cc.length?'cc='+encodeURIComponent(cc.join(';'))+'&':''}subject=${encodeURIComponent(B.subj)}`;
+      const l=document.createElement('a');l.href=url;l.style.display='none';document.body.appendChild(l);l.click();setTimeout(()=>l.remove(),500);
+      toast('Đã copy nội dung – dán vào thân email (iPhone: chạm giữ → Dán), rồi gắn '+B.files.length+' file Excel')}
     else if(a==='share'){try{await navigator.share({files:B.files,title:B.subj,text:B.body})}catch(x){if(x&&x.name!=='AbortError')toast('Không chia sẻ được: '+(x.message||x))}}
   });
   lnRender()}
