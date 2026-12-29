@@ -152,6 +152,10 @@ details.fold>summary{cursor:pointer;list-style:none;font-size:15px;font-weight:6
 .lnh{font-size:13.5px;font-weight:700;color:var(--navy,#0B2545);margin:14px 0 6px}.lnz{border:2px dashed var(--line2);border-radius:10px;padding:12px;text-align:center}.lnz.on{border-color:var(--accent);background:var(--accent-soft)}
 .lnf{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;background:#fff}.lnf .nm{font-weight:700;font-size:13px;word-break:break-all}.lnf .rw{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.lnf select,.lnf input{font:inherit;font-size:14px;border:1px solid var(--line2);border-radius:8px;padding:8px;flex:1 1 150px;min-width:0;background:#fff}.lnf input.q{flex-basis:100%;font-weight:700}.lnf input.cd{flex:1 1 130px;text-transform:uppercase;font-weight:700}.lnf .bn{flex-basis:100%;font-size:12.5px;color:var(--text2);margin-top:-2px}.lnf .bn:empty{display:none}
 .lnd{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.lnpre{white-space:pre-wrap;word-break:break-word;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:13.5px}
+.pcl{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;background:#fff}.pcl.hid{background:var(--surface2)}.pcl.hid .pch input{color:var(--muted)}
+.pch{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.pch input{font:inherit;font-weight:700;border:1px solid var(--line2);border-radius:8px;padding:5px 8px;width:150px}.pch select{font:inherit;font-size:13px;border:1px solid var(--line2);border-radius:8px;padding:5px;background:#fff}
+.pcp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.pcc{border:1px solid #B5CDE8;background:#EEF5FD;color:#16406F;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}.pcc:hover{background:#DCEBFA}.pcc.hid{background:#F1EFE8;border-color:#D3D1C7;color:#888;text-decoration:line-through}
+.pcadd{display:inline-flex;gap:4px}.pcadd input{width:130px;font:inherit;font-size:13px;border:1px solid var(--line2);border-radius:8px;padding:4px 8px}
 .appver{margin-top:8px;font-size:11px;color:#9AA6B2;text-align:right}
 .tpf{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}.tpf label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.tpf label.ck{flex-direction:row;align-items:center;gap:6px;font-weight:500}.tpf input:not([type=checkbox]):not([type=color]){font:inherit;font-weight:400;border:1px solid var(--line2);border-radius:8px;padding:6px 9px;min-width:180px}.tpf input[type=color]{width:54px;height:34px;border:1px solid var(--line2);border-radius:8px;padding:2px;background:#fff}
 .tpcols{max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:8px}.tpcols table{border-collapse:collapse;width:100%;font-size:12.5px}.tpcols th{position:sticky;top:0;background:#F3F7FB;color:var(--text2);font-weight:600;padding:6px;text-align:left;z-index:1}.tpcols td{border-top:1px solid var(--line);padding:4px 6px}.tpcols td.kn{color:var(--text2);white-space:nowrap}.tpcols tr.off td:not(:first-child){opacity:.45}.tpcols input:not([type=checkbox]),.tpcols select{font:inherit;font-size:12.5px;border:1px solid var(--line2);border-radius:6px;padding:3px 6px}.tpcols .btn.small{padding:2px 7px}
@@ -427,7 +431,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 20/12/2026 16:30 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 29/12/2026 10:45 · <span id="syncMode"></span></div>
     </div>
   </section>
   <section id="v-fleet" hidden>
@@ -459,6 +463,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="fleetTable"></table></div>
     </details>
     <details class="card fold" id="crBox"><summary>🏢 Danh mục hãng tàu <span class="sub" id="crCount"></span></summary><div id="crBook"></div></details>
+    <details class="card fold" id="pcBox"><summary>📍 Cụm cảng &amp; cảng <span class="sub" id="pcCount"></span></summary><div id="pcBook"></div></details>
     <details class="card fold" id="tpBox"><summary>📐 Mẫu bảng <span class="sub" id="tpCount"></span></summary><div id="tpBook"></div></details>
     <details class="card fold" id="pmBox"><summary>✉ Danh bạ email cảng <span class="sub" id="pmCount"></span></summary><div id="pmBook"></div></details>
     </div>
@@ -558,6 +563,18 @@ const MAP={W:1000,boxW:478,spine:500,head:28,rowH:19,gap:18,H:400};
   r.cy=r.y0+r.h/2;r.ex=r.side==='L'?r.x0+MAP.boxW:r.x0});MAP.H=Math.max(yL,yR)-MAP.gap+14})();
 const PORT_REGION={};REGIONS.forEach(r=>r.ports.forEach(p=>PORT_REGION[p]=r.id));
 const RBY=Object.fromEntries(REGIONS.map(r=>[r.id,r]));
+// ===================== DANH MỤC CỤM CẢNG (sửa ở tab Danh mục → 📍 Cụm cảng & cảng) =====================
+// Lưu 1 tài liệu config/CFG__ports {cat:{clusters:[{id,name,type,side,hidden,added,ports:[{n,hidden,added}]}]}} + bản sao trên máy (salan.portCat).
+// Chưa có trên máy chủ → dùng danh sách gốc bên trên. Loại cụm: sea = cảng biển, mid = trung gian (như VICT), inland = nội địa.
+const PC_TYPE={sea:'Cảng biển',mid:'Trung gian',inland:'Nội địa'};
+const PC_FIXED=['SWC','ICD','VICT','CM','SPITC','HP']; // 6 cụm gốc: không xoá, không đổi loại (phép tính tuyến/Round dựa trên các cụm này)
+const PC_DEF=(()=>{const T={CM:'sea',SPITC:'sea',HP:'sea',VICT:'mid',ICD:'inland',SWC:'inland'};
+  return {clusters:PC_FIXED.map(id=>{const r=REGIONS.find(x=>x.id===id);return {id,name:r.name,type:T[id],side:r.side,hidden:false,ports:r.ports.map(n=>({n}))}})}})();
+let PCAT=null;
+const pcValid=c=>!!(c&&Array.isArray(c.clusters)&&c.clusters.length&&c.clusters.every(x=>x&&x.id&&Array.isArray(x.ports)));
+const pcVis=(r,p)=>!!r&&!r.hidden&&!r.hid.has(p);
+const visPorts=()=>REGIONS.flatMap(r=>r.ports.filter(p=>pcVis(r,p)));
+
 const CARGO=['Xuất','Nhập','Ballast'];
 const CARGO_L={'Xuất':'X','Nhập':'N','Ballast':'B'};
 const STATUSES=['Chờ xếp','Đang xếp','Chờ chốt','Di chuyển','Chờ dỡ','Đang dỡ'];
@@ -837,8 +854,8 @@ function selectBarge(id){
   renderBargePick();renderForm();renderCurState();renderBargeMsgs();
   $('#bargePanel').hidden=false;
 }
-function groupsFor(kind){if(F.c==='Ballast')return PICK_ORDER;const SEAV=[...SEA,'VICT'];const load=F.c==='Xuất'?INLAND:SEAV,unload=F.c==='Xuất'?SEAV:INLAND;return kind==='load'?load:unload}
-const portsOf=g=>g.flatMap(id=>RBY[id].ports);
+function groupsFor(kind){if(F.c==='Ballast')return PICK_ORDER;const SEAV=[...SEA,...REGIONS.filter(r=>r.type==='mid').map(r=>r.id)];const load=F.c==='Xuất'?INLAND:SEAV,unload=F.c==='Xuất'?SEAV:INLAND;return kind==='load'?load:unload}
+const portsOf=g=>g.flatMap(id=>RBY[id]?RBY[id].ports:[]); // gồm cả cảng ẩn (để không mất cảng đang chọn)
 // ===== Nhiều cảng xếp / dỡ + thứ tự theo tuyến + lọc cảng xếp theo cụm đang đứng =====
 // Tuyến: Cái Mép ↔ VICT ↔ ICDs · Cái Mép ↔ VICT ↔ SWC · ICDs ↔ VICT ↔ SPITC → bậc "xa biển": CM/SPITC/HP=0, VICT=1, ICD/SWC=2
 const RANK={CM:0,SPITC:0,HP:0,VICT:1,ICD:2,SWC:2};
@@ -863,7 +880,7 @@ function legOf(){if(F.s!=='Di chuyển'||F.c==='Ballast')return null;const c=cur
   if(c&&(UNLOAD_ST.includes(c.s)||c.leg==='unload'||(c.s==='Di chuyển'&&(F.done||[]).length))&&F.tl.length>1&&F.at&&!(F.done||[]).includes(F.at)&&!(UNLOAD_ST.includes(c.s)&&c.at===F.at))return {leg:'unload',port:F.at};
   return null}
 function portPicker(sel,key,groups){
-  return groups.map(id=>RBY[id]).map(r=>`<div class="portGroup"><div class="rg">${esc(r.name)}</div><div class="btns">${r.ports.map(p=>{const i=(sel.length>1?routeSort(sel,F.c):sel).indexOf(p);return `<button class="btn ${i>=0?'on':''}" data-k="${key}" data-p="${esc(p)}">${i>=0&&sel.length>1?`<sup>${i+1}</sup> `:''}${esc(p)}</button>`}).join('')}</div></div>`).join('');
+  return groups.map(id=>RBY[id]).filter(r=>r&&r.ports.some(p=>pcVis(r,p)||sel.includes(p))).map(r=>`<div class="portGroup"><div class="rg">${esc(r.name)}</div><div class="btns">${r.ports.filter(p=>pcVis(r,p)||sel.includes(p)).map(p=>{const i=(sel.length>1?routeSort(sel,F.c):sel).indexOf(p);return `<button class="btn ${i>=0?'on':''}" data-k="${key}" data-p="${esc(p)}">${i>=0&&sel.length>1?`<sup>${i+1}</sup> `:''}${esc(p)}</button>`}).join('')}</div></div>`).join('');
 }
 // trường hiển thị theo loại hình + tình trạng
 // gợi ý cảng xếp: cảng sà lan này hay xếp gần đây, sau đó cảng cả đội hay xếp
@@ -1355,7 +1372,7 @@ function mapText(){
   const lbl=({b,c})=>{if(c.moving){const d=new Date(c.eta);return `${b.name} ${d.getHours()}h${pad(d.getMinutes())} ${WD[d.getDay()]}`}return `${b.name} ${c.s.charAt(0).toLowerCase()+c.s.slice(1)}`};
   const d=new Date();const head=`TÌNH TRẠNG SÀ LAN ${hm(d)} ${WD[d.getDay()]} ${pad(d.getDate())}/${pad(d.getMonth()+1)}`;
   const T=[head],H=[`<b>${esc(head)}</b>`];
-  TEXT_ORDER.forEach(id=>{const r=RBY[id];const rows=[];const ids=new Set();
+  [...TEXT_ORDER.filter(id=>RBY[id]),...REGIONS.map(r=>r.id).filter(id=>!TEXT_ORDER.includes(id))].forEach(id=>{const r=RBY[id];const rows=[];const ids=new Set();
     r.ports.forEach(p=>{(byPort[p]||[]).forEach(x=>ids.add(x.b.id));const it=(byPort[p]||[]).sort((a,b)=>chipRank(a.c)-chipRank(b.c)||(a.c.moving?(a.c.eta||0)-(b.c.eta||0):0));
       if(!it.length)return;
       // gom sà lan cùng tình trạng: "EXP DIS LEA chờ dỡ"; sà lan đang tới giữ riêng từng chiếc kèm giờ
@@ -1407,8 +1424,7 @@ function askEditor(then){
     editor=v;try{localStorage.setItem('salan.editor',v)}catch(e){}o.remove();toast('Xin chào '+capName(v));renderAll();then()};
   o.querySelector('#mOk').onclick=go;inp.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
 }
-const ALL_PORTS=PICK_ORDER.flatMap(id=>RBY[id].ports);
-function portSel(id,val,opt){return `<select id="${id}" style="width:100%">${opt?`<option value="" ${val?'':'selected'}>— không có cảng thứ 2 —</option>`:''}${ALL_PORTS.map(p=>`<option ${p===val?'selected':''}>${esc(p)}</option>`).join('')}</select>`}
+function portSel(id,val,opt){return `<select id="${id}" style="width:100%">${opt?`<option value="" ${val?'':'selected'}>— không có cảng thứ 2 —</option>`:''}${[...new Set([...visPorts(),...(val?[val]:[])])].map(p=>`<option ${p===val?'selected':''}>${esc(p)}</option>`).join('')}</select>`}
 function portPair(id,arr,lbl){return `<label>${lbl}${portSel(id,(arr||[])[0])}${portSel(id+'2',(arr||[])[1],true)}</label>`}
 const readPair=(o,id)=>[o.querySelector('#'+id).value,o.querySelector('#'+id+'2').value].filter((p,i,a)=>p&&a.indexOf(p)===i);
 // Sửa / xoá / thêm lượt. key bắt đầu bằng "A" = lượt thêm tay.
@@ -1456,7 +1472,6 @@ function editTrip(bid,key){
 // ===================== KẾ HOẠCH SÀ LAN (gửi email) =====================
 const PL_Q=['20F','40F','45F','20RF','40RF','20E','40E','45E'];
 const PL_TEU={'20F':1,'40F':2,'45F':2,'20RF':1,'40RF':2,'20E':1,'40E':2,'45E':2};
-const PL_PORTS=['SOWATCO',...PICK_ORDER.flatMap(id=>RBY[id].ports)];
 let PL={title:'KẾ HOẠCH SÀ LAN SOWATCO',rows:[]},PLN={},PLP={};
 try{const v=JSON.parse(localStorage.getItem('salan.plan')||'null');if(v&&Array.isArray(v.rows))PL=v;PLN=JSON.parse(localStorage.getItem('salan.planNames')||'{}')||{};PLP=JSON.parse(localStorage.getItem('salan.planPhones')||'{}')||{}}catch(e){}
 // Danh bạ sà lan: CODE → [Tên sà lan, SĐT Cảnh báo]. Gõ CODE sẽ tự điền; sửa tay sẽ được nhớ riêng (ưu tiên hơn danh bạ).
@@ -1488,7 +1503,7 @@ function renderPlan(){
     ${PL_Q.map(k=>`<td>${inp(i,'q.'+k,r.q[k],k.includes('RF')?'n to':'n','number')}</td>`).join('')}<td class="teu" data-teu="${i}">${plTeu(r)||''}</td>
     <td><div class="rmk" contenteditable="true" spellcheck="false" data-i="${i}" data-f="remark" data-hint="Enter để xuống dòng">${rmkHtml(r.remark||'')}</div></td><td>${inp(i,'warn',r.warn,'b')}</td><td><button class="tedit" data-del="${i}" title="Xoá dòng">✕</button></td></tr>`).join('');
   $('#plTable').innerHTML=`<colgroup>${[34,58,160,75,100,140,...PL_Q.map(()=>42),46,200,110,28].map(w=>`<col style="width:${w}px">`).join('')}</colgroup>`+head+body+`<tr class="sum"><td colspan="6">Subtotal Barge</td>${PL_Q.map(k=>`<td data-sum="${k}"></td>`).join('')}<td data-sum="teu"></td><td></td><td></td><td></td></tr>`
-    +`<datalist id="plCodes">${Object.entries(PL_DIR).map(([c,[n]])=>`<option value="${esc(c)}">${esc(n)}</option>`).join('')}${bargeList().filter(b=>!PL_DIR[b.name]).map(b=>`<option value="${esc(b.name)}">`).join('')}</datalist><datalist id="plPorts">${PL_PORTS.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`;
+    +`<datalist id="plCodes">${Object.entries(PL_DIR).map(([c,[n]])=>`<option value="${esc(c)}">${esc(n)}</option>`).join('')}${bargeList().filter(b=>!PL_DIR[b.name]).map(b=>`<option value="${esc(b.name)}">`).join('')}</datalist><datalist id="plPorts">${['SOWATCO',...visPorts()].map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`;
   plSums();$$('#plTable textarea').forEach(plGrow);renderPlanBar();
 }
 function plGrow(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
@@ -1850,7 +1865,8 @@ $('#plMail').onclick=async()=>{pdFlush();if(DB&&!liveStart.on)await pmLoad();con
 // ===================== GỬI LIST NHẬP (file Excel đã xếp ở Cái Mép) =====================
 // File đọc ngay trên máy này (thư viện SheetJS, chỉ tải khi mở tính năng). Không đưa file lên máy chủ, không tốn lượt đọc Firebase.
 const LN_DEST=[['SWC LB','LB','Dear LB',/\bLB\b|LONG ?BINH|SWC/i],['VICT','VICT','Dear VICT',/VICT/i],['ICD Sotrans','ICD Sotrans','Dear ICD Sotrans',/SOTRANS|ICD/i]];
-const LN_PORTS=['TCIT','TCTT','CMIT','SSIT','GML','PAP','ODA','H.Thái'];
+// cảng xếp = các cảng đang hiện của cụm Cái Mép (TCTT giữ thêm như trước nếu chưa có trong danh mục)
+const lnPorts=()=>{const L=(RBY.CM?RBY.CM.ports.filter(p=>pcVis(RBY.CM,p)):[]);if(!PORT_REGION['TCTT'])L.splice(1,0,'TCTT');return L};
 const LN_ALIAS={HDM:'HMM'}; // mã hãng trong file → tên viết trong email
 const LN_CONT=/^(container ?no\.?|container ?number|unit nbr)$/i;
 const LN_CAR=[/^line ?op(er)?$/i,/^line operator$/i,/^line oper\/ ?agent$/i,/^carrier loading$/i,/^agent$/i,/^opr$/i,/^carrier$/i];
@@ -1875,7 +1891,7 @@ function lnParse(buf){const wb=XLSX.read(buf,{type:'array'});
     if(n)return {n,bad,res,ord,barge}}
   return {err:'Không tìm thấy danh sách container trong file'}}
 function lnGuessBarge(nm){const k=lnKey(nm);if(!k)return '';for(const [c,[n]] of Object.entries(PL_DIR))if(lnKey(n)===k||lnKey(c)===k)return c;return ''}
-function lnGuessPort(fn){const u=lnKey(fn);return LN_PORTS.find(p=>u.includes(lnKey(p)))||''}
+function lnGuessPort(fn){const u=lnKey(fn);return lnPorts().find(p=>u.includes(lnKey(p)))||''}
 async function lnAdd(list){try{await lnLib()}catch(e){return toast('Không tải được bộ đọc Excel – kiểm tra mạng rồi thử lại')}
   for(const file of list){if(!/\.xlsx?$/i.test(file.name)){toast('Bỏ qua '+file.name+' (không phải file Excel)');continue}
     let r;try{r=lnParse(await file.arrayBuffer())}catch(e){r={err:'File bị lỗi hoặc có mật khẩu'}}
@@ -1905,7 +1921,7 @@ function lnPreview(o){const b=lnBuild(),bk=lnBook(),el=o.querySelector('#lnOut')
 function lnRender(){const o=LN.o;if(!o||!o.isConnected)return;const bk=lnBook();
   o.querySelector('#lnFiles').innerHTML=LN.files.length?LN.files.map(f=>`<div class="lnf" data-f="${f.id}"><div class="rw" style="margin:0;align-items:center"><span class="nm" style="flex:1">📄 ${esc(f.name)}</span><button class="tedit" data-ln="del" title="Bỏ file">✕</button></div>
     ${f.err?`<div class="warnbox" style="margin:6px 0 0">${esc(f.err)}</div>`:`<div class="sub">${f.n} container${f.bad?` · <b style="color:var(--s8)">${f.bad} cont không rõ cỡ</b>`:''}${f.barge?' · sà lan trong file: '+esc(f.barge):''}</div>
-    <div class="rw"><input class="cd" data-k="code" value="${esc(f.code)}" placeholder="Mã sà lan, vd HEA" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"><select data-k="port"><option value="">— cảng xếp —</option>${LN_PORTS.map(p=>`<option${p===f.port?' selected':''}>${esc(p)}</option>`).join('')}</select>
+    <div class="rw"><input class="cd" data-k="code" value="${esc(f.code)}" placeholder="Mã sà lan, vd HEA" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"><select data-k="port"><option value="">— cảng xếp —</option>${[...new Set([...lnPorts(),...(f.port?[f.port]:[])])].map(p=>`<option${p===f.port?' selected':''}>${esc(p)}</option>`).join('')}</select>
     <span class="bn">${lnBn(f.code)}</span><input class="q" data-k="txt" value="${esc(f.txt)}" title="Sản lượng 20/40/45 theo hãng – sửa được"></div>`}</div>`).join(''):'<div class="sub">Chưa có file nào.</div>';
   o.querySelector('#lnDest').innerHTML=LN_DEST.map(([n])=>`<button class="btn ${LN.dest===n?'on':''}" data-dest="${esc(n)}">${esc(n)}</button>`).join('')+
     (LN.dest?`<div style="flex-basis:100%;margin-top:6px" class="sub">Người nhận theo danh bạ: <select data-k="book" style="font:inherit;border:1px solid var(--line2);border-radius:8px;padding:6px"><option value="">— không chọn —</option>${PM.ports.map(p=>`<option${bk&&bk.name===p.name?' selected':''}>${esc(p.name)}</option>`).join('')}</select>${PM.ports.length?'':' (danh bạ email cảng đang trống – thêm ở tab Danh mục)'}</div>`:'');
@@ -2098,7 +2114,7 @@ function renderLinks(){
 $('#linkList').addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.copy);toast('Đã copy link')}catch(x){toast(b.dataset.copy)}});
 function renderFleet(){
   $('#gateCard').hidden=!!editor;$('#fleetBody').hidden=!editor;$('#linkCard').hidden=!editor;
-  if(editor)renderLinks();
+  if(editor){renderLinks();renderPortCat()}
   if(!editor)return;
   if(!PM.loaded&&!liveStart.on&&!renderFleet._pm){renderFleet._pm=1;pmLoad()}
   const canAdmin=catEdit();
@@ -2263,6 +2279,7 @@ function subscribe(){PD_SRC=true;if(view==='plan')setTimeout(pdEnter,0);
     if(MODE==='firebase'&&!seeded&&!s.metadata.fromCache&&s.empty){seeded=true;DEFAULT_BARGES.forEach((n,i)=>DB.collection('barges').doc(n).set({name:n,type:'Nội bộ',teu:null,order:i}).catch(()=>{}))}},err);
   if(!isBargeLink)DB.collection('status').onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());statuses=o;ok(s);scheduleRender()},err);
   // Tiết kiệm lượt đọc: link sà lan chỉ tải nhật ký của chính sà lan đó; trang điều hành tải 10 tuần gần nhất
+  pcListen();
   if(isBargeLink){subBargeLogs(F.bid);subscribe._ok=ok;subscribe._err=err}
   else{const minW=wkKey(Date.now()-7*864e5);LOADW=minW; // mặc định 2 tuần (tuần này + tuần trước); tuần cũ hơn tải thêm khi cần (ensureLogs)
     DB.collection('logs').where('wk','>=',minW).onSnapshot(s=>{const o={};s.docs.forEach(d=>{const v=d.data();if(v&&v.bid)o[d.id]=v});liveLogs=o;logs={...OLDLOGS,...o};ok(s);if(!s.metadata.fromCache)setTimeout(()=>{dataReady=true;scheduleRender()},1500);scheduleRender()},err)}
@@ -2333,6 +2350,75 @@ async function cleanup(){ // xoá tin nhắn > 24h; người quản lý dọn th
   }catch(e){}
 }
 setInterval(cleanup,30*60e3);
+// áp dụng danh mục cảng: dựng lại REGIONS / PORT_REGION / RBY / INLAND / SEA / RANK / PICK_ORDER (giữ nguyên đối tượng, chỉ thay nội dung)
+function applyPortCat(cat){if(!pcValid(cat))cat=JSON.parse(JSON.stringify(PC_DEF));
+  PC_FIXED.forEach(id=>{if(!cat.clusters.some(c=>c.id===id))cat.clusters.push(JSON.parse(JSON.stringify(PC_DEF.clusters.find(c=>c.id===id))))}); // cụm gốc luôn có
+  PCAT=cat;REGIONS.length=0;INLAND.length=0;SEA.length=0;PICK_ORDER.length=0;
+  [PORT_REGION,RBY,RANK].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));
+  cat.clusters.forEach(c=>{const r={id:c.id,name:c.name||c.id,ports:c.ports.map(p=>p.n),side:c.side==='L'?'L':'R',type:PC_TYPE[c.type]?c.type:'sea',hidden:!!c.hidden,hid:new Set(c.ports.filter(p=>p.hidden).map(p=>p.n))};
+    REGIONS.push(r);RBY[r.id]=r;PICK_ORDER.push(r.id);r.ports.forEach(p=>{if(!PORT_REGION[p])PORT_REGION[p]=r.id});
+    RANK[r.id]=r.type==='sea'?0:r.type==='mid'?1:2;(r.type==='sea'?SEA:INLAND).push(r.id)})}
+function pcSet(cat){applyPortCat(cat);try{localStorage.setItem('salan.portCat',JSON.stringify(PCAT))}catch(e){}if(typeof scheduleRender==='function')scheduleRender()}
+// lắng nghe 1 tài liệu (1 lượt đọc khi mở trang, thêm 1 lượt mỗi lần có người sửa danh mục)
+function pcListen(){if(!DB||pcListen.on)return;pcListen.on=true;
+  try{DB.collection('config').doc('CFG__ports').onSnapshot(d=>{const v=d&&d.exists!==false&&d.data&&d.data();if(v&&pcValid(v.cat)&&JSON.stringify(v.cat)!==JSON.stringify(PCAT))pcSet(v.cat)},e=>console.error(e))}catch(e){console.error(e)}}
+// ----- giao diện sửa (bản nháp PCD, bấm Lưu mới ghi) -----
+let PCD=null;
+const pcDraft=()=>PCD||(PCD=JSON.parse(JSON.stringify(PCAT)));
+function pcUsed(){const s=new Set(),add=a=>(Array.isArray(a)?a:[]).forEach(p=>p&&s.add(p));
+  Object.values(statuses).forEach(st=>{if(!st)return;add(st.fl);add(st.tl);add(st.pl);[st.p,st.f,st.t,st.at,st.lat].forEach(p=>p&&s.add(p))});
+  Object.values(logs).forEach(L=>{(L&&L.ev||[]).forEach(e=>{add(e.fl);add(e.tl)});Object.values(L&&L.fixes||{}).forEach(f=>{add(f&&f.fl);add(f&&f.tl)})});return s}
+const pcAllNames=D=>D.clusters.flatMap(c=>c.ports.map(p=>p.n.toUpperCase()));
+function pcName(v,D,except){v=String(v||'').trim().replace(/\s+/g,' ');if(!v){toast('Nhập tên cảng');return null}if(v.length>20){toast('Tên cảng tối đa 20 ký tự');return null}
+  if(pcAllNames(D).some(n=>n===v.toUpperCase()&&n!==String(except||'').toUpperCase())){toast('Cảng '+v+' đã có trong danh mục');return null}return v}
+function renderPortCat(){const el=$('#pcBook');if(!el||!PCAT)return;if(el.contains(document.activeElement)&&document.activeElement.tagName!=='BUTTON')return; // đang gõ: không vẽ lại
+  const D=PCD||PCAT,ed=!!editor&&catEdit();
+  $('#pcCount').textContent=`(${D.clusters.length} cụm · ${D.clusters.reduce((s,c)=>s+c.ports.length,0)} cảng${PCD?' · chưa lưu':''})`;
+  el.innerHTML=D.clusters.map((c,ci)=>{const fx=PC_FIXED.includes(c.id);return `<div class="pcl${c.hidden?' hid':''}" data-ci="${ci}">
+    <div class="pch"><input data-pc="name" value="${esc(c.name)}" maxlength="24" ${ed?'':'disabled'} title="Tên cụm">
+      <select data-pc="type" ${ed&&!fx?'':'disabled'} title="${fx?'Cụm gốc – không đổi loại':'Loại cụm'}">${Object.entries(PC_TYPE).map(([k,l])=>`<option value="${k}"${k===c.type?' selected':''}>${l}</option>`).join('')}</select>
+      <select data-pc="side" ${ed?'':'disabled'} title="Vị trí trên bản đồ"><option value="L"${c.side==='L'?' selected':''}>Bản đồ: trái</option><option value="R"${c.side!=='L'?' selected':''}>Bản đồ: phải</option></select>
+      ${ed?`<button class="btn small" data-pa="chide">${c.hidden?'👁 Hiện cụm':'🙈 Ẩn cụm'}</button><button class="btn small" data-pa="cup" ${ci?'':'disabled'} title="Lên trên">▲</button><button class="btn small" data-pa="cdn" ${ci<D.clusters.length-1?'':'disabled'} title="Xuống dưới">▼</button>${!fx&&!c.ports.length?'<button class="btn small danger" data-pa="cdel">Xoá cụm</button>':''}`:''}${c.hidden?' <span class="sub">(đang ẩn)</span>':''}</div>
+    <div class="pcp">${c.ports.map((p,pi)=>`<button class="pcc${p.hidden?' hid':''}" data-pi="${pi}" ${ed?'':'disabled'} title="${p.hidden?'Đang ẩn – ':''}bấm để ẩn/hiện, đổi thứ tự, chuyển cụm">${esc(p.n)}${p.hidden?' 🙈':''}</button>`).join('')||'<span class="sub">Chưa có cảng</span>'}
+      ${ed?`<span class="pcadd"><input data-pc="new" value="${esc(c._new||'')}" placeholder="Tên cảng mới" maxlength="20"><button class="btn small" data-pa="padd">＋ Thêm</button></span>`:''}</div></div>`}).join('')+
+    (ed?`<div class="row" style="margin-top:10px;gap:8px"><button class="btn small" data-pa="cadd">＋ Thêm cụm</button>${PCD?'<span class="pst bad">● Có thay đổi chưa lưu</span><button class="btn small" data-pa="undo">Huỷ thay đổi</button><button class="btn small primary" data-pa="save">💾 Lưu danh mục cảng</button>':''}</div>`:'')+
+    `<div class="sub" style="margin-top:8px">Bấm vào tên cảng để ẩn/hiện, đổi thứ tự, chuyển cụm. Cảng/cụm ẩn không còn trong ô chọn (trang sà lan, Kế hoạch, Gửi list nhập) nhưng chuyến cũ và bản đồ vẫn giữ. 6 cụm gốc và các cảng gốc chỉ ẩn được, không xoá. Loại cụm quyết định cảng hiện ra khi chọn: <b>Xuất</b> xếp ở Nội địa/Trung gian, dỡ ở Cảng biển/Trung gian; <b>Nhập</b> ngược lại. Thứ tự cụm = thứ tự hiện trong ô chọn và trên bản đồ. Sửa xong bấm <b>💾 Lưu</b> – mọi máy cập nhật theo.</div>`}
+function pcPortMenu(ci,pi){const D=pcDraft(),c=D.clusters[ci],p=c.ports[pi];if(!p)return;
+  const o=modal(`<h3 style="margin:0 0 4px">Cảng ${esc(p.n)} <span class="sub">– cụm ${esc(c.name)}${p.hidden?' · đang ẩn':''}</span></h3>
+    <div class="lnd" style="margin-top:8px"><button class="btn" data-m="hide">${p.hidden?'👁 Hiện cảng':'🙈 Ẩn cảng'}</button><button class="btn" data-m="left" ${pi?'':'disabled'}>◀ Lên trước</button><button class="btn" data-m="right" ${pi<c.ports.length-1?'':'disabled'}>Ra sau ▶</button></div>
+    <div style="margin-top:12px"><b style="font-size:13px">Chuyển sang cụm</b><div class="lnd" style="margin-top:4px"><select id="pcMv" style="font:inherit;border:1px solid var(--line2);border-radius:8px;padding:6px">${D.clusters.map((x,i)=>`<option value="${i}"${i===ci?' selected':''}>${esc(x.name)}</option>`).join('')}</select><button class="btn small" data-m="move">Chuyển</button></div>
+      <div class="sub" style="margin-top:4px">⚠ Chuyển cụm làm thay đổi cả cách tính tuyến / Round của các chuyến cũ ở cảng này.</div></div>
+    <div style="margin-top:12px">${p.added?`<b style="font-size:13px">Đổi tên / xoá</b><div class="lnd" style="margin-top:4px"><input id="pcRn" value="${esc(p.n)}" maxlength="20" style="font:inherit;border:1px solid var(--line2);border-radius:8px;padding:6px;width:150px"><button class="btn small" data-m="rn">Đổi tên</button><button class="btn small danger" data-m="del">Xoá cảng</button></div><div class="sub" style="margin-top:4px">Chỉ đổi tên / xoá được khi cảng chưa có chuyến nào (app kiểm tra 26 tuần gần nhất).</div>`
+      :'<div class="sub">Cảng gốc: chỉ ẩn được, không đổi tên / xoá – để số liệu chuyến cũ luôn đúng.</div>'}</div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-mclose>Đóng</button></div>`);
+  o.querySelector('.mbox').style.width='min(460px,96vw)';
+  o.addEventListener('click',async e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;
+    if(m==='hide')p.hidden=!p.hidden;
+    else if(m==='left'||m==='right'){const j=pi+(m==='left'?-1:1);[c.ports[pi],c.ports[j]]=[c.ports[j],c.ports[pi]]}
+    else if(m==='move'){const t=+o.querySelector('#pcMv').value;if(t===ci)return;c.ports.splice(pi,1);D.clusters[t].ports.push(p)}
+    else if(m==='rn'||m==='del'){const b=e.target;b.disabled=true;await ensureLogs(wkKey(Date.now()-25*7*864e5));b.disabled=false;
+      if(pcUsed().has(p.n)){toast('Cảng '+p.n+' đã có chuyến – chỉ ẩn được, không đổi tên / xoá');return}
+      if(m==='rn'){const v=pcName(o.querySelector('#pcRn').value,D,p.n);if(!v)return;p.n=v}else c.ports.splice(pi,1)}
+    o.remove();renderPortCat()})}
+$('#pcBook').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const ci=+(b.closest('[data-ci]')?.dataset.ci??-1);
+  if(b.dataset.pi!==undefined)return pcPortMenu(ci,+b.dataset.pi);const a=b.dataset.pa;if(!a)return;
+  if(a==='undo'){PCD=null;return renderPortCat()}
+  if(a==='save'){const cat=PCD;cat.clusters.forEach(c=>delete c._new);
+    if(DB){try{await queue(()=>DB.collection('config').doc('CFG__ports').set({wk:PM_WK,cat,upd:Date.now(),by:editor||myName||''}))}catch(x){return}}
+    PCD=null;pcSet(cat);renderPortCat();return toast('Đã lưu danh mục cảng – mọi máy sẽ cập nhật theo')}
+  const D=pcDraft();
+  if(a==='cadd')D.clusters.push({id:'C'+Date.now().toString(36),name:'Cụm mới',type:'inland',side:'L',hidden:false,added:true,ports:[]});
+  else{const c=D.clusters[ci];if(!c)return;
+    if(a==='chide')c.hidden=!c.hidden;
+    else if(a==='cup'||a==='cdn'){const j=ci+(a==='cup'?-1:1);[D.clusters[ci],D.clusters[j]]=[D.clusters[j],D.clusters[ci]]}
+    else if(a==='cdel')D.clusters.splice(ci,1);
+    else if(a==='padd'){const inp=b.closest('.pcl').querySelector('[data-pc=new]');const v=pcName(inp?inp.value:c._new,D);if(!v)return;c.ports.push({n:v,added:true});c._new=''}}
+  renderPortCat()});
+$('#pcBook').addEventListener('input',e=>{const t=e.target;if(t.dataset.pc!=='new')return;const c=pcDraft().clusters[+t.closest('[data-ci]').dataset.ci];if(c)c._new=t.value});
+$('#pcBook').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.pc==='new'){e.preventDefault();e.target.closest('.pcadd').querySelector('[data-pa=padd]').click()}});
+$('#pcBook').addEventListener('change',e=>{const t=e.target,k=t.dataset.pc;if(!k||k==='new')return;const c=pcDraft().clusters[+t.closest('[data-ci]').dataset.ci];if(!c)return;
+  if(k==='name'){const v=t.value.trim();if(!v){t.value=c.name;return toast('Nhập tên cụm')}c.name=v}else c[k]=t.value;t.blur();renderPortCat()});
+applyPortCat(lsGet('salan.portCat',null)); // bản lưu trên máy (hoặc danh sách gốc) – dùng ngay, máy chủ cập nhật sau
 window.__appOK=true;
 applyRole();
 if(!isBargeLink&&!adminOk())showAdminGate();else init();
