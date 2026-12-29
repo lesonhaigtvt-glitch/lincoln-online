@@ -152,11 +152,23 @@ details.fold>summary{cursor:pointer;list-style:none;font-size:15px;font-weight:6
 .lnh{font-size:13.5px;font-weight:700;color:var(--navy,#0B2545);margin:14px 0 6px}.lnz{border:2px dashed var(--line2);border-radius:10px;padding:12px;text-align:center}.lnz.on{border-color:var(--accent);background:var(--accent-soft)}
 .lnf{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;background:#fff}.lnf .nm{font-weight:700;font-size:13px;word-break:break-all}.lnf .rw{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.lnf select,.lnf input{font:inherit;font-size:14px;border:1px solid var(--line2);border-radius:8px;padding:8px;flex:1 1 150px;min-width:0;background:#fff}.lnf input.q{flex-basis:100%;font-weight:700}.lnf input.cd{flex:1 1 130px;text-transform:uppercase;font-weight:700}.lnf .bn{flex-basis:100%;font-size:12.5px;color:var(--text2);margin-top:-2px}.lnf .bn:empty{display:none}
 .lnd{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.lnpre{white-space:pre-wrap;word-break:break-word;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:13.5px}
-.pcl{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:8px;background:#fff}.pcl.hid{background:var(--surface2)}.pcl.hid .pch input{color:var(--muted)}
-.pch{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.pch input{font:inherit;font-weight:700;border:1px solid var(--line2);border-radius:8px;padding:5px 8px;width:150px}.pch select{font:inherit;font-size:13px;border:1px solid var(--line2);border-radius:8px;padding:5px;background:#fff}
-.pcu{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:12.5px;color:var(--text2);margin:-2px 0 8px}.pcu span{font-weight:600}.pcu label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}.pcu input{width:16px;height:16px;accent-color:var(--accent)}
-.pcp{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.pcc{border:1px solid #B5CDE8;background:#EEF5FD;color:#16406F;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}.pcc:hover{background:#DCEBFA}.pcc.hid{background:#F1EFE8;border-color:#D3D1C7;color:#888;text-decoration:line-through}
-.pcadd{display:inline-flex;gap:4px}.pcadd input{width:130px;font:inherit;font-size:13px;border:1px solid var(--line2);border-radius:8px;padding:4px 8px}
+.pcbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.pcbar input{flex:1 1 200px;min-width:0;font:inherit;font-size:14px;border:1px solid var(--line2);border-radius:9px;padding:8px 11px;background:#fff}.pcbar input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.pclg{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:var(--text2);margin-bottom:10px}.pclg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.t-sea{--pc:#2E6DB4;--pcs:#E7F0FA}.t-mid{--pc:#7B5CC7;--pcs:#F0ECFA}.t-inland{--pc:#2E8B57;--pcs:#E6F4EC}.pclg i.t-sea,.pclg i.t-mid,.pclg i.t-inland{background:var(--pc)}
+.pcl{border:1px solid var(--line);border-left:4px solid var(--pc,#888);border-radius:10px;background:#fff;margin-bottom:8px;overflow:hidden;transition:box-shadow .15s}.pcl.open{box-shadow:0 2px 10px rgba(11,37,69,.08)}.pcl.hid{background:var(--surface2);border-left-color:#B4B2A9}.pcl.hid .pcn{color:var(--muted)}
+.pchd{width:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:0;background:transparent;padding:11px 12px;text-align:left;font:inherit;color:inherit;cursor:pointer}.pchd:hover{background:var(--pcs,var(--surface2))}
+.pcn{font-weight:700;font-size:15px;color:var(--navy,#0B2545)}.pct{font-size:11.5px;font-weight:600;color:var(--pc);background:var(--pcs);border-radius:999px;padding:1px 8px}.pchid{font-size:11.5px;font-weight:600;color:#5F5E5A;background:#E6E4DC;border-radius:999px;padding:1px 8px}
+.pcm{font-size:12.5px;color:var(--text2)}.pcm b{color:#854F0B;font-weight:600}.pcus{font-size:12px;color:var(--muted);margin-left:auto}.chev{font-size:20px;line-height:1;color:var(--muted);transition:transform .15s}.pcl.open .chev{transform:rotate(90deg)}
+.pcbd{padding:2px 12px 12px;border-top:1px solid var(--line)}.pcsec{font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.03em;margin:12px 0 7px}.pcsec .sub{text-transform:none;letter-spacing:0;font-weight:400}
+.pcp{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.pcc{display:inline-flex;align-items:center;border:1px solid var(--line2);background:#fff;border-radius:999px;height:34px;padding:0 2px;font-size:13.5px}
+.pcc .pe,.pcc .pm{border:0;background:transparent;color:var(--pc,var(--accent));cursor:pointer;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:inherit;font-weight:700;padding:0}.pcc .pe:hover,.pcc .pm:hover{background:var(--pcs,var(--accent-soft))}.pcc .pm{color:var(--muted);font-size:16px}
+.pcc .pn{padding:0 4px 0 1px;font-weight:600;color:var(--text)}.pcc.hid{background:var(--surface2);border-style:dashed}.pcc.hid .pn{color:var(--muted);text-decoration:line-through}.pcc.hid .pe{color:var(--muted)}.pcc mark,.pcn mark{background:#FFE58A;border-radius:3px;padding:0 1px}
+.pcadd{display:inline-flex;gap:5px;align-items:center}.pcadd input{width:130px;font:inherit;font-size:13px;border:1px dashed var(--line2);border-radius:999px;padding:6px 12px;background:#fff}.pcadd input:focus{border-style:solid;outline:2px solid var(--accent);outline-offset:-1px}
+.pcg{display:inline-grid;grid-template-columns:auto 64px 64px;gap:6px 4px;align-items:center;justify-items:center;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:8px 12px}.pcg b{font-size:12.5px;color:var(--text2)}.pcg b:nth-child(n+4){justify-self:start;padding-right:8px}
+.psw{width:40px;height:23px;border-radius:999px;border:0;background:#CBD5E1;position:relative;cursor:pointer;padding:0;transition:background .15s}.psw i{position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}.psw.on{background:var(--pc,var(--accent))}.psw.on i{left:20px}.psw:disabled{opacity:.6;cursor:default}
+.pcset{margin-top:12px;border-top:1px dashed var(--line2);padding-top:8px}.pcset>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--text2);list-style:none}.pcset>summary::-webkit-details-marker{display:none}.pcset>summary:hover{color:var(--accent)}
+.pcsf{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:8px}.pcsf label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--text2)}.pcsf input,.pcsf select{font:inherit;font-size:14px;border:1px solid var(--line2);border-radius:8px;padding:6px 9px;background:#fff}.pcsf input{width:160px;font-weight:600}.pcsb{display:flex;gap:6px;flex-wrap:wrap}
+@media (max-width:560px){.pcus{flex-basis:100%;margin-left:0;order:9}.chev{margin-left:auto}}
 .appver{margin-top:8px;font-size:11px;color:#9AA6B2;text-align:right}
 .tpf{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}.tpf label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.tpf label.ck{flex-direction:row;align-items:center;gap:6px;font-weight:500}.tpf input:not([type=checkbox]):not([type=color]){font:inherit;font-weight:400;border:1px solid var(--line2);border-radius:8px;padding:6px 9px;min-width:180px}.tpf input[type=color]{width:54px;height:34px;border:1px solid var(--line2);border-radius:8px;padding:2px;background:#fff}
 .tpcols{max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:8px}.tpcols table{border-collapse:collapse;width:100%;font-size:12.5px}.tpcols th{position:sticky;top:0;background:#F3F7FB;color:var(--text2);font-weight:600;padding:6px;text-align:left;z-index:1}.tpcols td{border-top:1px solid var(--line);padding:4px 6px}.tpcols td.kn{color:var(--text2);white-space:nowrap}.tpcols tr.off td:not(:first-child){opacity:.45}.tpcols input:not([type=checkbox]),.tpcols select{font:inherit;font-size:12.5px;border:1px solid var(--line2);border-radius:6px;padding:3px 6px}.tpcols .btn.small{padding:2px 7px}
@@ -432,7 +444,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 29/12/2026 14:15 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 29/12/2026 14:45 · <span id="syncMode"></span></div>
     </div>
   </section>
   <section id="v-fleet" hidden>
@@ -464,7 +476,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="fleetTable"></table></div>
     </details>
     <details class="card fold" id="crBox"><summary>🏢 Danh mục hãng tàu <span class="sub" id="crCount"></span></summary><div id="crBook"></div></details>
-    <details class="card fold" id="pcBox"><summary>📍 Cụm cảng &amp; cảng <span class="sub" id="pcCount"></span></summary><div id="pcBook"></div></details>
+    <details class="card fold" id="pcBox"><summary>📍 Cụm cảng &amp; cảng <span class="sub" id="pcCount"></span></summary><div id="pcBar"></div><div id="pcBook"></div></details>
     <details class="card fold" id="tpBox"><summary>📐 Mẫu bảng <span class="sub" id="tpCount"></span></summary><div id="tpBook"></div></details>
     <details class="card fold" id="pmBox"><summary>✉ Danh bạ email cảng <span class="sub" id="pmCount"></span></summary><div id="pmBook"></div></details>
     </div>
@@ -2369,28 +2381,57 @@ function pcSet(cat){applyPortCat(cat);try{localStorage.setItem('salan.portCat',J
 // lắng nghe 1 tài liệu (1 lượt đọc khi mở trang, thêm 1 lượt mỗi lần có người sửa danh mục)
 function pcListen(){if(!DB||pcListen.on)return;pcListen.on=true;
   try{DB.collection('config').doc('CFG__ports').onSnapshot(d=>{const v=d&&d.exists!==false&&d.data&&d.data();if(v&&pcValid(v.cat)&&JSON.stringify(v.cat)!==JSON.stringify(PCAT))pcSet(v.cat)},e=>console.error(e))}catch(e){console.error(e)}}
-// ----- giao diện sửa (bản nháp PCD, bấm Lưu mới ghi) -----
-let PCD=null;
-const pcDraft=()=>PCD||(PCD=JSON.parse(JSON.stringify(PCAT)));
+// ----- giao diện sửa: mỗi thao tác TỰ LƯU NGAY (không còn bản nháp / nút Lưu – 29/12 anh Hải ẩn Đồng Nai nhưng nút Lưu ở cuối trang nên bị sót) -----
+const pcDraft=()=>JSON.parse(JSON.stringify(PCAT));const PCNEW={};let PCST='';
+function pcStat(t){PCST=t;const e=$('#pcSt');if(e){e.textContent=t;e.className='pst'+(/⚠/.test(t)?' bad':'')}}
+async function pcCommit(D,msg){D.clusters.forEach(c=>delete c._new);pcSet(D);{const ae=document.activeElement;if(ae&&$('#pcBook')?.contains(ae)&&ae.blur)ae.blur()}renderPortCat();
+  if(!DB){pcStat('✓ Đã lưu '+hm(new Date()));return toast(msg)}
+  pcStat('Đang lưu…');try{await queue(()=>DB.collection('config').doc('CFG__ports').set({wk:PM_WK,cat:D,upd:Date.now(),by:editor||myName||''}));pcStat('☁ Đã lưu lên máy chủ '+hm(new Date()));toast(msg)}
+  catch(e){pcStat('⚠ Chưa lưu được lên máy chủ – kiểm tra mạng rồi thử lại')}}
 function pcUsed(){const s=new Set(),add=a=>(Array.isArray(a)?a:[]).forEach(p=>p&&s.add(p));
   Object.values(statuses).forEach(st=>{if(!st)return;add(st.fl);add(st.tl);add(st.pl);[st.p,st.f,st.t,st.at,st.lat].forEach(p=>p&&s.add(p))});
   Object.values(logs).forEach(L=>{(L&&L.ev||[]).forEach(e=>{add(e.fl);add(e.tl)});Object.values(L&&L.fixes||{}).forEach(f=>{add(f&&f.fl);add(f&&f.tl)})});return s}
 const pcAllNames=D=>D.clusters.flatMap(c=>c.ports.map(p=>p.n.toUpperCase()));
 function pcName(v,D,except){v=String(v||'').trim().replace(/\s+/g,' ');if(!v){toast('Nhập tên cảng');return null}if(v.length>20){toast('Tên cảng tối đa 20 ký tự');return null}
   if(pcAllNames(D).some(n=>n===v.toUpperCase()&&n!==String(except||'').toUpperCase())){toast('Cảng '+v+' đã có trong danh mục');return null}return v}
-function renderPortCat(){const el=$('#pcBook');if(!el||!PCAT)return;{const ae=document.activeElement;if(el.contains(ae)&&ae.tagName==='INPUT'&&ae.type!=='checkbox')return} // đang gõ chữ: không vẽ lại
-  const D=PCD||PCAT,ed=!!editor&&catEdit();
-  $('#pcCount').textContent=`(${D.clusters.length} cụm · ${D.clusters.reduce((s,c)=>s+c.ports.length,0)} cảng${PCD?' · chưa lưu':''})`;
-  el.innerHTML=D.clusters.map((c,ci)=>{const fx=PC_FIXED.includes(c.id);return `<div class="pcl${c.hidden?' hid':''}" data-ci="${ci}">
-    <div class="pch"><input data-pc="name" value="${esc(c.name)}" maxlength="24" ${ed?'':'disabled'} title="Tên cụm">
-      <select data-pc="type" ${ed&&!fx?'':'disabled'} title="${fx?'Cụm gốc – không đổi loại':'Loại cụm'}">${Object.entries(PC_TYPE).map(([k,l])=>`<option value="${k}"${k===c.type?' selected':''}>${l}</option>`).join('')}</select>
-      <select data-pc="side" ${ed?'':'disabled'} title="Vị trí trên bản đồ"><option value="L"${c.side==='L'?' selected':''}>Bản đồ: trái</option><option value="R"${c.side!=='L'?' selected':''}>Bản đồ: phải</option></select>
-      ${ed?`<button class="btn small" data-pa="chide">${c.hidden?'👁 Hiện cụm':'🙈 Ẩn cụm'}</button><button class="btn small" data-pa="cup" ${ci?'':'disabled'} title="Lên trên">▲</button><button class="btn small" data-pa="cdn" ${ci<D.clusters.length-1?'':'disabled'} title="Xuống dưới">▼</button>${!fx&&!c.ports.length?'<button class="btn small danger" data-pa="cdel">Xoá cụm</button>':''}`:''}${c.hidden?' <span class="sub">(đang ẩn)</span>':''}</div>
-    <div class="pcu"><span>Dùng cho:</span>${Object.entries(PC_USE).map(([k,l])=>`<label><input type="checkbox" data-pu="${k}"${pcUse(c)[k]?' checked':''} ${ed?'':'disabled'}> ${l}</label>`).join('')}</div>
-    <div class="pcp">${c.ports.map((p,pi)=>`<button class="pcc${p.hidden?' hid':''}" data-pi="${pi}" ${ed?'':'disabled'} title="${p.hidden?'Đang ẩn – ':''}bấm để ẩn/hiện, đổi thứ tự, chuyển cụm">${esc(p.n)}${p.hidden?' 🙈':''}</button>`).join('')||'<span class="sub">Chưa có cảng</span>'}
-      ${ed?`<span class="pcadd"><input data-pc="new" value="${esc(c._new||'')}" placeholder="Tên cảng mới" maxlength="20"><button class="btn small" data-pa="padd">＋ Thêm</button></span>`:''}</div></div>`}).join('')+
-    (ed?`<div class="row" style="margin-top:10px;gap:8px"><button class="btn small" data-pa="cadd">＋ Thêm cụm</button>${PCD?'<span class="pst bad">● Có thay đổi chưa lưu</span><button class="btn small" data-pa="undo">Huỷ thay đổi</button><button class="btn small primary" data-pa="save">💾 Lưu danh mục cảng</button>':''}</div>`:'')+
-    `<div class="sub" style="margin-top:8px">Bấm vào tên cảng để ẩn/hiện, đổi thứ tự, chuyển cụm. Cảng/cụm ẩn không còn trong ô chọn (trang sà lan, Kế hoạch, Gửi list nhập) nhưng chuyến cũ và bản đồ vẫn giữ. 6 cụm gốc và các cảng gốc chỉ ẩn được, không xoá. <b>Dùng cho</b> quyết định cụm hiện trong ô chọn cảng xếp / cảng dỡ của hàng Xuất, Nhập (Ballast hiện tất cả). Loại cụm dùng để sắp thứ tự cảng theo tuyến; cụm chưa tick lần nào thì theo mặc định của loại cụm. Thứ tự cụm = thứ tự hiện trong ô chọn và trên bản đồ. Sửa xong bấm <b>💾 Lưu</b> – mọi máy cập nhật theo.</div>`}
+// ----- giao diện Cụm cảng & cảng (29/12 14:45): mỗi cụm 1 dòng gọn, bấm để mở; 👁 trên thẻ cảng; Dùng cho dạng công tắc 2×2 -----
+const PCOPEN=new Set(),PCSET=new Set();let PCQ='';
+const pcKey=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase().replace(/\s+/g,'');
+const PC_SHORT={xl:'Xuất xếp',xd:'Xuất dỡ',nl:'Nhập xếp',nd:'Nhập dỡ'};
+const pcUseTxt=u=>{const on=Object.keys(PC_SHORT).filter(k=>u[k]);return on.length===4?'Cả 4 chiều':on.length?on.map(k=>PC_SHORT[k]).join(' · '):'Chỉ Ballast'};
+const PC_EYE='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const PC_EYEOFF='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7c2 0 3.8.7 5.2 1.6M22 12s-3.5 7-10 7c-2 0-3.8-.7-5.2-1.6"/><line x1="3" y1="3" x2="21" y2="21"/></svg>';
+function renderPortCat(){const el=$('#pcBook'),bar=$('#pcBar');if(!el||!PCAT)return;
+  {const ae=document.activeElement;if(el.contains(ae)&&ae.tagName==='INPUT'&&ae.type!=='checkbox')return} // đang gõ chữ: không vẽ lại
+  const D=PCAT,ed=!!editor&&catEdit(),q=pcKey(PCQ);
+  $('#pcCount').textContent=`(${D.clusters.length} cụm · ${D.clusters.reduce((s,c)=>s+c.ports.length,0)} cảng)`;
+  if(bar&&!bar.dataset.on){bar.dataset.on=1;bar.innerHTML=`<div class="pcbar"><input id="pcQ" type="search" placeholder="🔍 Tìm cảng, vd CMIT" autocomplete="off"><span class="pst" id="pcSt"></span>${ed?'<button class="btn small primary" data-pa="cadd">＋ Thêm cụm</button>':''}</div>
+    <div class="pclg"><span><i class="t-sea"></i>Cảng biển</span><span><i class="t-mid"></i>Trung gian</span><span><i class="t-inland"></i>Nội địa</span><span class="sub">· mọi thay đổi tự lưu ngay</span></div>`;
+    bar.querySelector('#pcQ').addEventListener('input',e=>{PCQ=e.target.value;renderPortCat()})}
+  if(bar){const st=bar.querySelector('#pcSt');if(st){st.textContent=PCST;st.className='pst'+(/⚠/.test(PCST)?' bad':'')}}
+  const hl=n=>{if(!q)return esc(n);const k=pcKey(n);return k.includes(q)?`<mark>${esc(n)}</mark>`:esc(n)};
+  let shown=0;
+  const html=D.clusters.map((c,ci)=>{const fx=PC_FIXED.includes(c.id),u=pcUse(c),nh=c.ports.filter(p=>p.hidden).length;
+    const hit=!q||pcKey(c.name).includes(q)||c.ports.some(p=>pcKey(p.n).includes(q));if(!hit)return '';shown++;
+    const open=PCOPEN.has(c.id)||(!!q&&c.ports.some(p=>pcKey(p.n).includes(q)));
+    const sw=k=>`<button class="psw${u[k]?' on':''}" role="switch" aria-checked="${u[k]}" data-pa="use" data-k="${k}" ${ed?'':'disabled'} title="${PC_USE[k]}: ${u[k]?'đang dùng':'không dùng'}"><i></i></button>`;
+    return `<div class="pcl t-${esc(c.type)}${open?' open':''}${c.hidden?' hid':''}" data-ci="${ci}">
+    <button class="pchd" data-pa="toggle" aria-expanded="${open}"><span class="pcn">${hl(c.name)}</span><span class="pct">${esc(PC_TYPE[c.type]||'')}</span>${c.hidden?'<span class="pchid">Đang ẩn</span>':''}
+      <span class="pcm">${c.ports.length} cảng${nh?` · <b>${nh} ẩn</b>`:''}</span><span class="pcus">${pcUseTxt(u)}</span><span class="chev">›</span></button>
+    ${open?`<div class="pcbd">
+      <div class="pcsec">Cảng</div>
+      <div class="pcp">${c.ports.map((p,pi)=>`<span class="pcc${p.hidden?' hid':''}"><button class="pe" data-pa="peye" data-pi="${pi}" ${ed?'':'disabled'} title="${p.hidden?'Đang ẩn – bấm để hiện lại':'Bấm để ẩn cảng'}">${p.hidden?PC_EYEOFF:PC_EYE}</button><span class="pn">${hl(p.n)}</span>${ed?`<button class="pm" data-pa="pmore" data-pi="${pi}" title="Đổi thứ tự, chuyển cụm, đổi tên, xoá">⋯</button>`:''}</span>`).join('')||'<span class="sub">Chưa có cảng</span>'}
+        ${ed?`<span class="pcadd"><input data-pc="new" value="${esc(PCNEW[c.id]||'')}" placeholder="Tên cảng mới" maxlength="20" autocomplete="off"><button class="btn small" data-pa="padd">＋ Thêm cảng</button></span>`:''}</div>
+      <div class="pcsec">Dùng cho <span class="sub">– cụm hiện trong ô chọn cảng của trang sà lan (Ballast luôn hiện tất cả)</span></div>
+      <div class="pcg"><span></span><b>Xếp</b><b>Dỡ</b><b>Xuất</b>${sw('xl')}${sw('xd')}<b>Nhập</b>${sw('nl')}${sw('nd')}</div>
+      ${ed?`<details class="pcset"${PCSET.has(c.id)?' open':''}><summary>⚙ Cài đặt cụm</summary><div class="pcsf">
+        <label>Tên cụm<input data-pc="name" value="${esc(c.name)}" maxlength="24"></label>
+        <label>Loại cụm<select data-pc="type" ${fx?'disabled title="Cụm gốc – không đổi loại"':''}>${Object.entries(PC_TYPE).map(([k,l])=>`<option value="${k}"${k===c.type?' selected':''}>${l}</option>`).join('')}</select></label>
+        <label>Trên bản đồ<select data-pc="side"><option value="L"${c.side==='L'?' selected':''}>Bên trái</option><option value="R"${c.side!=='L'?' selected':''}>Bên phải</option></select></label>
+        <div class="pcsb"><button class="btn small" data-pa="chide">${c.hidden?'👁 Hiện cụm':'🙈 Ẩn cụm'}</button><button class="btn small" data-pa="cup" ${ci?'':'disabled'}>▲ Lên</button><button class="btn small" data-pa="cdn" ${ci<D.clusters.length-1?'':'disabled'}>▼ Xuống</button>${!fx&&!c.ports.length?'<button class="btn small danger" data-pa="cdel">Xoá cụm</button>':''}</div></div>
+        <div class="sub" style="margin-top:6px">${fx?'Cụm gốc: không xoá, không đổi loại (để cách tính tuyến / Round luôn đúng). ':''}Loại cụm dùng để sắp thứ tự cảng theo tuyến khi xếp / dỡ nhiều cảng. Thứ tự cụm = thứ tự trong ô chọn và trên bản đồ.</div></details>`:''}
+    </div>`:''}</div>`}).join('');
+  el.innerHTML=html+(q&&!shown?'<div class="empty">Không tìm thấy cảng nào.</div>':'')}
 function pcPortMenu(ci,pi){const D=pcDraft(),c=D.clusters[ci],p=c.ports[pi];if(!p)return;
   const o=modal(`<h3 style="margin:0 0 4px">Cảng ${esc(p.n)} <span class="sub">– cụm ${esc(c.name)}${p.hidden?' · đang ẩn':''}</span></h3>
     <div class="lnd" style="margin-top:8px"><button class="btn" data-m="hide">${p.hidden?'👁 Hiện cảng':'🙈 Ẩn cảng'}</button><button class="btn" data-m="left" ${pi?'':'disabled'}>◀ Lên trước</button><button class="btn" data-m="right" ${pi<c.ports.length-1?'':'disabled'}>Ra sau ▶</button></div>
@@ -2401,32 +2442,34 @@ function pcPortMenu(ci,pi){const D=pcDraft(),c=D.clusters[ci],p=c.ports[pi];if(!
     <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-mclose>Đóng</button></div>`);
   o.querySelector('.mbox').style.width='min(460px,96vw)';
   o.addEventListener('click',async e=>{const m=e.target.closest('[data-m]')?.dataset.m;if(!m)return;
-    if(m==='hide')p.hidden=!p.hidden;
-    else if(m==='left'||m==='right'){const j=pi+(m==='left'?-1:1);[c.ports[pi],c.ports[j]]=[c.ports[j],c.ports[pi]]}
-    else if(m==='move'){const t=+o.querySelector('#pcMv').value;if(t===ci)return;c.ports.splice(pi,1);D.clusters[t].ports.push(p)}
+    let msg;
+    if(m==='hide'){p.hidden=!p.hidden;msg=(p.hidden?'Đã ẩn cảng ':'Đã hiện lại cảng ')+p.n}
+    else if(m==='left'||m==='right'){const j=pi+(m==='left'?-1:1);[c.ports[pi],c.ports[j]]=[c.ports[j],c.ports[pi]];msg='Đã đổi thứ tự cảng '+p.n}
+    else if(m==='move'){const t=+o.querySelector('#pcMv').value;if(t===ci)return;c.ports.splice(pi,1);D.clusters[t].ports.push(p);msg='Đã chuyển '+p.n+' sang cụm '+D.clusters[t].name}
     else if(m==='rn'||m==='del'){const b=e.target;b.disabled=true;await ensureLogs(wkKey(Date.now()-25*7*864e5));b.disabled=false;
       if(pcUsed().has(p.n)){toast('Cảng '+p.n+' đã có chuyến – chỉ ẩn được, không đổi tên / xoá');return}
-      if(m==='rn'){const v=pcName(o.querySelector('#pcRn').value,D,p.n);if(!v)return;p.n=v}else c.ports.splice(pi,1)}
-    o.remove();renderPortCat()})}
-$('#pcBook').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const ci=+(b.closest('[data-ci]')?.dataset.ci??-1);
-  if(b.dataset.pi!==undefined)return pcPortMenu(ci,+b.dataset.pi);const a=b.dataset.pa;if(!a)return;
-  if(a==='undo'){PCD=null;return renderPortCat()}
-  if(a==='save'){const cat=PCD;cat.clusters.forEach(c=>delete c._new);
-    if(DB){try{await queue(()=>DB.collection('config').doc('CFG__ports').set({wk:PM_WK,cat,upd:Date.now(),by:editor||myName||''}))}catch(x){return}}
-    PCD=null;pcSet(cat);renderPortCat();return toast('Đã lưu danh mục cảng – mọi máy sẽ cập nhật theo')}
-  const D=pcDraft();
-  if(a==='cadd')D.clusters.push({id:'C'+Date.now().toString(36),name:'Cụm mới',type:'inland',side:'L',hidden:false,added:true,ports:[]});
+      if(m==='rn'){const v=pcName(o.querySelector('#pcRn').value,D,p.n);if(!v)return;msg='Đã đổi tên '+p.n+' → '+v;p.n=v}else{c.ports.splice(pi,1);msg='Đã xoá cảng '+p.n}}
+    o.remove();pcCommit(D,msg)})}
+$('#pcBox').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!b.dataset.pa||!b.closest('#pcBox'))return;const a=b.dataset.pa;const ci=+(b.closest('[data-ci]')?.dataset.ci??-1);
+  if(a==='toggle'){const id=PCAT.clusters[ci]?.id;if(!id)return;PCOPEN.has(id)?PCOPEN.delete(id):PCOPEN.add(id);return renderPortCat()}
+  if(a==='pmore')return pcPortMenu(ci,+b.dataset.pi);
+  const D=pcDraft();let msg;
+  if(a==='cadd'){const id='C'+Date.now().toString(36);D.clusters.push({id,name:'Cụm mới',type:'inland',side:'L',hidden:false,added:true,ports:[]});PCOPEN.add(id);PCSET.add(id);msg='Đã thêm cụm mới – đặt tên và chọn loại trong ⚙ Cài đặt cụm'}
   else{const c=D.clusters[ci];if(!c)return;
-    if(a==='chide')c.hidden=!c.hidden;
-    else if(a==='cup'||a==='cdn'){const j=ci+(a==='cup'?-1:1);[D.clusters[ci],D.clusters[j]]=[D.clusters[j],D.clusters[ci]]}
-    else if(a==='cdel')D.clusters.splice(ci,1);
-    else if(a==='padd'){const inp=b.closest('.pcl').querySelector('[data-pc=new]');const v=pcName(inp?inp.value:c._new,D);if(!v)return;c.ports.push({n:v,added:true});c._new=''}}
-  renderPortCat()});
-$('#pcBook').addEventListener('input',e=>{const t=e.target;if(t.dataset.pc!=='new')return;const c=pcDraft().clusters[+t.closest('[data-ci]').dataset.ci];if(c)c._new=t.value});
-$('#pcBook').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.pc==='new'){e.preventDefault();e.target.closest('.pcadd').querySelector('[data-pa=padd]').click()}});
-$('#pcBook').addEventListener('change',e=>{const t=e.target;if(t.dataset.pu){const c=pcDraft().clusters[+t.closest('[data-ci]').dataset.ci];if(!c)return;c.use={...pcUse(c),[t.dataset.pu]:t.checked};return renderPortCat()}
-  const k=t.dataset.pc;if(!k||k==='new')return;const c=pcDraft().clusters[+t.closest('[data-ci]').dataset.ci];if(!c)return;
-  if(k==='name'){const v=t.value.trim();if(!v){t.value=c.name;return toast('Nhập tên cụm')}c.name=v}else c[k]=t.value;t.blur();renderPortCat()});
+    if(a==='peye'){const p=c.ports[+b.dataset.pi];if(!p)return;p.hidden=!p.hidden;msg=(p.hidden?'Đã ẩn cảng ':'Đã hiện lại cảng ')+p.n}
+    else if(a==='use'){const k=b.dataset.k,u=pcUse(c);u[k]=!u[k];c.use=u;msg=`Cụm ${c.name}: ${u[k]?'dùng':'không dùng'} cho ${PC_USE[k]}`}
+    else if(a==='chide'){c.hidden=!c.hidden;msg=(c.hidden?'Đã ẩn cụm ':'Đã hiện lại cụm ')+c.name}
+    else if(a==='cup'||a==='cdn'){const j=ci+(a==='cup'?-1:1);[D.clusters[ci],D.clusters[j]]=[D.clusters[j],D.clusters[ci]];msg='Đã đổi thứ tự cụm '+c.name}
+    else if(a==='cdel'){D.clusters.splice(ci,1);msg='Đã xoá cụm '+c.name}
+    else if(a==='padd'){const inp=b.closest('.pcl').querySelector('[data-pc=new]');const v=pcName(inp?inp.value:PCNEW[c.id],D);if(!v)return;c.ports.push({n:v,added:true});delete PCNEW[c.id];msg='Đã thêm cảng '+v+' vào cụm '+c.name}
+    else return}
+  pcCommit(D,msg)});
+$('#pcBook').addEventListener('toggle',e=>{const d=e.target;if(!d.classList||!d.classList.contains('pcset'))return;const id=PCAT.clusters[+d.closest('[data-ci]').dataset.ci]?.id;if(id)d.open?PCSET.add(id):PCSET.delete(id)},true);
+$('#pcBook').addEventListener('input',e=>{const t=e.target;if(t.dataset.pc!=='new')return;const c=PCAT.clusters[+t.closest('[data-ci]').dataset.ci];if(c)PCNEW[c.id]=t.value});
+$('#pcBook').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.pc==='new'){e.preventDefault();e.target.closest('.pcadd').querySelector('[data-pa=padd]').click()}
+  if(e.key==='Enter'&&e.target.dataset.pc==='name'){e.preventDefault();e.target.blur()}});
+$('#pcBook').addEventListener('change',e=>{const t=e.target,k=t.dataset.pc;if(!k||k==='new')return;const D=pcDraft();const c=D.clusters[+(t.closest('[data-ci]')?.dataset.ci??-1)];if(!c)return;
+  if(k==='name'){const v=t.value.trim();if(!v){t.value=c.name;return toast('Nhập tên cụm')}if(v===c.name)return;c.name=v}else c[k]=t.value;t.blur();pcCommit(D,'Đã lưu cụm '+c.name)});
 applyPortCat(lsGet('salan.portCat',null)); // bản lưu trên máy (hoặc danh sách gốc) – dùng ngay, máy chủ cập nhật sau
 window.__appOK=true;
 applyRole();
