@@ -185,7 +185,7 @@ details.fold>summary{cursor:pointer;list-style:none;font-size:15px;font-weight:6
 .impadd{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}.impadd input{width:160px;font:inherit;border:1px solid var(--line2);border-radius:8px;padding:7px 10px;text-transform:uppercase;font-weight:700}
 .rephd b{font-size:16px;color:var(--navy,#0B2545)}
 .rsb{border:0;background:transparent;font:inherit;font-weight:700;color:inherit;cursor:pointer;padding:2px 4px;border-radius:5px}.rsb:hover{background:rgba(0,0,0,.05);text-decoration:underline}.rsb i{font-style:normal;font-size:11px;opacity:.7}
-.rept{border-collapse:collapse;table-layout:fixed;min-width:782px;font-size:13.5px}.rept th{border:1px solid #DCE3EA;padding:7px 4px;font-size:12.5px;font-weight:700;text-align:center;background:#fff;letter-spacing:.02em}.rept th.ry{background:#92E28A;border-color:#B8D8B4}.rept th.hc45{color:#0070C0}.rept th.rf{color:#E00000}
+.rept{border-collapse:collapse;table-layout:fixed;min-width:782px;font-size:13.5px}.rept th{border:1px solid #DCE3EA;padding:7px 4px;font-size:12.5px;font-weight:700;text-align:center;background:#fff;letter-spacing:.02em}.rept th.ry{background:#92E28A;border-color:#B8D8B4;color:#000;font-size:13px}.rept th.hc45{color:#0070C0}.rept th.rf{color:#E00000}
 .rept td{border-left:1px solid #E3E9EF;border-right:1px solid #E3E9EF;border-bottom:1px solid #EEF2F6;padding:0;text-align:center;height:34px;vertical-align:middle}.rept tr.rfirst td{border-top:1.5px solid #C7D3E0}
 .rept td.rb{font-weight:800;font-size:14px;color:#1F3864;background:#FAFCFE}.rept td.rs{font-weight:700;background:#FAFCFE}.rept td.rs.k-dang{color:#00A650}.rept td.rs.k-cho{color:#C55A11}.rept td.rs.k-toi{color:#1F3864}
 .rept td.ract{white-space:nowrap;text-align:left!important;padding:0 6px!important}.ract .rbt.x{float:right}.rbt{border:1px solid var(--line2);background:#fff;border-radius:6px;height:26px;padding:0 8px;margin:0 2px;font:inherit;font-size:12px;font-weight:600;cursor:pointer;color:var(--text2);white-space:nowrap}.rbt:hover{border-color:var(--accent);color:var(--accent)}.rbt.x{border-color:#E8B4B4;color:#A50000}.rbt.x:hover{background:#A50000;border-color:#A50000;color:#fff}
@@ -469,7 +469,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 01/01/2027 00:30 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 01/01/2027 00:40 · <span id="syncMode"></span></div>
     </div>
     <div class="card" id="impCard" hidden>
       <h2>📥 Kế hoạch nhập <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" id="impImg">📋 Copy ảnh</button><button class="btn small" id="impTxt">📝 Copy text</button><button class="btn small" id="impHist">🕘 Lịch sử</button></span></h2>
@@ -2240,7 +2240,7 @@ function renderRep(){const el=$('#repBody');if(!el)return;{const ae=document.act
   const qi=(ri,li,j,v)=>`<input class="rq${j>=4?' rf':j===3?' hc45':''}" data-q="${li},${j}" value="${+v?v:''}" inputmode="numeric" autocomplete="off">`;
   el.innerHTML=`<div class="imph rephd"><b>BÁO CÁO NHẬP ngày ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}</b><span class="pst" id="repSt">${esc(REPST)}</span></div>
   <div class="tablewrap"><table class="rept"><colgroup><col style="width:42px"><col style="width:82px"><col style="width:118px"><col style="width:82px">${REP_T.map(()=>'<col style="width:66px">').join('')}<col style="width:196px"></colgroup>
-  <tr><th class="ry">STT</th><th class="ry">Barge</th><th class="ry">Status</th><th class="ry">Line</th>${REP_T.map((t,j)=>`<th class="${j>=4?'rf':j===3?'hc45':''}">${t}</th>`).join('')}<th style="font-weight:600;font-size:12px;color:var(--text2)">Thao tác</th></tr>
+  <tr><th class="ry">SQ</th><th class="ry">Barge</th><th class="ry">Status</th><th class="ry">Line</th>${REP_T.map((t,j)=>`<th class="${j>=4?'rf':j===3?'hc45':''}">${t}</th>`).join('')}<th style="font-weight:600;font-size:12px;color:var(--text2)">Thao tác</th></tr>
   ${(()=>{let stt=0;return GS.map(G=>`<tr class="igh" style="--gc:${G.c};--gb:${G.bg}"><td colspan="11">${G.t} <span>· <b style="color:#C00000;font-weight:800">${G.rows.length}</b> sà lan · <b style="color:#C00000;font-weight:800">${nf(G.teu)}</b> teus</span></td></tr>`+G.rows.map(({r,s})=>{const L=(r.cargo&&r.cargo.length)?r.cargo:[{l:'',q:[0,0,0,0,0,0]}];const n=L.length,no=++stt;
     return L.map((l,li)=>`<tr data-id="${esc(r.id)}" class="${li===0?'rfirst':''}">${li===0?`<td rowspan="${n}" class="rs" style="color:var(--text2);font-weight:600">${no}</td><td rowspan="${n}" class="rb">${esc(r.code)}</td><td rowspan="${n}" class="rs k-${s.k}"><button class="rsb" data-rst title="${s.manual?'Sửa tay – tự hết khi sà lan khai bước mới. ':'Theo tình trạng sà lan khai. '}Bấm để sửa">${esc(s.t)}${s.manual?' <i>✎</i>':''}</button></td>`:''}
       <td><input class="rl" data-l="${li}" value="${esc(l.l)}" placeholder="Hãng" style="color:${carColor(l.l)}" autocomplete="off" autocapitalize="characters" spellcheck="false"></td>${l.q.map((v,j)=>`<td>${qi(r.id,li,j,v)}</td>`).join('')}
@@ -2274,7 +2274,7 @@ $('#repCard').addEventListener('input',e=>{const t=e.target;if(!t.dataset.q&&t.d
 $('#repCard').addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.id==='repNew'){e.preventDefault();$('#repAdd').click();return}if(e.key!=='Enter'||t.tagName!=='INPUT'||t.type==='file')return;e.preventDefault();const tr=t.closest('tr'),c=[...tr.querySelectorAll('input')],i=c.indexOf(t);if(i<c.length-1)c[i+1].focus();else t.blur()});
 $('#repCard').addEventListener('focusout',e=>{if(e.target.closest&&e.target.closest('#repBody table')&&!e.relatedTarget?.closest?.('#repBody table'))setTimeout(()=>{if(!$('#repBody table')?.contains(document.activeElement))renderRep()},50)});
 // ----- copy ảnh (dán Teams) / text -----
-async function repPng(){const GS=repGroups(),d=new Date();const C=[['STT',40],['Barge',86],['Status',118],['Line',84],...REP_T.map(t=>[t,68])];
+async function repPng(){const GS=repGroups(),d=new Date();const C=[['SQ',40],['Barge',86],['Status',118],['Line',84],...REP_T.map(t=>[t,68])];
   const W=C.reduce((s,c)=>s+c[1],0),X=[0];C.forEach(c=>X.push(X[X.length-1]+c[1]));const RH=27,TH=34,HH=28,GH=28;
   // bố cục: tiêu đề · hàng cột · (nhóm: dải tiêu đề · các khối sà lan · dòng cộng)
   let y=TH+HH,no=0;const P=[];GS.forEach(G=>{P.push({t:'h',G,y,h:GH});y+=GH;G.rows.forEach(({r,s})=>{const L=repLines(r);P.push({t:'b',G,r,s,L,y,h:RH*L.length,no:++no});y+=RH*L.length});P.push({t:'s',G,y,h:RH});y+=RH});
@@ -2287,7 +2287,7 @@ async function repPng(){const GS=repGroups(),d=new Date();const C=[['STT',40],['
   // tiêu đề
   x.fillStyle='#E6C6F2';x.fillRect(0,0,W,TH);txt(`BÁO CÁO NHẬP ngày ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`,0,W,TH/2+1,{b:1,sz:16,c:'#5B2C83'});
   // hàng cột
-  x.fillStyle='#92E28A';x.fillRect(0,TH,X[4],HH);C.forEach(([t,w],i)=>txt(t,X[i],w,TH+HH/2+1,{b:1,c:i===7?'#0070C0':i>=8?'#E00000':'#1F2937'}));
+  x.fillStyle='#92E28A';x.fillRect(0,TH,X[4],HH);C.forEach(([t,w],i)=>txt(t,X[i],w,TH+HH/2+1,{b:1,c:i===7?'#0070C0':i>=8?'#E00000':i<=3?'#000':'#1F2937'}));
   for(let i=1;i<C.length;i++)vl(X[i],TH,TH+HH,i<=4?'#B8D8B4':'#E3E9EF');
   // nội dung
   P.forEach(p=>{const G=p.G;
