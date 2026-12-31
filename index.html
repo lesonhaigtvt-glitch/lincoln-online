@@ -455,7 +455,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
   <!-- DANH MỤC -->
   <!-- KẾ HOẠCH (chỉ link điều hành, lưu trên máy này) -->
   <section id="v-plan" hidden>
-    <div class="plsw"><button data-plv="out">📤 Kế hoạch xuất</button><button data-plv="in">📥 Kế hoạch nhập</button><button data-plv="rep">📊 Báo cáo nhập</button></div>
+    <div class="plsw"><button data-plv="out">📤 Mail kế hoạch</button><button data-plv="in">📥 Kế hoạch nhập</button><button data-plv="rep">📊 Báo cáo nhập</button></div>
     <div class="card" id="plOutCard">
       <h2>📝 Kế hoạch sà lan
         <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
@@ -469,7 +469,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 31/12/2026 18:30 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 01/01/2027 00:25 · <span id="syncMode"></span></div>
     </div>
     <div class="card" id="impCard" hidden>
       <h2>📥 Kế hoạch nhập <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" id="impImg">📋 Copy ảnh</button><button class="btn small" id="impTxt">📝 Copy text</button><button class="btn small" id="impHist">🕘 Lịch sử</button></span></h2>
@@ -1558,7 +1558,11 @@ function renderPlan(){
     +`<datalist id="plCodes">${Object.entries(PL_DIR).map(([c,[n]])=>`<option value="${esc(c)}">${esc(n)}</option>`).join('')}${bargeList().filter(b=>!PL_DIR[b.name]).map(b=>`<option value="${esc(b.name)}">`).join('')}</datalist><datalist id="plPorts">${['SOWATCO',...visPorts()].map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`;
   plSums();$$('#plTable textarea').forEach(plGrow);renderPlanBar();
 }
-function plGrow(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
+// bảng đang ẩn (tab khác) thì scrollHeight = 0 → không đặt chiều cao 0 (che chữ); đo lại khi bảng hiện ra / font tải xong
+function plGrow(t){if(!t.offsetParent){t.style.height='';return}t.style.height='auto';const h=t.scrollHeight;t.style.height=h?h+'px':''}
+const plGrowAll=()=>$$('#plTable textarea').forEach(plGrow);
+try{let pw=-1;new ResizeObserver(en=>{const w=Math.round(en[0].contentRect.width);if(w&&w!==pw){pw=w;requestAnimationFrame(plGrowAll)}}).observe($('#plTable'))}catch(e){}
+try{document.fonts&&document.fonts.ready.then(plGrowAll)}catch(e){}
 function plSums(){const t=plTotals();Object.entries(t).forEach(([k,v])=>{const c=$(`#plTable [data-sum="${k}"]`);if(c)c.textContent=v});
   PL.rows.forEach((r,i)=>{const c=$(`#plTable [data-teu="${i}"]`);if(c)c.textContent=plTeu(r)||''})}
 $('#plTable').addEventListener('input',e=>{const t=e.target;if(t.dataset.i===undefined)return;const r=PL.rows[+t.dataset.i];const f=t.dataset.f;
