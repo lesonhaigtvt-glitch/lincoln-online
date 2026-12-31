@@ -469,7 +469,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 01/01/2027 00:25 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 01/01/2027 00:30 · <span id="syncMode"></span></div>
     </div>
     <div class="card" id="impCard" hidden>
       <h2>📥 Kế hoạch nhập <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" id="impImg">📋 Copy ảnh</button><button class="btn small" id="impTxt">📝 Copy text</button><button class="btn small" id="impHist">🕘 Lịch sử</button></span></h2>
@@ -2096,15 +2096,15 @@ function renderImp(){const el=$('#impBody');if(!el)return;{const ae=document.act
   const tot=L.reduce((t,x)=>t+(+x.r.teu||0),0),dn=L.filter(x=>x.s.k==='xong'||x.s.k==='ve').reduce((t,x)=>t+(+x.r.teu||0),0);
   const gs=g=>L.filter(x=>impGrp(x.r.to)===g).reduce((t,x)=>t+(+x.r.teu||0),0),nf=v=>v.toLocaleString('vi-VN');
   const inp=(r,f,cls='',ph='')=>`<input class="${cls}" data-f="${f}" value="${esc(r[f]??'')}" ${ph?`placeholder="${esc(ph)}"`:''} ${f==='teu'?'inputmode="numeric"':''} autocomplete="off" autocapitalize="characters" spellcheck="false">`;
-  el.innerHTML=`<div class="imph"><b>KẾ HOẠCH NHẬP</b><span class="imptot">${tot.toLocaleString('vi-VN')}</span><span>teus</span><span class="impg g-swc">về SWC <b>${nf(gs('swc'))}</b> teus</span><span class="impg g-stv">về STR/VICT <b>${nf(gs('stv'))}</b> teus</span><span class="sub">· xong ${nf(dn)} · còn ${nf(tot-dn)}</span><span class="pst" id="impSt">${esc(IMPST)}</span></div>
+  el.innerHTML=`<div class="impadd" style="margin:0 0 10px"><input id="impNew" placeholder="Mã sà lan, vd DIS" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn small primary" id="impAdd">＋ Thêm sà lan</button>
+      ${(()=>{const sg=impSuggest();return sg.length?`<span class="sub">Đang ra / ở Cái Mép:</span>${sg.map(c=>`<button class="btn small sug" data-sug="${esc(c)}">${esc(c)}</button>`).join('')}`:''})()}</div>
+    <div class="imph"><b>KẾ HOẠCH NHẬP</b><span class="imptot">${tot.toLocaleString('vi-VN')}</span><span>teus</span><span class="impg g-swc">về SWC <b>${nf(gs('swc'))}</b> teus</span><span class="impg g-stv">về STR/VICT <b>${nf(gs('stv'))}</b> teus</span><span class="sub">· xong ${nf(dn)} · còn ${nf(tot-dn)}</span><span class="pst" id="impSt">${esc(IMPST)}</span></div>
     <div class="tablewrap"><table class="impt"><colgroup><col style="width:38px"><col style="width:84px"><col style="width:76px"><col style="width:72px"><col style="width:100px"><col style="width:60px"><col style="width:178px"><col style="width:150px"><col style="width:30px"></colgroup>
     <tr><th>STT</th><th>Tên sà lan</th><th>Cảng xếp</th><th>Cảng đích</th><th>Line</th><th>Teus</th><th>Tình trạng</th><th>Ghi chú</th><th></th></tr>
     ${impGroups(L).map(G=>`<tr class="igh" style="--gc:${G.c};--gb:${G.bg}"><td colspan="9">${G.t} <span>· ${G.rows.length} sà lan${G.g?'':' – gõ LB / STR / VICT ở cột Cảng đích'}</span></td></tr>`+G.rows.map(({r,s,i:n})=>`<tr data-id="${esc(r.id)}" class="${s.k==='ve'?'ve':''}"><td class="c">${n}</td><td>${inp(r,'code','cd')}</td><td>${inp(r,'from')}</td><td>${inp(r,'to','to '+(impGrp(r.to)?'g-'+impGrp(r.to):''))}</td><td>${inp(r,'line')}</td><td>${inp(r,'teu','n')}</td>
       <td><button class="ist k-${s.k}" data-st title="${s.manual?'Sửa tay bởi '+esc(capName(s.manual.by))+' – tự hết khi sà lan khai bước mới. ':'Tự động theo tình trạng sà lan khai. '}Bấm để sửa">${esc(s.t||'—')}${s.manual?' <i>✎</i>':''}</button></td>
       <td>${inp(r,'note','nt',s.note||'')}</td><td><button class="tedit" data-del title="Xoá dòng">✕</button></td></tr>`).join('')+`<tr class="igs" style="--gc:${G.c};--gb:${G.bg}"><td colspan="5">Cộng ${G.t.toLowerCase().replace('swc','SWC').replace('str/vict','STR/VICT')}</td><td>${G.teu.toLocaleString('vi-VN')}</td><td colspan="3"><span>xong ${G.done.toLocaleString('vi-VN')} · còn ${(G.teu-G.done).toLocaleString('vi-VN')}</span></td></tr>`).join('')||'<tr><td colspan="9" class="empty" style="text-align:center">Chưa có sà lan nào – thêm ở dưới.</td></tr>'}
     </table></div>
-    <div class="impadd"><input id="impNew" placeholder="Mã sà lan, vd DIS" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn small primary" id="impAdd">＋ Thêm sà lan</button>
-      ${(()=>{const sg=impSuggest();return sg.length?`<span class="sub">Đang ra / ở Cái Mép:</span>${sg.map(c=>`<button class="btn small sug" data-sug="${esc(c)}">${esc(c)}</button>`).join('')}`:''})()}</div>
     <div class="sub" style="margin-top:8px">Tình trạng tự động theo sà lan khai trên app (đang tới · chờ dỡ · chờ xếp · đang xếp · xong). Bấm vào ô Tình trạng để sửa tay khi sà lan quên khai (có dấu ✎, tự hết khi sà lan khai bước mới). Ghi chú để trống thì dùng giờ về tự động (chữ xám). Sà lan về tới cảng đích (chờ dỡ / đang dỡ) tự chuyển sang 📊 Báo cáo nhập – xem lại ở 🕘 Lịch sử.</div>`}
 function impStMenu(id){const r=IMP.rows[id];if(!r)return;const a=impAuto(r),s=impStat(r);
   const Q=[['xong','xong'],['dang','đang xếp'],['cho','chờ xếp']];
