@@ -466,7 +466,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 31/12/2026 16:00 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 31/12/2026 16:15 · <span id="syncMode"></span></div>
     </div>
     <div class="card" id="impCard" hidden>
       <h2>📥 Kế hoạch nhập <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" id="impImg">📋 Copy ảnh</button><button class="btn small" id="impTxt">📝 Copy text</button><button class="btn small" id="impHist">🕘 Lịch sử</button></span></h2>
@@ -2219,14 +2219,14 @@ function renderRep(){const el=$('#repBody');if(!el)return;{const ae=document.act
   const GS=repGroups(),tot=GS.reduce((s,G)=>s+G.teu,0),d=new Date(),nf=v=>(+v||0).toLocaleString('vi-VN');
   const qi=(ri,li,j,v)=>`<input class="rq${j>=4?' rf':j===3?' hc45':''}" data-q="${li},${j}" value="${+v?v:''}" inputmode="numeric" autocomplete="off">`;
   el.innerHTML=`<div class="imph rephd"><b>BÁO CÁO NHẬP ngày ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}</b><span class="pst" id="repSt">${esc(REPST)}</span></div>
-  <div class="tablewrap"><table class="rept"><colgroup><col style="width:82px"><col style="width:118px"><col style="width:82px">${REP_T.map(()=>'<col style="width:66px">').join('')}<col style="width:196px"></colgroup>
-  <tr><th class="ry">Barge</th><th class="ry">Status</th><th class="ry">Line</th>${REP_T.map((t,j)=>`<th class="${j>=4?'rf':j===3?'hc45':''}">${t}</th>`).join('')}<th style="font-weight:600;font-size:12px;color:var(--text2)">Thao tác</th></tr>
-  ${GS.map(G=>`<tr class="igh" style="--gc:${G.c};--gb:${G.bg}"><td colspan="10">${G.t} <span>· <b style="color:#C00000;font-weight:800">${G.rows.length}</b> sà lan · <b style="color:#C00000;font-weight:800">${nf(G.teu)}</b> teus</span></td></tr>`+G.rows.map(({r,s})=>{const L=(r.cargo&&r.cargo.length)?r.cargo:[{l:'',q:[0,0,0,0,0,0]}];const n=L.length;
-    return L.map((l,li)=>`<tr data-id="${esc(r.id)}" class="${li===0?'rfirst':''}">${li===0?`<td rowspan="${n}" class="rb">${esc(r.code)}</td><td rowspan="${n}" class="rs k-${s.k}"><button class="rsb" data-rst title="${s.manual?'Sửa tay – tự hết khi sà lan khai bước mới. ':'Theo tình trạng sà lan khai. '}Bấm để sửa">${esc(s.t)}${s.manual?' <i>✎</i>':''}</button></td>`:''}
+  <div class="tablewrap"><table class="rept"><colgroup><col style="width:42px"><col style="width:82px"><col style="width:118px"><col style="width:82px">${REP_T.map(()=>'<col style="width:66px">').join('')}<col style="width:196px"></colgroup>
+  <tr><th class="ry">STT</th><th class="ry">Barge</th><th class="ry">Status</th><th class="ry">Line</th>${REP_T.map((t,j)=>`<th class="${j>=4?'rf':j===3?'hc45':''}">${t}</th>`).join('')}<th style="font-weight:600;font-size:12px;color:var(--text2)">Thao tác</th></tr>
+  ${(()=>{let stt=0;return GS.map(G=>`<tr class="igh" style="--gc:${G.c};--gb:${G.bg}"><td colspan="11">${G.t} <span>· <b style="color:#C00000;font-weight:800">${G.rows.length}</b> sà lan · <b style="color:#C00000;font-weight:800">${nf(G.teu)}</b> teus</span></td></tr>`+G.rows.map(({r,s})=>{const L=(r.cargo&&r.cargo.length)?r.cargo:[{l:'',q:[0,0,0,0,0,0]}];const n=L.length,no=++stt;
+    return L.map((l,li)=>`<tr data-id="${esc(r.id)}" class="${li===0?'rfirst':''}">${li===0?`<td rowspan="${n}" class="rs" style="color:var(--text2);font-weight:600">${no}</td><td rowspan="${n}" class="rb">${esc(r.code)}</td><td rowspan="${n}" class="rs k-${s.k}"><button class="rsb" data-rst title="${s.manual?'Sửa tay – tự hết khi sà lan khai bước mới. ':'Theo tình trạng sà lan khai. '}Bấm để sửa">${esc(s.t)}${s.manual?' <i>✎</i>':''}</button></td>`:''}
       <td><input class="rl" data-l="${li}" value="${esc(l.l)}" placeholder="Hãng" style="color:${carColor(l.l)}" autocomplete="off" autocapitalize="characters" spellcheck="false"></td>${l.q.map((v,j)=>`<td>${qi(r.id,li,j,v)}</td>`).join('')}
       <td class="ract">${li===0?`<button class="rbt" data-rf title="Đọc file Excel thực xếp (chọn được nhiều file)">📎 File</button><button class="rbt" data-ra title="Thêm dòng hãng tàu">＋ Hãng tàu</button>`:''}${r.cargo&&r.cargo.length?`<button class="rbt x" data-rx="${li}" title="Xoá dòng hãng này">✕ Xoá</button>`:''}</td></tr>`).join('')}).join('')+
-    `<tr class="igs" style="--gc:${G.c};--gb:${G.bg}"><td colspan="3">Cộng ${G.t}</td>${G.sum.map(v=>`<td>${v?nf(v):''}</td>`).join('')}<td></td></tr>`).join('')||
-    '<tr><td colspan="10" class="empty" style="text-align:center;padding:14px">Chưa có sà lan nào đang về SWC LB / ICD Sotrans.</td></tr>'}
+    `<tr class="igs" style="--gc:${G.c};--gb:${G.bg}"><td colspan="4">Cộng ${G.t}</td>${G.sum.map(v=>`<td>${v?nf(v):''}</td>`).join('')}<td></td></tr>`).join('')})()||
+    '<tr><td colspan="11" class="empty" style="text-align:center;padding:14px">Chưa có sà lan nào đang về SWC LB / ICD Sotrans.</td></tr>'}
   </table></div>
   <div class="impadd"><input id="repNew" placeholder="Mã sà lan, vd LB6" autocomplete="off" autocapitalize="characters" spellcheck="false"><select id="repG" style="font:inherit;border:1px solid var(--line2);border-radius:8px;padding:7px 8px;background:#fff">${REP_G.map(([g,t])=>`<option value="${g}">${t}</option>`).join('')}</select><button class="btn small primary" id="repAdd">＋ Thêm sà lan</button><span class="sub">cho sà lan không cập nhật tình trạng (mặc định "chờ dỡ", bấm ô Status để đổi)</span></div>
   <input type="file" id="repFile" multiple accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
@@ -2254,10 +2254,10 @@ $('#repCard').addEventListener('input',e=>{const t=e.target;if(!t.dataset.q&&t.d
 $('#repCard').addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.id==='repNew'){e.preventDefault();$('#repAdd').click();return}if(e.key!=='Enter'||t.tagName!=='INPUT'||t.type==='file')return;e.preventDefault();const tr=t.closest('tr'),c=[...tr.querySelectorAll('input')],i=c.indexOf(t);if(i<c.length-1)c[i+1].focus();else t.blur()});
 $('#repCard').addEventListener('focusout',e=>{if(e.target.closest&&e.target.closest('#repBody table')&&!e.relatedTarget?.closest?.('#repBody table'))setTimeout(()=>{if(!$('#repBody table')?.contains(document.activeElement))renderRep()},50)});
 // ----- copy ảnh (dán Teams) / text -----
-async function repPng(){const GS=repGroups(),d=new Date();const C=[['Barge',86],['Status',118],['Line',84],...REP_T.map(t=>[t,68])];
+async function repPng(){const GS=repGroups(),d=new Date();const C=[['STT',40],['Barge',86],['Status',118],['Line',84],...REP_T.map(t=>[t,68])];
   const W=C.reduce((s,c)=>s+c[1],0),X=[0];C.forEach(c=>X.push(X[X.length-1]+c[1]));const RH=27,TH=34,HH=28,GH=28;
   // bố cục: tiêu đề · hàng cột · (nhóm: dải tiêu đề · các khối sà lan · dòng cộng)
-  let y=TH+HH;const P=[];GS.forEach(G=>{P.push({t:'h',G,y,h:GH});y+=GH;G.rows.forEach(({r,s})=>{const L=repLines(r);P.push({t:'b',G,r,s,L,y,h:RH*L.length});y+=RH*L.length});P.push({t:'s',G,y,h:RH});y+=RH});
+  let y=TH+HH,no=0;const P=[];GS.forEach(G=>{P.push({t:'h',G,y,h:GH});y+=GH;G.rows.forEach(({r,s})=>{const L=repLines(r);P.push({t:'b',G,r,s,L,y,h:RH*L.length,no:++no});y+=RH*L.length});P.push({t:'s',G,y,h:RH});y+=RH});
   const H=y+1,S=2;const cv=document.createElement('canvas');cv.width=W*S;cv.height=H*S;const x=cv.getContext('2d');x.scale(S,S);
   const F=(b,sz)=>`${b?'bold ':''}${sz||13}px ${REP_FONT}`;x.fillStyle='#fff';x.fillRect(0,0,W,H);x.textBaseline='middle';
   const txt=(t,x0,w,yc,o={})=>{x.font=F(o.b,o.sz);x.fillStyle=o.c||'#1F2937';let s=String(t??'');while(s.length>1&&x.measureText(s).width>w-10)s=s.slice(0,-1);
@@ -2267,21 +2267,21 @@ async function repPng(){const GS=repGroups(),d=new Date();const C=[['Barge',86],
   // tiêu đề
   x.fillStyle='#E6C6F2';x.fillRect(0,0,W,TH);txt(`BÁO CÁO NHẬP ngày ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`,0,W,TH/2+1,{b:1,sz:16,c:'#5B2C83'});
   // hàng cột
-  x.fillStyle='#92E28A';x.fillRect(0,TH,X[3],HH);C.forEach(([t,w],i)=>txt(t,X[i],w,TH+HH/2+1,{b:1,c:i===6?'#0070C0':i>=7?'#E00000':'#1F2937'}));
-  for(let i=1;i<C.length;i++)vl(X[i],TH,TH+HH,i<=3?'#B8D8B4':'#E3E9EF');
+  x.fillStyle='#92E28A';x.fillRect(0,TH,X[4],HH);C.forEach(([t,w],i)=>txt(t,X[i],w,TH+HH/2+1,{b:1,c:i===7?'#0070C0':i>=8?'#E00000':'#1F2937'}));
+  for(let i=1;i<C.length;i++)vl(X[i],TH,TH+HH,i<=4?'#B8D8B4':'#E3E9EF');
   // nội dung
   P.forEach(p=>{const G=p.G;
     if(p.t==='h'){x.fillStyle=G.bg;x.fillRect(0,p.y,W,p.h);hl(p.y,0,W,G.c,1.5);x.textAlign='left';x.font=F(1,13.5);x.fillStyle=G.c;x.fillText(G.t,10,p.y+p.h/2+1);
       let xx=18+x.measureText(G.t).width;[[0,'·  '],[1,String(G.rows.length)],[0,' sà lan  ·  '],[1,G.teu.toLocaleString('en-US')],[0,' teus']].forEach(([b,t])=>{x.font=b?F(1,13.5):F(0,12.5);x.fillStyle=b?'#C00000':'#5F7591';x.fillText(t,xx,p.y+p.h/2+1);xx+=x.measureText(t).width});return}
-    if(p.t==='s'){x.fillStyle=G.bg;x.fillRect(0,p.y,W,p.h);hl(p.y,0,W,G.c,1);txt('Cộng '+G.t,0,X[3],p.y+p.h/2+1,{b:1,c:G.c,al:'r'});
-      G.sum.forEach((v,j)=>txt(v?v.toLocaleString('en-US'):'',X[3+j],C[3+j][1],p.y+p.h/2+1,{b:1,c:G.c}));for(let i=3;i<C.length;i++)vl(X[i],p.y,p.y+p.h,'#D5DEE8');return}
+    if(p.t==='s'){x.fillStyle=G.bg;x.fillRect(0,p.y,W,p.h);hl(p.y,0,W,G.c,1);txt('Cộng '+G.t,0,X[4],p.y+p.h/2+1,{b:1,c:G.c,al:'r'});
+      G.sum.forEach((v,j)=>txt(v?v.toLocaleString('en-US'):'',X[4+j],C[4+j][1],p.y+p.h/2+1,{b:1,c:G.c}));for(let i=4;i<C.length;i++)vl(X[i],p.y,p.y+p.h,'#D5DEE8');return}
     // khối 1 sà lan: ô Barge + Status gộp, căn giữa khối
-    x.fillStyle='#FAFCFE';x.fillRect(0,p.y,X[2],p.h);const yc=p.y+p.h/2+1;
-    txt(p.r.code,X[0],C[0][1],yc,{b:1,sz:14,c:'#1F3864'});txt(p.s.t,X[1],C[1][1],yc,{b:1,c:p.s.k==='dang'?'#00A650':p.s.k==='cho'?'#C55A11':'#1F3864'});
-    p.L.forEach((l,li)=>{const ly=p.y+li*RH,lc=ly+RH/2+1;txt(l.l,X[2],C[2][1],lc,{b:1,c:carColor(l.l)});l.q.forEach((v,j)=>txt(+v?(+v).toLocaleString('en-US'):'',X[3+j],C[3+j][1],lc,{}));
-      if(li)hl(ly,X[2],W,'#EEF2F6')}); // đường rất nhạt giữa các dòng hãng
+    x.fillStyle='#FAFCFE';x.fillRect(0,p.y,X[3],p.h);const yc=p.y+p.h/2+1;txt(p.no,X[0],C[0][1],yc,{b:1,c:'#5F7591'});
+    txt(p.r.code,X[1],C[1][1],yc,{b:1,sz:14,c:'#1F3864'});txt(p.s.t,X[2],C[2][1],yc,{b:1,c:p.s.k==='dang'?'#00A650':p.s.k==='cho'?'#C55A11':'#1F3864'});
+    p.L.forEach((l,li)=>{const ly=p.y+li*RH,lc=ly+RH/2+1;txt(l.l,X[3],C[3][1],lc,{b:1,c:carColor(l.l)});l.q.forEach((v,j)=>txt(+v?(+v).toLocaleString('en-US'):'',X[4+j],C[4+j][1],lc,{}));
+      if(li)hl(ly,X[3],W,'#EEF2F6')}); // đường rất nhạt giữa các dòng hãng
     hl(p.y,0,W,'#D5DEE8'); // đường giữa các sà lan
-    for(let i=1;i<C.length;i++)vl(X[i],p.y,p.y+p.h,i<=2?'#E3E9EF':'#EEF2F6')});
+    for(let i=1;i<C.length;i++)vl(X[i],p.y,p.y+p.h,i<=3?'#E3E9EF':'#EEF2F6')});
   // khung ngoài
   x.strokeStyle='#C7D3E0';x.lineWidth=1;x.strokeRect(.5,.5,W-1,H-1);hl(TH,0,W,'#C7D3E0');hl(TH+HH,0,W,'#9FB3C8');
   return new Promise((ok,no)=>cv.toBlob(b=>b?ok(b):no(new Error('blob')),'image/png'))}
