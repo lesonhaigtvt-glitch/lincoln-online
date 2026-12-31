@@ -182,7 +182,7 @@ details.fold>summary{cursor:pointer;list-style:none;font-size:15px;font-weight:6
 .impadd{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}.impadd input{width:160px;font:inherit;border:1px solid var(--line2);border-radius:8px;padding:7px 10px;text-transform:uppercase;font-weight:700}
 .rephd b{font-size:16px;color:var(--navy,#0B2545)}
 .rsb{border:0;background:transparent;font:inherit;font-weight:700;color:inherit;cursor:pointer;padding:2px 4px;border-radius:5px}.rsb:hover{background:rgba(0,0,0,.05);text-decoration:underline}.rsb i{font-style:normal;font-size:11px;opacity:.7}
-.rept{border-collapse:collapse;table-layout:fixed;min-width:678px;font-size:13.5px}.rept th{border:1px solid #DCE3EA;padding:7px 4px;font-size:12.5px;font-weight:700;text-align:center;background:#fff;letter-spacing:.02em}.rept th.ry{background:#FFC000;border-color:#E6AE00}.rept th.hc45{color:#0070C0}.rept th.rf{color:#E00000}
+.rept{border-collapse:collapse;table-layout:fixed;min-width:678px;font-size:13.5px}.rept th{border:1px solid #DCE3EA;padding:7px 4px;font-size:12.5px;font-weight:700;text-align:center;background:#fff;letter-spacing:.02em}.rept th.ry{background:#92E28A;border-color:#B8D8B4}.rept th.hc45{color:#0070C0}.rept th.rf{color:#E00000}
 .rept td{border-left:1px solid #E3E9EF;border-right:1px solid #E3E9EF;border-bottom:1px solid #EEF2F6;padding:0;text-align:center;height:34px;vertical-align:middle}.rept tr.rfirst td{border-top:1.5px solid #C7D3E0}
 .rept td.rb{font-weight:800;font-size:14px;color:#1F3864;background:#FAFCFE}.rept td.rs{font-weight:700;background:#FAFCFE}.rept td.rs.k-dang{color:#00A650}.rept td.rs.k-cho{color:#C55A11}.rept td.rs.k-toi{color:#1F3864}
 .rept td.ract{white-space:nowrap}.rbt{border:1px solid transparent;background:transparent;border-radius:6px;width:26px;height:26px;padding:0;font:inherit;font-size:13px;cursor:pointer;color:var(--text2)}.rbt:hover{border-color:var(--line2);background:#fff;color:var(--accent)}.rbt.x{color:#9AA6B2}.rbt.x:hover{color:var(--s8)}
@@ -466,7 +466,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 31/12/2026 15:00 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 31/12/2026 15:05 · <span id="syncMode"></span></div>
     </div>
     <div class="card" id="impCard" hidden>
       <h2>📥 Kế hoạch nhập <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" id="impImg">📋 Copy ảnh</button><button class="btn small" id="impTxt">📝 Copy text</button><button class="btn small" id="impHist">🕘 Lịch sử</button></span></h2>
@@ -2258,7 +2258,7 @@ async function repPng(){const GS=repGroups(),tot=GS.reduce((s,G)=>s+G.teu,0),d=n
   const cell=(i,y,txt,o={})=>{let cx=C.slice(0,i).reduce((s,c)=>s+c[1],0),w=C.slice(i,i+(o.span||1)).reduce((s,c)=>s+c[1],0);if(o.bg){x.fillStyle=o.bg;x.fillRect(cx,y,w,RH)}x.font=F(o.b,o.sz);x.fillStyle=o.c||'#000';
     let s=String(txt??'');while(s.length>1&&x.measureText(s).width>w-6)s=s.slice(0,-1);if(o.al==='l'){x.textAlign='left';x.fillText(s,cx+8,y+RH/2+1);x.textAlign='center'}else x.fillText(s,cx+w/2,y+RH/2+1)};
   cell(0,0,`BÁO CÁO NHẬP ngày ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`,{bg:'#E6C6F2',b:1,span:9,c:'#5B2C83',sz:16});
-  REP_T.forEach((t,j)=>{});C.forEach(([t,w],i)=>cell(i,RH,t,{bg:i<3?'#FFC000':'#fff',b:1,c:i<3?'#000':i===6?'#0070C0':i>=7?'#E00000':'#000'}));
+  REP_T.forEach((t,j)=>{});C.forEach(([t,w],i)=>cell(i,RH,t,{bg:i<3?'#92E28A':'#fff',b:1,c:i<3?'#000':i===6?'#0070C0':i>=7?'#E00000':'#000'}));
   x.strokeStyle='#D0D0D0';x.lineWidth=1;
   E.forEach((e,k)=>{const y=RH*(k+2);
     if(e.h){const G=e.h;x.fillStyle=G.bg;x.fillRect(0,y,W,RH);cell(0,y,`${G.t} · ${G.rows.length} sà lan · ${G.teu.toLocaleString('en-US')} teus`,{span:9,b:1,c:G.c,al:'l'})}
