@@ -466,7 +466,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 31/12/2026 16:15 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 31/12/2026 16:30 · <span id="syncMode"></span></div>
     </div>
     <div class="card" id="impCard" hidden>
       <h2>📥 Kế hoạch nhập <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" id="impImg">📋 Copy ảnh</button><button class="btn small" id="impTxt">📝 Copy text</button><button class="btn small" id="impHist">🕘 Lịch sử</button></span></h2>
@@ -2191,22 +2191,35 @@ function repStMenu(id){const r=IMP.rows[id];if(!r)return;const a=repAuto(r),s=re
     if(k==='auto')r.rm=null;else{const t=k==='toi'?o.querySelector('#rmT').value.trim().toUpperCase():k==='dang'?'đang dỡ':'chờ dỡ';if(!t)return toast('Nhập giờ về');r.rm={g,k,t,for:bid?epiKey(cur(bid)):null,by:editor||myName||'',at:Date.now()}}
     impQueue(id);o.remove();renderRep()})}
 const repPortGrp=p=>p==='SWC LB'?'swc':p==='Sotrans'?'str':'';
-function repAutoC(c,to,doneAt){if(!c||c.standby||c.s==='Chưa cập nhật')return null;
-  if(UNLOAD_ST.includes(c.s)){const g=repPortGrp(c.at||(c.pl||[])[0]);if(!g)return null;if(doneAt&&Math.abs((c.since||0)-doneAt)>6e4)return null; // dòng của chuyến cũ
+// cùng 1 lượt dỡ: nhận theo CỤM cảng, không theo giờ – chờ dỡ ⇄ đang dỡ, ETA tự chuyển chờ dỡ… vẫn là 1 lượt (bản 16:30)
+function repSameVisit(c,g,doneAt,r){const sc=c.since||0;if(Math.abs(sc-doneAt)<=6e4)return true;
+  if(r&&r.repSeen)return (!r.repG||r.repG===g)&&sc>=r.repSeen-6e4&&sc-r.repSeen<36*3600e3; // đã thấy ở cụm này: còn ở đó thì vẫn là lượt đó
+  return sc>=doneAt-6e4&&sc-doneAt<24*3600e3}
+function repAutoC(c,to,doneAt,r){if(!c||c.standby||c.s==='Chưa cập nhật')return null;
+  if(UNLOAD_ST.includes(c.s)){const g=repPortGrp(c.at||(c.pl||[])[0]);if(!g)return null;if(doneAt&&!repSameVisit(c,g,doneAt,r))return null; // dòng của chuyến cũ
     return {g,k:c.s==='Đang dỡ'?'dang':'cho',t:c.s==='Đang dỡ'?'đang dỡ':'chờ dỡ',ord:c.s==='Đang dỡ'?0:1}}
   if(c.moving&&c.leg!=='load'&&c.c==='Nhập'&&!doneAt){const g=repGrp(to)||repGrp((c.tl||[]).join('/'));if(g!=='swc'&&g!=='str')return null;const d=new Date(c.eta||Date.now());
     return {g,k:'toi',t:c.eta?`${d.getHours()}H${d.getMinutes()?pad(d.getMinutes()):''} ${pad(d.getDate())}/${pad(d.getMonth()+1)}`:'đang về',ord:2,eta:c.eta||0}}
   return null}
 const repNext=(r,c)=>UNLOAD_ST.includes(c.s)&&(r.created||0)>(c.since||0)&&r.src!=='rep'&&!(r.cargo&&r.cargo.length)&&!r.rm;
-function repAuto(r){const bid=impBid(r.code);if(!bid)return null;const c=cur(bid);return repNext(r,c)?null:repAutoC(c,r.to,r.doneAt)}
+function repAuto(r){const bid=impBid(r.code);if(!bid)return null;const c=cur(bid);return repNext(r,c)?null:repAutoC(c,r.to,r.doneAt,r)}
 // sà lan đang ở SWC LB / Sotrans nhưng chưa có trong Kế hoạch nhập: dòng tạm (V_<mã>), tạo dòng thật khi anh nhập sản lượng / sửa
 const REPV={};
 function repReal(id){if(!id)return null;if(!String(id).startsWith('V_'))return IMP.rows[id]||null;const v=REPV[id.slice(2)];if(!v)return null;if(v.realId&&IMP.rows[v.realId])return IMP.rows[v.realId];
   const s=repAutoC(cur(impBid(v.code)),'');const rid=impNew(v.code,{to:s&&s.g==='str'?'STR':'LB',cargo:v.cargo||[],src:'rep'});v.realId=rid;return IMP.rows[rid]}
-function repClose(){Object.values(IMP.rows).forEach(r=>{if(!r||r.del)return;const bid=impBid(r.code);if(!bid)return;const c=cur(bid);if(repNext(r,c))return;const a=repAutoC(c,r.to,r.doneAt);
-  if(a&&(a.k==='cho'||a.k==='dang')){if(r.repSeen!==(c.since||0)&&canWrite){r.repSeen=c.since||0;if(!r.doneAt)r.doneAt=c.since||Date.now();impQueue(r.id)}return}
-  if(r.repSeen&&!a&&!r.repClosed&&canWrite){r.repClosed=Date.now();if(!r.doneAt)r.doneAt=r.repSeen;r.rm=null;impQueue(r.id)}})} // đã dỡ xong, sà lan khai chuyến mới
-function repRows(){repClose();const B={};Object.values(IMP.rows).filter(r=>r&&!r.del&&!r.repClosed).forEach(r=>{const s=repStat(r);if(!s)return;const k=String(r.code).toUpperCase();if(!B[k]||(r.created||0)>(B[k].r.created||0))B[k]={r,s}}); // mỗi sà lan 1 dòng (dòng mới nhất)
+let repFixed=false;
+function repClose(){if(!dataReady||!canWrite)return; // chưa tải xong tình trạng từ máy chủ: không đóng / mở dòng nào
+  const unAt=c=>UNLOAD_ST.includes(c.s)?repPortGrp(c.at||(c.pl||[])[0]):'';
+  // 1 lần mỗi phiên: mở lại dòng có sản lượng bị đóng nhầm (bản cũ đóng khi sà lan đổi chờ dỡ → đang dỡ) nếu sà lan vẫn đang ở cụm đó
+  if(!repFixed){repFixed=true;const open=new Set(Object.values(IMP.rows).filter(r=>r&&!r.del&&!r.repClosed&&r.cargo&&r.cargo.length).map(r=>String(r.code).toUpperCase()));
+    Object.values(IMP.rows).filter(r=>r&&!r.del&&r.repClosed&&r.repSeen&&r.cargo&&r.cargo.length&&Date.now()-r.repClosed<3*864e5).sort((a,b)=>(b.repSeen||0)-(a.repSeen||0)).forEach(r=>{
+      const k=String(r.code).toUpperCase(),bid=impBid(r.code);if(!bid||open.has(k))return;const c=cur(bid),g=unAt(c);const want=r.repG||repGrp(r.to)||g;
+      if(g&&g===want&&(c.since||0)>=r.repSeen-6e4&&(c.since||0)-r.repSeen<36*3600e3){r.repClosed=null;r.repG=g;open.add(k);impQueue(r.id)}})}
+  Object.values(IMP.rows).forEach(r=>{if(!r||r.del||r.repClosed)return;const bid=impBid(r.code);if(!bid)return;const c=cur(bid);if(c.s==='Chưa cập nhật'||repNext(r,c))return;const a=repAutoC(c,r.to,r.doneAt,r);
+    if(a&&(a.k==='cho'||a.k==='dang')){if(!r.repSeen||!r.repG){if(!r.repSeen)r.repSeen=c.since||Date.now();r.repG=a.g;if(!r.doneAt)r.doneAt=r.repSeen;impQueue(r.id)}return}
+    // chỉ đóng khi sà lan thật sự rời cụm đã dỡ (khai Di chuyển / xếp / sang cụm khác)
+    if(r.repSeen&&unAt(c)!==(r.repG||unAt(c)||'x')){r.repClosed=Date.now();if(!r.doneAt)r.doneAt=r.repSeen;r.rm=null;impQueue(r.id)}})}
+function repRows(){repClose();const B={};Object.values(IMP.rows).filter(r=>r&&!r.del&&!r.repClosed).forEach(r=>{const s=repStat(r);if(!s)return;const k=String(r.code).toUpperCase();const hc=x=>x.cargo&&x.cargo.length?1:0;if(!B[k]||hc(r)>hc(B[k].r)||(hc(r)===hc(B[k].r)&&(r.created||0)>(B[k].r.created||0)))B[k]={r,s}}); // mỗi sà lan 1 dòng: ưu tiên dòng có sản lượng, rồi dòng mới nhất
   bargeList().forEach(b=>{const k=String(b.name).toUpperCase();if(B[k])return;const v=REPV[k];if(v&&v.realId&&IMP.rows[v.realId])return;const s=repAutoC(cur(b.id),'');if(!s)return;
     B[k]={r:v||(REPV[k]={id:'V_'+k,code:k,to:'',cargo:[],created:0,virtual:true}),s}});
   return Object.values(B).sort((a,b)=>a.s.ord-b.s.ord||(a.s.eta||0)-(b.s.eta||0)||(a.r.created||0)-(b.r.created||0))}
@@ -2585,7 +2598,7 @@ function renderAll(){
   renderChat();
   maybeHonorPopup();
 }
-let dataReady=false;
+var dataReady=false; // var: repClose có thể gọi trước dòng này lúc khởi động
 let rq=0;function scheduleRender(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;renderAll()})}
 setInterval(()=>{if(view==='dash'){renderMap();renderDash()}if(view==='plan'&&PLV==='in')renderImp();if(view==='plan'&&PLV==='rep')renderRep();if(F.bid)renderCurState();if(isBargeLink&&F.bid)subBargeLogs(F.bid)},60000); // sang tuần mới thì đổi nhật ký theo dõi
 
