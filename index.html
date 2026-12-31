@@ -466,7 +466,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 31/12/2026 15:45 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 31/12/2026 16:00 · <span id="syncMode"></span></div>
     </div>
     <div class="card" id="impCard" hidden>
       <h2>📥 Kế hoạch nhập <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" id="impImg">📋 Copy ảnh</button><button class="btn small" id="impTxt">📝 Copy text</button><button class="btn small" id="impHist">🕘 Lịch sử</button></span></h2>
@@ -2221,7 +2221,7 @@ function renderRep(){const el=$('#repBody');if(!el)return;{const ae=document.act
   el.innerHTML=`<div class="imph rephd"><b>BÁO CÁO NHẬP ngày ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}</b><span class="pst" id="repSt">${esc(REPST)}</span></div>
   <div class="tablewrap"><table class="rept"><colgroup><col style="width:82px"><col style="width:118px"><col style="width:82px">${REP_T.map(()=>'<col style="width:66px">').join('')}<col style="width:196px"></colgroup>
   <tr><th class="ry">Barge</th><th class="ry">Status</th><th class="ry">Line</th>${REP_T.map((t,j)=>`<th class="${j>=4?'rf':j===3?'hc45':''}">${t}</th>`).join('')}<th style="font-weight:600;font-size:12px;color:var(--text2)">Thao tác</th></tr>
-  ${GS.map(G=>`<tr class="igh" style="--gc:${G.c};--gb:${G.bg}"><td colspan="10">${G.t} <span>· ${G.rows.length} sà lan · ${nf(G.teu)} teus</span></td></tr>`+G.rows.map(({r,s})=>{const L=(r.cargo&&r.cargo.length)?r.cargo:[{l:'',q:[0,0,0,0,0,0]}];const n=L.length;
+  ${GS.map(G=>`<tr class="igh" style="--gc:${G.c};--gb:${G.bg}"><td colspan="10">${G.t} <span>· <b style="color:#C00000;font-weight:800">${G.rows.length}</b> sà lan · <b style="color:#C00000;font-weight:800">${nf(G.teu)}</b> teus</span></td></tr>`+G.rows.map(({r,s})=>{const L=(r.cargo&&r.cargo.length)?r.cargo:[{l:'',q:[0,0,0,0,0,0]}];const n=L.length;
     return L.map((l,li)=>`<tr data-id="${esc(r.id)}" class="${li===0?'rfirst':''}">${li===0?`<td rowspan="${n}" class="rb">${esc(r.code)}</td><td rowspan="${n}" class="rs k-${s.k}"><button class="rsb" data-rst title="${s.manual?'Sửa tay – tự hết khi sà lan khai bước mới. ':'Theo tình trạng sà lan khai. '}Bấm để sửa">${esc(s.t)}${s.manual?' <i>✎</i>':''}</button></td>`:''}
       <td><input class="rl" data-l="${li}" value="${esc(l.l)}" placeholder="Hãng" style="color:${carColor(l.l)}" autocomplete="off" autocapitalize="characters" spellcheck="false"></td>${l.q.map((v,j)=>`<td>${qi(r.id,li,j,v)}</td>`).join('')}
       <td class="ract">${li===0?`<button class="rbt" data-rf title="Đọc file Excel thực xếp (chọn được nhiều file)">📎 File</button><button class="rbt" data-ra title="Thêm dòng hãng tàu">＋ Hãng tàu</button>`:''}${r.cargo&&r.cargo.length?`<button class="rbt x" data-rx="${li}" title="Xoá dòng hãng này">✕ Xoá</button>`:''}</td></tr>`).join('')}).join('')+
@@ -2272,7 +2272,7 @@ async function repPng(){const GS=repGroups(),d=new Date();const C=[['Barge',86],
   // nội dung
   P.forEach(p=>{const G=p.G;
     if(p.t==='h'){x.fillStyle=G.bg;x.fillRect(0,p.y,W,p.h);hl(p.y,0,W,G.c,1.5);x.textAlign='left';x.font=F(1,13.5);x.fillStyle=G.c;x.fillText(G.t,10,p.y+p.h/2+1);
-      const w1=x.measureText(G.t).width;x.font=F(0,12.5);x.fillStyle='#5F7591';x.fillText(`·  ${G.rows.length} sà lan  ·  ${G.teu.toLocaleString('en-US')} teus`,18+w1,p.y+p.h/2+1);return}
+      let xx=18+x.measureText(G.t).width;[[0,'·  '],[1,String(G.rows.length)],[0,' sà lan  ·  '],[1,G.teu.toLocaleString('en-US')],[0,' teus']].forEach(([b,t])=>{x.font=b?F(1,13.5):F(0,12.5);x.fillStyle=b?'#C00000':'#5F7591';x.fillText(t,xx,p.y+p.h/2+1);xx+=x.measureText(t).width});return}
     if(p.t==='s'){x.fillStyle=G.bg;x.fillRect(0,p.y,W,p.h);hl(p.y,0,W,G.c,1);txt('Cộng '+G.t,0,X[3],p.y+p.h/2+1,{b:1,c:G.c,al:'r'});
       G.sum.forEach((v,j)=>txt(v?v.toLocaleString('en-US'):'',X[3+j],C[3+j][1],p.y+p.h/2+1,{b:1,c:G.c}));for(let i=3;i<C.length;i++)vl(X[i],p.y,p.y+p.h,'#D5DEE8');return}
     // khối 1 sà lan: ô Barge + Status gộp, căn giữa khối
