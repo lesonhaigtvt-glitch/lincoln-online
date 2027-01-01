@@ -354,8 +354,8 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
   <nav class="tabs" id="tabs">
     <button data-v="barge">🚢 <span class="tl">Sà lan cập nhật</span><span class="ts">Cập nhật</span></button>
     <button data-v="dash">📊 Điều hành</button>
-    <button data-v="fleet">⚙️ Danh mục</button>
     <button data-v="plan">📝 Kế hoạch</button>
+    <button data-v="fleet">⚙️ Danh mục</button>
     <button data-v="sec" id="secTab" hidden>🔐 Bảo mật</button>
   </nav>
   <div class="sync" id="sync"><span class="dot"></span><span id="syncTxt">Đang kết nối…</span></div>
@@ -465,7 +465,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
   <!-- DANH MỤC -->
   <!-- KẾ HOẠCH (chỉ link điều hành, lưu trên máy này) -->
   <section id="v-plan" hidden>
-    <div class="plsw"><button data-plv="out">📤 Mail kế hoạch</button><button data-plv="in">📥 Kế hoạch nhập</button><button data-plv="rep">📊 Báo cáo nhập</button></div>
+    <div class="plsw"><button data-plv="in">📥 Kế hoạch nhập</button><button data-plv="rep">📊 Báo cáo nhập</button><button data-plv="out">📤 Mail kế hoạch</button></div>
     <div class="card" id="plOutCard">
       <h2>📝 Kế hoạch sà lan
         <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
@@ -479,7 +479,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 01/01/2027 16:30 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 01/01/2027 21:50 · <span id="syncMode"></span></div>
     </div>
     <div class="card" id="impCard" hidden>
       <h2>📥 Kế hoạch nhập <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" id="impImg">📋 Copy ảnh</button><button class="btn small" id="impTxt">📝 Copy text</button><button class="btn small" id="impHist">🕘 Lịch sử</button></span></h2>
@@ -2049,8 +2049,8 @@ $('#plList').onclick=lnOpen;
 // ===================== KẾ HOẠCH NHẬP (nội bộ điều hành) =====================
 // Lưu 1 tài liệu config/CFG__imp {rows:{<id>:{id,code,from,to,line,teu,note,created,del,doneAt,ms}}}. Firebase: ghi từng dòng (merge), không đọc thêm.
 // Tình trạng tự động theo tình trạng sà lan tự khai (cur); sửa tay được (ms) – sửa tay tự hết khi sà lan khai bước mới.
-let IMP={rows:{}},PLV='out';const IMPQ=new Set();let impT=0,impCleaned=false;
-try{PLV=localStorage.getItem('salan.plv')||'out'}catch(e){}
+let IMP={rows:{}},PLV='in';const IMPQ=new Set();let impT=0,impCleaned=false;
+try{PLV=localStorage.getItem('salan.plv')||'in'}catch(e){}
 try{const v=JSON.parse(localStorage.getItem('salan.imp')||'null');if(v&&v.rows)IMP={rows:v.rows}}catch(e){}
 const IMP_HIDE_H=6,IMP_KEEP_D=3;
 const IMP_DEST={'SWC LB':'LB','VICT':'VICT','ICD Sotrans':'STR'};
@@ -2188,7 +2188,7 @@ $('#impCard').addEventListener('click',async e=>{const b=e.target.closest('butto
   if(b.id==='impTxt'){const t=impText();try{await navigator.clipboard.writeText(t);toast('Đã copy text kế hoạch nhập')}catch(x){showText(t)}return}
   if(b.id==='impImg'){const p=impPng();try{if(!navigator.clipboard||!window.ClipboardItem)throw 0;await navigator.clipboard.write([new ClipboardItem({'image/png':p})]);toast('Đã copy ảnh – dán (Ctrl+V) vào Microsoft Teams')}catch(x){try{showImg(await p)}catch(y){toast('Không tạo được ảnh')}}return}});
 document.querySelector('.plsw').addEventListener('click',e=>{const b=e.target.closest('[data-plv]');if(!b)return;PLV=b.dataset.plv;try{localStorage.setItem('salan.plv',PLV)}catch(x){}plvApply()});
-function plvApply(){if(!plvOk(PLV)){const n=['out','in','rep'].find(plvOk);if(n)PLV=n}$$('.plsw [data-plv]').forEach(b=>b.classList.toggle('on',b.dataset.plv===PLV));$('#plOutCard').hidden=PLV!=='out';$('#impCard').hidden=PLV!=='in';$('#repCard').hidden=PLV!=='rep';if(PLV==='in')renderImp();if(PLV==='rep')renderRep()}
+function plvApply(){if(!plvOk(PLV)){const n=['in','rep','out'].find(plvOk);if(n)PLV=n}$$('.plsw [data-plv]').forEach(b=>b.classList.toggle('on',b.dataset.plv===PLV));$('#plOutCard').hidden=PLV!=='out';$('#impCard').hidden=PLV!=='in';$('#repCard').hidden=PLV!=='rep';if(PLV==='in')renderImp();if(PLV==='rep')renderRep()}
 // ===================== BÁO CÁO NHẬP (SWC LONG BÌNH · ICD SOTRANS) =====================
 // Lấy các dòng của Kế hoạch nhập có cảng đích LB/SWC hoặc STR/Sotrans; chỉ hiện khi sà lan đã xếp xong chạy về hoặc đang chờ / đang dỡ tại cảng đích.
 // Sản lượng lưu trong dòng Kế hoạch nhập: r.cargo=[{l:'ZIM',q:[20DC,40DC,40HC,45HC,20RF,40RF]}] – đọc từ file Excel (📎) hoặc nhập tay.
@@ -2926,7 +2926,7 @@ function secApply(){const b=document.body;
   $$('.lockbtn').forEach(x=>x.hidden=!!AUTH);
   if(AUTH&&!$('#meChip')){const h=document.createElement('button');h.className='btn small';h.id='meChip';h.onclick=secMeMenu;$('header').appendChild(h)}
   if($('#meChip'))$('#meChip').textContent='👤 '+capName(meName());
-  if(!plvOk(PLV)){const n=['out','in','rep'].find(plvOk);if(n){PLV=n;if(typeof plvApply==='function')plvApply()}}
+  if(!plvOk(PLV)){const n=['in','rep','out'].find(plvOk);if(n){PLV=n;if(typeof plvApply==='function')plvApply()}}
   if(!viewOk(view))setView('dash');else renderAll()}
 function secMeMenu(){const o=modal(`<h3 style="margin:0 0 4px">👤 ${esc(capName(meName()))}</h3><div class="sub" style="margin-bottom:12px">${esc(AUTH.email)} · ${esc(ROLES[ME&&ME.role]||'')}</div>
   <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="mePw">✉ Đổi mật khẩu</button><button class="btn" id="meOut" style="color:#A50000;border-color:#E8B4B4">Đăng xuất</button><button class="btn" data-mclose style="margin-left:auto">Đóng</button></div><div class="sub" id="meSt" style="margin-top:10px"></div>`);
