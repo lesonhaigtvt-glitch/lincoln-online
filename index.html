@@ -479,7 +479,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 01/01/2027 13:15 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 01/01/2027 13:45 · <span id="syncMode"></span></div>
     </div>
     <div class="card" id="impCard" hidden>
       <h2>📥 Kế hoạch nhập <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" id="impImg">📋 Copy ảnh</button><button class="btn small" id="impTxt">📝 Copy text</button><button class="btn small" id="impHist">🕘 Lịch sử</button></span></h2>
@@ -911,7 +911,7 @@ function syncForm(id,ns){const st=norm(ns||statuses[id]);const n=curForm(st,id);
   F.c=n.c;F.s=statusesFor(n.c).includes(n.s)?n.s:'Chờ xếp';F.fl=n.fl;F.tl=n.tl;F.editTo=false;F.editFrom=false;F.sugg=null;
   {const c0=cur(id);F.done=n.done?[...n.done]:n.c===(st&&st.c)?[...(c0.done||[])]:[];F.at=n.at||c0.at||null;F.ldone=[...(n.ldone||[])];F.lat=n.lat||null;F.showAll=false}
   let hh=12;
-  const a=new Date(Date.now()+hh*3600e3);$('#etaD').value=ymd(a);$('#etaT').value=hm(a);F._auto=null;F.legPend=null;F._synced=id}
+  const a=new Date(Date.now()+hh*3600e3);$('#etaD').value=ymd(a);$('#etaT').value=hm(a);F._auto=null;F.legPend=null;F._synced=id;F._synEmpty=!ns&&!statuses[id];F._touched=false}
 function selectBarge(id){
   F.bid=id;pickOpen=false;try{localStorage.setItem('salan.my',id)}catch(e){}subBargeLogs(id);
   syncForm(id);
@@ -1012,7 +1012,7 @@ function renderForm(){
   $('#standbyBtn').hidden=barges[F.bid].type!=='Vendor';$('#standbyBtn').disabled=!canWrite||cur(F.bid).standby;
 }
 $('#bargePanel').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
+  const b=e.target.closest('button');if(!b)return;F._touched=true;
   if(b.dataset.c){F.c=b.dataset.c;renderForm()}
   else if(b.dataset.s){const prevS=F.s;F.s=b.dataset.s;F.legPend=null;if(LOAD_ST.includes(F.s)){F.done=[];F.at=null}else if(F.s!=='Di chuyển'){F.ldone=[];F.lat=null}if(F.s==='Chờ xếp'&&prevS!=='Chờ xếp'&&ST_IDX[prevS]>=3){F.tl=[];F.fl=[];F.done=[];F.at=null;F.ldone=[];F.lat=null}
     if(F.s!=='Di chuyển'&&F._auto){F.done=F._auto.done;F.at=F._auto.at;F.ldone=F._auto.ldone;F.lat=F._auto.lat;F._auto=null}
@@ -1052,7 +1052,7 @@ function renderMyTrips(){const el=$('#myTrips');if(!el)return;const bid=F.bid;if
     `<div class="note">ℹ️ Danh sách chỉ để xem. Nếu chuyến bị sai hoặc thiếu, vui lòng liên hệ người điều hành để sửa.</div>`}
 function renderCurState(){renderMyTrips();
   if(!F.bid||!barges[F.bid])return;
-  if(F._synced!==F.bid&&(statuses[F.bid]||dataReady||!DB))syncForm(F.bid);
+  if(F._synced!==F.bid&&(statuses[F.bid]||(dataReady&&!isBargeLink)||!DB||F._stGot===F.bid))syncForm(F.bid); // link sà lan: chờ tình trạng của chính sà lan về rồi mới dựng form
   const c=cur(F.bid);
   {const u=c.upd?new Date(c.upd):null;const pl=c.moving?`→ ${pj(c.tl)||'?'}`:(c.at||pj(c.pl||[])||'');
    $('#greet').innerHTML=`<div class="g1">${fxHello()}, <b>${esc(bName(F.bid))}</b> 👋</div>${u?`<div class="g2">Cập nhật lần cuối: <b>${hm(u)} ${pad(u.getDate())}/${pad(u.getMonth()+1)}</b> – ${esc(c.s)}${pl?' '+(c.moving?'':'tại ')+esc(pl):''}</div>`:'<div class="g2">Chưa có cập nhật nào – chọn tình trạng bên dưới.</div>'}`}
@@ -2466,7 +2466,7 @@ function renderCharts(list,A,B){
 // ===================== DANH MỤC =====================
 let delArm=null;
 /* EDITORS dùng chung cho Danh mục và sửa lượt */
-const EDITORS=['thomas','lincoln','eric','tony','ethan']; // người được vào Danh mục
+const EDITORS=['thomas','lincoln','eric','ethan']; // người được vào Danh mục
 const capName=n=>n?String(n).charAt(0).toUpperCase()+String(n).slice(1):'';
 let editor=null;try{const v=(localStorage.getItem('salan.editor')||'').toLowerCase();if(EDITORS.includes(v))editor=v}catch(e){}
 $('#gateBtn').onclick=()=>{const v=$('#gateIn').value.trim().toLowerCase();
@@ -2685,7 +2685,8 @@ function subBargeLogs(bid){if(!DB||!isBargeLink||!bid)return;const wk=wkKey(Date
   if(sameB)return; // sang tuần mới: chỉ đổi nhật ký, giữ nguyên listener tình trạng
   if(bsUnsub){try{bsUnsub()}catch(e){}}
   // chỉ tình trạng của chính sà lan này
-  try{bsUnsub=DB.collection('status').doc(bid).onSnapshot(d=>{statuses={};const v=d&&d.exists!==false&&d.data&&d.data();if(v)statuses[bid]=v;subscribe._ok&&subscribe._ok(d);scheduleRender()},e=>subscribe._err&&subscribe._err(e))}
+  try{bsUnsub=DB.collection('status').doc(bid).onSnapshot(d=>{statuses={};const v=d&&d.exists!==false&&d.data&&d.data();if(v)statuses[bid]=v;F._stGot=bid;if(F.bid===bid&&F._synced===bid&&F._synEmpty&&!F._touched)F._synced=null; // form đã dựng trước khi tình trạng về → dựng lại theo tình trạng (cảng xếp / dỡ)
+      subscribe._ok&&subscribe._ok(d);scheduleRender()},e=>subscribe._err&&subscribe._err(e))}
   catch(e){bsUnsub=DB.collection('status').onSnapshot(s=>{const o={};s.docs.forEach(x=>o[x.id]=x.data());statuses=o;scheduleRender()})}
 }
 async function init(){
@@ -2933,7 +2934,7 @@ function secList(){return Object.entries(USERS).filter(([k,u])=>u&&!u.del).sort(
 function renderSec(force){const el=$('#secBody');if(!el||!isOwner())return;if(!force){const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#secAdd')&&/INPUT|SELECT/.test(ae.tagName))return} // đang gõ ô thêm người: không vẽ lại
   const L=secList();
   el.innerHTML=`<div class="secadd" id="secAdd"><b style="width:100%">＋ Thêm người dùng</b>
-      <label>Tên<input id="sName" placeholder="vd Tony" autocomplete="off"></label><label>Email<input id="sEmail" type="email" placeholder="ten@sowatco.com.vn" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label>Tên<input id="sName" placeholder="vd Lincoln" autocomplete="off"></label><label>Email<input id="sEmail" type="email" placeholder="ten@sowatco.com.vn" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
       <label>Mật khẩu tạm<span style="display:flex;gap:4px"><input id="sPw" autocomplete="off" spellcheck="false" style="flex:1"><button class="btn small" id="sGen" title="Tạo mật khẩu ngẫu nhiên">🎲</button></span></label>
       <label>Vai trò<select id="sRole"><option value="op">Điều hành</option><option value="view">Chỉ xem</option></select></label>
       <button class="btn primary" id="sAdd">＋ Thêm</button><div class="sub" id="sSt" style="width:100%;color:${SEC_MSG.ok?'#2E8B57':'var(--s8)'}">${SEC_MSG.h||''}</div></div>
