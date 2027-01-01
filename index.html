@@ -479,7 +479,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 01/01/2027 13:00 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 01/01/2027 13:15 · <span id="syncMode"></span></div>
     </div>
     <div class="card" id="impCard" hidden>
       <h2>📥 Kế hoạch nhập <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" id="impImg">📋 Copy ảnh</button><button class="btn small" id="impTxt">📝 Copy text</button><button class="btn small" id="impHist">🕘 Lịch sử</button></span></h2>
@@ -572,7 +572,7 @@ const MANAGER_PIN = '';
 // Đổi mã link: sửa 2 dòng dưới, rồi gửi lại link mới cho sà lan.
 const LINK_NOIBO='nb-6jmxht', LINK_VENDOR='vd-vkki8d';
 // Mật khẩu vào trang điều hành (link gốc). Để '' = chưa đặt mật khẩu (ai mở link gốc cũng vào được).
-const ADMIN_PASSWORD='Dieudo@2026';
+const ADMIN_PASSWORD=''; // bản 01/01/2027 bước 3: bỏ mật khẩu chung – điều hành đăng nhập bằng email (Firebase Auth)
 const ROLE=(h=>h===LINK_NOIBO?'nb':h===LINK_VENDOR?'vd':'admin')(location.hash.slice(1));
 const isBargeLink=ROLE!=='admin';
 const allowedBarge=b=>ROLE==='nb'?b.type!=='Vendor':ROLE==='vd'?b.type==='Vendor':true;
@@ -2477,7 +2477,7 @@ $('#gateIn').addEventListener('input',()=>$('#gateErr').textContent='');
 $('#whoBox').addEventListener('click',e=>{if(!e.target.closest('[data-logout]'))return;editor=null;try{localStorage.removeItem('salan.editor')}catch(e){}renderFleet()});
 function catEdit(){return MODE==='claude'?canAdmin:true} // trên Claude: chỉ Editor/Owner; trên website: người đã nhập tên
 function renderLinks(){
-  const L=[['🚢 Sà lan nội bộ',LINK_NOIBO,'Chỉ chọn được sà lan nội bộ'],['🛳 Sà lan Vendor',LINK_VENDOR,'Chỉ chọn được sà lan Vendor, không thấy đội nội bộ'],['📊 Điều độ / quản lý','',ADMIN_PASSWORD?'Cần mật khẩu điều hành':'⚠ Chưa đặt mật khẩu (ADMIN_PASSWORD trong file)']];
+  const L=[['🚢 Sà lan nội bộ',LINK_NOIBO,'Chỉ chọn được sà lan nội bộ'],['🛳 Sà lan Vendor',LINK_VENDOR,'Chỉ chọn được sà lan Vendor, không thấy đội nội bộ'],['📊 Điều độ / quản lý','',FIREBASE_CONFIG?'Đăng nhập bằng email được cấp (tab 🔐 Bảo mật)':ADMIN_PASSWORD?'Cần mật khẩu điều hành':'⚠ Chưa đặt mật khẩu (ADMIN_PASSWORD trong file)']];
   $('#linkList').innerHTML=L.map(([n,c,d])=>`<div class="lrow"><div><b>${n}</b><div class="sub">${d}</div></div><code>${esc(linkOf(c))}</code><button class="btn small" data-copy="${esc(linkOf(c))}">Copy</button></div>`).join('');
 }
 $('#linkList').addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.copy);toast('Đã copy link')}catch(x){toast(b.dataset.copy)}});
@@ -2858,7 +2858,7 @@ function showLogin(){document.querySelectorAll('.gatewrap').forEach(x=>x.remove(
     <div id="lgErr" style="color:var(--s8);font-size:13px;margin-top:6px;min-height:18px"></div>
     <button class="btn primary" id="lgGo" style="width:100%;margin-top:4px">Đăng nhập</button>
     <div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px;font-size:13px;flex-wrap:wrap"><a href="#" id="lgForgot">Quên mật khẩu?</a><a href="#" id="lgFirst">Tài khoản Chủ – tạo mật khẩu lần đầu</a></div>
-    ${ADMIN_PASSWORD?`<div style="text-align:center;margin-top:14px;font-size:12.5px"><a href="#" id="lgOld" style="color:var(--text2)">Dùng mật khẩu điều hành cũ (tạm thời)</a></div>`:''}</div>`;
+</div>`;
   document.body.appendChild(o);const E=o.querySelector('#lgEmail'),P=o.querySelector('#lgPw'),er=o.querySelector('#lgErr');
   try{E.value=localStorage.getItem('salan.lastEmail')||''}catch(e){}setTimeout(()=>(E.value?P:E).focus(),50);
   const msg=(t,ok)=>{er.style.color=ok?'#2E8B57':'var(--s8)';er.textContent=t};
@@ -2874,7 +2874,6 @@ function showLogin(){document.querySelectorAll('.gatewrap').forEach(x=>x.remove(
   o.querySelector('#lgFirst').onclick=async e=>{e.preventDefault();if(em()!==OWNER_EMAIL){msg('Chỉ tài khoản Chủ tự tạo mật khẩu. Người điều hành do anh Hải cấp tài khoản.');return}
     if(P.value.length<6){msg('Nhập mật khẩu mới (ít nhất 6 ký tự) vào ô Mật khẩu rồi bấm lại.');return}
     try{SEC_JUST=true;await firebase.auth().createUserWithEmailAndPassword(em(),P.value)}catch(x){SEC_JUST=false;msg(fe(x.code))}};
-  const ol=o.querySelector('#lgOld');if(ol)ol.onclick=e=>{e.preventDefault();o.remove();showAdminGate()};
 }
 function secDenied(t){SEC_OK=false;canWrite=false;document.querySelectorAll('.gatewrap').forEach(x=>x.remove());
   const o=document.createElement('div');o.className='gatewrap';o.id='secDeny';
@@ -2888,16 +2887,18 @@ async function secBoot(){
   if(isBargeLink||!FIREBASE_CONFIG){if(!isBargeLink&&!adminOk())showAdminGate();else init();return}
   try{await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
     if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG)}
-  catch(e){console.error(e);if(!adminOk())showAdminGate();else init();return}
+  catch(e){console.error(e);secNoAuth();return}
+  try{localStorage.removeItem('salan.adminpw')}catch(e){}
   let started=false;
   firebase.auth().onAuthStateChanged(u=>{
     if(u){AUTH=u;if(!started){started=true;document.querySelectorAll('.gatewrap').forEach(x=>x.remove());document.body.classList.add('sec-wait');init()}return}
-    AUTH=null;if(started){if(!adminOk())location.reload();return}
-    if(adminOk()){started=true;init()}else showLogin()})}
+    AUTH=null;if(started){location.reload();return}
+    showLogin()})}
+function secNoAuth(){const o=document.createElement('div');o.className='gatewrap';o.innerHTML=`<div class="gatebox" style="text-align:center"><div style="font-size:30px">📶</div><h3 style="margin:6px 0">Chưa tải được trang đăng nhập</h3><div class="sub" style="margin-bottom:14px">Kiểm tra kết nối mạng rồi thử lại.</div><button class="btn primary" style="width:100%" onclick="location.reload()">Thử lại</button></div>`;document.body.appendChild(o)}
 // gọi sau khi đã có DB (init → subscribe): đọc danh sách người dùng 1 lần; sau đó nhận thay đổi qua listener config sẵn có
 async function secStart(){if(!AUTH||!DB||MODE!=='firebase')return;
   try{const d=await secRef('CFG__users').get();secFromServer(d&&d.exists!==false&&d.data?d.data():null)}
-  catch(e){console.error(e);secFromServer({users:USERS},true)}}
+  catch(e){console.error(e);if(e&&e.code==='permission-denied'&&!isOwner()){secDenied('Tài khoản này chưa được cấp quyền hoặc đã bị khoá. Liên hệ anh Hải (Lincoln).');return}secFromServer({users:USERS},true)}}
 function secFromServer(v,cache){if(!AUTH)return;USERS=(v&&v.users&&typeof v.users==='object')?v.users:{};if(!cache)try{localStorage.setItem('salan.sec',JSON.stringify(USERS))}catch(e){}
   const k=ekey(AUTH.email),first=!SEC_OK;
   if(isOwner()){ME={...(USERS[k]||{}),name:(USERS[k]&&USERS[k].name)||'Lincoln',email:OWNER_EMAIL,role:'owner'};
