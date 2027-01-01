@@ -469,7 +469,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 01/01/2027 00:40 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 01/01/2027 12:05 · <span id="syncMode"></span></div>
     </div>
     <div class="card" id="impCard" hidden>
       <h2>📥 Kế hoạch nhập <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" id="impImg">📋 Copy ảnh</button><button class="btn small" id="impTxt">📝 Copy text</button><button class="btn small" id="impHist">🕘 Lịch sử</button></span></h2>
@@ -1928,10 +1928,10 @@ $('#plMail').onclick=async()=>{pdFlush();if(DB&&!liveStart.on)await pmLoad();con
 const LN_DEST=[['SWC LB','LB','Dear LB',/\bLB\b|LONG ?BINH|SWC/i],['VICT','VICT','Dear VICT',/VICT/i],['ICD Sotrans','ICD Sotrans','Dear ICD Sotrans',/SOTRANS|ICD/i]];
 // cảng xếp = các cảng đang hiện của cụm Cái Mép (TCTT giữ thêm như trước nếu chưa có trong danh mục)
 const lnPorts=()=>{const L=(RBY.CM?RBY.CM.ports.filter(p=>pcVis(RBY.CM,p)):[]);if(!PORT_REGION['TCTT'])L.splice(1,0,'TCTT');return L};
-const LN_ALIAS={HDM:'HMM'}; // mã hãng trong file → tên viết trong email
+const LN_ALIAS={HDM:'HMM',MSK:'MAE'}; // mã hãng trong file → tên viết trong email
 const LN_CONT=/^(container ?no\.?|container ?number|unit nbr)$/i;
 const LN_CAR=[/^line ?op(er)?$/i,/^line operator$/i,/^line oper\/ ?agent$/i,/^carrier loading$/i,/^agent$/i,/^opr$/i,/^carrier$/i];
-const LN_SIZ=[/iso/i,/^container type$/i,/^size$/i,/^length$/i];
+const LN_SIZ=[/iso/i,/^sz ?tp ?\d?$/i,/^size ?type$/i,/^container type$/i,/^type$/i,/^size$/i,/^length$/i]; // SzTp2: file VICT/PL (anh gửi 01/01/2027)
 let LN={files:[],dest:null};
 function lnLib(){if(window.XLSX)return Promise.resolve();return lnLib.p||(lnLib.p=loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js').catch(e=>{lnLib.p=null;throw e}))}
 const lnKey=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'D').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/([A-Z])0+(\d)/g,'$1$2');
@@ -1942,7 +1942,10 @@ function lnParse(buf){const wb=XLSX.read(buf,{type:'array'});
     const hr=rows.slice(0,40).findIndex(r=>r.some(v=>LN_CONT.test(String(v).trim())));if(hr<0)continue;
     const h=rows[hr].map(v=>String(v).trim());const ci=h.findIndex(c=>LN_CONT.test(c));
     const pick=ps=>{for(const p of ps){const i=h.findIndex(c=>p.test(c));if(i>=0)return i}return -1};
-    const ca=pick(LN_CAR),si=pick(LN_SIZ),bi=h.findIndex(c=>/^barge$/i.test(c));
+    let ca=pick(LN_CAR),si=pick(LN_SIZ);const bi=h.findIndex(c=>/^barge$/i.test(c));
+    // không nhận ra tên cột loại cont → tìm cột có giá trị giống mã ISO (22G1, 45G0, 45R1…)
+    const data=rows.slice(hr+1,hr+41).filter(r=>/^[A-Z]{4}\d{6,7}$/.test(String(r[ci]||'').trim().toUpperCase()));
+    if(si<0&&data.length){let best=-1,bn=0;h.forEach((_,i)=>{if(i===ci)return;const k=data.filter(r=>/^[24L9][0-9A-Z][A-Z]\d$|^[24L9][0-9A-Z][A-Z][A-Z0-9]$/.test(String(r[i]||'').trim().toUpperCase())).length;if(k>bn){bn=k;best=i}});if(bn>=data.length*.6)si=best}
     const res={},ord=[],r6={};let n=0,bad=0,barge='';
     rows.slice(hr+1).forEach(r=>{const cn=String(r[ci]||'').trim().toUpperCase();if(!/^[A-Z]{4}\d{6,7}$/.test(cn))return;n++;
       let car=ca>=0?String(r[ca]||'').trim().toUpperCase():'';car=LN_ALIAS[car]||car||'?';
