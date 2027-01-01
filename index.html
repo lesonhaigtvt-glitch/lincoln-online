@@ -132,6 +132,15 @@ aside.chat.open{display:flex}
 .pwbox{position:relative}
 .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--muted);cursor:pointer;padding:6px;border-radius:6px;display:grid;place-items:center}
 .eye:hover{color:var(--accent);background:var(--accent-soft)}.eye .slash{display:none}.eye.on .slash{display:inline}.eye.on{color:var(--accent)}
+.secadd{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;background:#F4F7FA;border:1px solid var(--line2);border-radius:10px;padding:12px;margin-bottom:12px}
+.secadd label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--text2);font-weight:600}.secadd input,.secadd select{border:1px solid var(--line2);border-radius:8px;padding:7px 9px;font-size:14px;min-width:150px}
+.sect{border-collapse:collapse;width:100%;font-size:13px}.sect th{background:#EEF2F7;color:#1F3864;font-weight:700;padding:7px 6px;border:1px solid #DCE3EA;text-align:center}.sect td{border:1px solid #E3E9EF;padding:6px;text-align:center;vertical-align:middle}
+.sect th.pc{width:82px;font-size:12px;line-height:1.25}.sect td.pc input{width:18px;height:18px;cursor:pointer}.sect tr.locked td{background:#FBF1F1}.sect select{border:1px solid var(--line2);border-radius:6px;padding:4px 6px}.sect .btn{margin:1px}
+.slog td,.slog th{font-size:12.5px}
+body.np-st #tabs [data-v=barge],body.np-cat #tabs [data-v=fleet],body.np-plan #tabs [data-v=plan]{display:none!important}
+body.np-mail .plsw [data-plv=out],body.np-imp .plsw [data-plv=in],body.np-rep .plsw [data-plv=rep]{display:none!important}
+body.np-del #plClear,body.np-del #plTable [data-del],body.np-del #impBody [data-del],body.np-del #repBody .rbt.x{display:none!important}
+body.sec-wait .layout{opacity:.2;pointer-events:none}
 .gatewrap{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:16px}
 .gatebox{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px 24px;width:min(360px,94vw);box-shadow:var(--shadow)}
 .lockbtn{margin-left:8px;background:transparent;color:var(--navy-text,#9DB4D3);border-color:var(--navy-line,#22406B)}
@@ -347,6 +356,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
     <button data-v="dash">📊 Điều hành</button>
     <button data-v="fleet">⚙️ Danh mục</button>
     <button data-v="plan">📝 Kế hoạch</button>
+    <button data-v="sec" id="secTab" hidden>🔐 Bảo mật</button>
   </nav>
   <div class="sync" id="sync"><span class="dot"></span><span id="syncTxt">Đang kết nối…</span></div>
 </header>
@@ -469,7 +479,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 01/01/2027 12:05 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 01/01/2027 13:00 · <span id="syncMode"></span></div>
     </div>
     <div class="card" id="impCard" hidden>
       <h2>📥 Kế hoạch nhập <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" id="impImg">📋 Copy ảnh</button><button class="btn small" id="impTxt">📝 Copy text</button><button class="btn small" id="impHist">🕘 Lịch sử</button></span></h2>
@@ -479,6 +489,9 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <h2>📊 Báo cáo nhập <span class="sub">SWC Long Bình · ICD Sotrans</span><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" id="repImg">📋 Copy ảnh</button><button class="btn small" id="repTxt">📝 Copy text</button></span></h2>
       <div id="repBody"></div>
     </div>
+  </section>
+  <section id="v-sec" hidden>
+    <div class="card"><h2>🔐 Bảo mật – người dùng & phân quyền <span class="sub">chỉ tài khoản Chủ thấy tab này</span></h2><div id="secBody"></div></div>
   </section>
   <section id="v-fleet" hidden>
     <div class="card" id="gateCard" hidden>
@@ -1466,6 +1479,7 @@ function modal(html){
   document.body.appendChild(o);o.addEventListener('click',e=>{if(e.target===o||e.target.closest('[data-mclose]'))o.remove()});return o;
 }
 function askEditor(then){
+  if(AUTH){if(!canDo('st')){toast('Bạn chưa được cấp quyền sửa tình trạng sà lan');return}if(!editor)editor=String(meName()).toLowerCase();return then()}
   if(editor)return then();
   const o=modal(`<h3 style="margin:0 0 6px">🔒 Nhập tên người cập nhật</h3><div class="sub" style="margin-bottom:10px">Chỉ người cập nhật mới được sửa / xoá lượt.</div>
     <input id="mEd" placeholder="Nhập tên của bạn" style="width:100%;border:1px solid var(--line2);border-radius:8px;padding:8px 10px">
@@ -1677,7 +1691,7 @@ let pdBusy=false;
 // ===== Đồng bộ trực tiếp: hãng tàu, danh bạ email, kế hoạch ngày → máy nào sửa thì máy khác thấy ngay =====
 function liveStart(){if(!DB||liveStart.on)return;liveStart.on=true;
   try{DB.collection(CCOL).onSnapshot(q=>{let ports=[],g=null,cr=null,tp=[];
-    q.docs.forEach(d=>{const v=d.data()||{};if(d.id==='CFG__imp'){impFromServer(v);return}if(d.id.startsWith('CFG__tpl__')&&v.tpl){tp.push(v.tpl);return}if(d.id==='CFG__carriers'&&Array.isArray(v.list)){cr=v.list;if(v.colors&&typeof v.colors==='object'){CARR_COL=v.colors;try{localStorage.setItem('salan.carrCol',JSON.stringify(CARR_COL))}catch(e){}}}else if(d.id.startsWith('CFG__port__')&&v.port)ports.push(v.port);else if(d.id==='CFG__global')g=v});
+    q.docs.forEach(d=>{const v=d.data()||{};if(d.id==='CFG__users'){if(AUTH)secFromServer(v);return}if(d.id==='CFG__ulog')return;if(d.id==='CFG__imp'){impFromServer(v);return}if(d.id.startsWith('CFG__tpl__')&&v.tpl){tp.push(v.tpl);return}if(d.id==='CFG__carriers'&&Array.isArray(v.list)){cr=v.list;if(v.colors&&typeof v.colors==='object'){CARR_COL=v.colors;try{localStorage.setItem('salan.carrCol',JSON.stringify(CARR_COL))}catch(e){}}}else if(d.id.startsWith('CFG__port__')&&v.port)ports.push(v.port);else if(d.id==='CFG__global')g=v});
     cr=cr||[];if(JSON.stringify([...cr].map(x=>String(x).trim().toUpperCase()).sort())!==JSON.stringify(PL_CARR))crSet(cr,false);
     PM.ports=ports.sort((a,b)=>(a.ord??99)-(b.ord??99)||String(a.name).localeCompare(b.name));PM.cc=(g&&g.cc)||'';PM.ok=true;PM.st='☁ Đã đồng bộ '+hm(new Date());if(tp.length)TPLS=tp.sort((a,b)=>(a.ord??99)-(b.ord??99));renderPortBook();renderTplBook()},e=>console.error(e))}catch(e){console.error(e)}
   try{DB.collection(PCOL).onSnapshot(q=>{if(!PD.loaded)return;const min=keepKeys()[0];const days={},vers=[];
@@ -1760,7 +1774,7 @@ async function pmLoad(){
   // CHỈ lấy dữ liệu thật trên máy chủ (không dùng danh sách soạn sẵn). Chế độ 1 máy: lấy từ máy này.
   if(!DB){const c=lsGet('salan.portMail2',null);PM.ports=(c&&c.ports)||[];PM.cc=(c&&c.cc)||'';crSet(lsGet('salan.carriers',[]),false);const lt=lsGet('salan.tpls',null);TPLS=Array.isArray(lt)&&lt.length?lt:[JSON.parse(JSON.stringify(TPL_STD)),JSON.parse(JSON.stringify(TPL_PAP))];PM.ok=true;PM.loaded=true;renderPortBook();renderTplBook();return}
   try{await oldMig();const q=await CQ();let ports=[],old=null,g=null,cr=null,tp=[];
-    q.docs.forEach(d=>{const v=d.data()||{};if(d.id==='CFG__imp'){impFromServer(v);return}if(d.id.startsWith('CFG__tpl__')&&v.tpl){tp.push(v.tpl);return}if(d.id==='CFG__carriers'&&Array.isArray(v.list)){cr=v.list;if(v.colors&&typeof v.colors==='object'){CARR_COL=v.colors;try{localStorage.setItem('salan.carrCol',JSON.stringify(CARR_COL))}catch(e){}}}else if(d.id.startsWith('CFG__port__')&&v.port)ports.push(v.port);else if(d.id==='CFG__global')g=v;else if(d.id==='CFG__portmail'&&Array.isArray(v.ports))old=v.ports});
+    q.docs.forEach(d=>{const v=d.data()||{};if(d.id==='CFG__users'){if(AUTH)secFromServer(v);return}if(d.id==='CFG__ulog')return;if(d.id==='CFG__imp'){impFromServer(v);return}if(d.id.startsWith('CFG__tpl__')&&v.tpl){tp.push(v.tpl);return}if(d.id==='CFG__carriers'&&Array.isArray(v.list)){cr=v.list;if(v.colors&&typeof v.colors==='object'){CARR_COL=v.colors;try{localStorage.setItem('salan.carrCol',JSON.stringify(CARR_COL))}catch(e){}}}else if(d.id.startsWith('CFG__port__')&&v.port)ports.push(v.port);else if(d.id==='CFG__global')g=v;else if(d.id==='CFG__portmail'&&Array.isArray(v.ports))old=v.ports});
     if(!ports.length&&old){ports=old.map((p,i)=>({...p,ord:i}));for(const p of ports)await pmPutPort(p)} // chuyển danh bạ cũ (đã lưu trên máy chủ) sang cách lưu mới
     PM.ports=ports.sort((a,b)=>(a.ord??99)-(b.ord??99)||String(a.name).localeCompare(b.name));PM.cc=(g&&g.cc)||'';crSet(cr||[],false);
     if(tp.length)TPLS=tp.sort((a,b)=>(a.ord??99)-(b.ord??99));else{TPLS=[JSON.parse(JSON.stringify(TPL_STD)),JSON.parse(JSON.stringify(TPL_PAP))];if(canWrite)for(const t of TPLS)await queue(()=>DB.collection(CCOL).doc('CFG__tpl__'+t.id).set({wk:PM_WK,tpl:t,upd:Date.now()}))}
@@ -2174,7 +2188,7 @@ $('#impCard').addEventListener('click',async e=>{const b=e.target.closest('butto
   if(b.id==='impTxt'){const t=impText();try{await navigator.clipboard.writeText(t);toast('Đã copy text kế hoạch nhập')}catch(x){showText(t)}return}
   if(b.id==='impImg'){const p=impPng();try{if(!navigator.clipboard||!window.ClipboardItem)throw 0;await navigator.clipboard.write([new ClipboardItem({'image/png':p})]);toast('Đã copy ảnh – dán (Ctrl+V) vào Microsoft Teams')}catch(x){try{showImg(await p)}catch(y){toast('Không tạo được ảnh')}}return}});
 document.querySelector('.plsw').addEventListener('click',e=>{const b=e.target.closest('[data-plv]');if(!b)return;PLV=b.dataset.plv;try{localStorage.setItem('salan.plv',PLV)}catch(x){}plvApply()});
-function plvApply(){$$('.plsw [data-plv]').forEach(b=>b.classList.toggle('on',b.dataset.plv===PLV));$('#plOutCard').hidden=PLV!=='out';$('#impCard').hidden=PLV!=='in';$('#repCard').hidden=PLV!=='rep';if(PLV==='in')renderImp();if(PLV==='rep')renderRep()}
+function plvApply(){if(!plvOk(PLV)){const n=['out','in','rep'].find(plvOk);if(n)PLV=n}$$('.plsw [data-plv]').forEach(b=>b.classList.toggle('on',b.dataset.plv===PLV));$('#plOutCard').hidden=PLV!=='out';$('#impCard').hidden=PLV!=='in';$('#repCard').hidden=PLV!=='rep';if(PLV==='in')renderImp();if(PLV==='rep')renderRep()}
 // ===================== BÁO CÁO NHẬP (SWC LONG BÌNH · ICD SOTRANS) =====================
 // Lấy các dòng của Kế hoạch nhập có cảng đích LB/SWC hoặc STR/Sotrans; chỉ hiện khi sà lan đã xếp xong chạy về hoặc đang chờ / đang dỡ tại cảng đích.
 // Sản lượng lưu trong dòng Kế hoạch nhập: r.cargo=[{l:'ZIM',q:[20DC,40DC,40HC,45HC,20RF,40RF]}] – đọc từ file Excel (📎) hoặc nhập tay.
@@ -2586,8 +2600,8 @@ $('#chatClose').onclick=()=>{$('#chat').classList.remove('open');updUnread()};
 // ===================== ĐIỀU HƯỚNG =====================
 function setView(v){
   if(isBargeLink)v='barge';
-  view=['barge','dash','fleet','plan'].includes(v)?v:'barge';
-  ['barge','dash','fleet','plan'].forEach(k=>$('#v-'+k).hidden=k!==view);
+  view=['barge','dash','fleet','plan','sec'].includes(v)?v:'barge';if(!viewOk(view))view=viewOk('dash')?'dash':'barge';
+  ['barge','dash','fleet','plan','sec'].forEach(k=>$('#v-'+k).hidden=k!==view);
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
   if(!isBargeLink&&location.hash!=='#'+view)history.replaceState(null,'','#'+view);
   renderAll();if(view==='plan')pdEnter();
@@ -2602,6 +2616,7 @@ function renderAll(){
   if(F.bid&&barges[F.bid]&&!barges[F.bid].standby){$('#bargePanel').hidden=false;renderCurState();renderBargeMsgs();honorMe()}else $('#bargePanel').hidden=true;
   if(view==='dash'){renderMap();renderDash()}
   if(view==='fleet')renderFleet();
+  if(view==='sec')renderSec();
   if(view==='plan'&&PD.loaded&&!document.activeElement?.closest?.('#v-plan'))renderPlan();
   if(view==='plan'&&PLV==='in')renderImp();
   if(view==='plan'&&PLV==='rep')renderRep();
@@ -2688,10 +2703,10 @@ async function init(){
   }
   if(FIREBASE_CONFIG){
     try{
-      await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+      if(!(window.firebase&&firebase.apps))await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
       await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js');
-      firebase.initializeApp(FIREBASE_CONFIG);DB=firebase.firestore();try{DB.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}MODE='firebase';
-      myId=localId();canAdmin=pinOk();showName();subscribe();return;
+      if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);DB=firebase.firestore();try{DB.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}MODE='firebase';
+      myId=localId();canAdmin=pinOk();showName();subscribe();secStart();return;
     }catch(e){console.error(e);demoMode('Không kết nối được Firebase – kiểm tra FIREBASE_CONFIG. Đang chạy chế độ 1 máy.');return}
   }
   demoMode('Chế độ 1 máy: dữ liệu chỉ lưu trong trình duyệt này. Để nhiều người dùng chung, điền FIREBASE_CONFIG trong file HTML (xem hướng dẫn ở đầu phần script).');
@@ -2811,7 +2826,162 @@ $('#pcBook').addEventListener('change',e=>{const t=e.target,k=t.dataset.pc;if(!k
 applyPortCat(lsGet('salan.portCat',null)); // bản lưu trên máy (hoặc danh sách gốc) – dùng ngay, máy chủ cập nhật sau
 window.__appOK=true;
 applyRole();
-if(!isBargeLink&&!adminOk())showAdminGate();else init();
+// ===================== BẢO MẬT – đăng nhập Firebase Auth + phân quyền (bản 01/01/2027) =====================
+// Danh sách người dùng: config/CFG__users {wk, users:{<ekey>:{name,email,role:'owner'|'op'|'view',perm:{st,mail,imp,rep,cat,del},locked,del,added,by,last}}}
+// Nhật ký: config/CFG__ulog {wk, ev:[{t,u,a,d}]} – chỉ đọc khi Chủ mở mục Nhật ký. Chủ = OWNER_EMAIL (cố định, không hạ quyền được).
+// Giai đoạn chạy thử: vẫn vào được bằng mật khẩu điều hành cũ (AUTH = null → toàn quyền như trước).
+var OWNER_EMAIL='lesonhai.gtvt@gmail.com';
+const PERMS=[['st','Sửa tình trạng sà lan'],['mail','Mail kế hoạch'],['imp','Kế hoạch nhập'],['rep','Báo cáo nhập'],['cat','Danh mục'],['del','Xoá dữ liệu']];
+const ROLES={owner:'Chủ',op:'Điều hành',view:'Chỉ xem'};
+const PERM_DEF={st:true,mail:true,imp:true,rep:true,cat:false,del:false};
+var AUTH=null,ME=null,USERS={},SEC_OK=false,SEC_JUST=false; // var: được đọc từ các hàm khai báo phía trên lúc khởi động
+try{const v=JSON.parse(localStorage.getItem('salan.sec')||'null');if(v&&typeof v==='object')USERS=v}catch(e){}
+function ekey(e){return String(e||'').trim().toLowerCase().replace(/[^a-z0-9]/g,'_')}
+function isOwner(){return !!(AUTH&&String(AUTH.email||'').toLowerCase()==='lesonhai.gtvt@gmail.com')}
+function meName(){return ME&&ME.name?String(ME.name):(AUTH?String(AUTH.email).split('@')[0]:'')}
+function canSee(p){if(!AUTH||isOwner())return true;if(!ME||ME.locked||ME.del)return false;return ME.role==='view'||!!(ME.perm&&ME.perm[p])}
+function canDo(p){if(!AUTH||isOwner())return true;if(!ME||ME.locked||ME.del||ME.role!=='op')return false;return !!(ME.perm&&ME.perm[p])}
+function plvOk(k){return canSee({out:'mail',in:'imp',rep:'rep'}[k])}
+function viewOk(v){if(isBargeLink)return true;if(v==='sec')return isOwner();if(v==='fleet')return canSee('cat');if(v==='barge')return canSee('st');if(v==='plan')return ['out','in','rep'].some(plvOk);return true}
+const secRef=id=>DB.collection('config').doc(id);
+async function secLog(a,d){if(!AUTH||MODE!=='firebase'||!DB)return;const e={t:Date.now(),u:meName()||AUTH.email,a,d:d||''};
+  try{await secRef('CFG__ulog').set({wk:PM_WK,ev:firebase.firestore.FieldValue.arrayUnion(e)},{merge:true})}catch(x){console.error(x)}}
+async function secSave(k,u,act,det){USERS[k]=u;try{localStorage.setItem('salan.sec',JSON.stringify(USERS))}catch(e){}
+  await secRef('CFG__users').set({wk:PM_WK,users:{[k]:u},upd:Date.now(),by:meName()},{merge:true});if(act)secLog(act,det)}
+// ---- màn hình đăng nhập ----
+function showLogin(){document.querySelectorAll('.gatewrap').forEach(x=>x.remove());
+  const o=document.createElement('div');o.className='gatewrap';o.id='loginWrap';
+  o.innerHTML=`<div class="gatebox"><div style="width:46px;height:46px;border-radius:12px;background:#1F3864;color:#fff;display:grid;place-items:center;font-size:24px;margin:0 auto 10px">⚓</div>
+    <h3 style="margin:0 0 4px;text-align:center">Trang điều hành sà lan</h3><div class="sub" style="text-align:center;margin-bottom:14px">Đăng nhập bằng email được cấp</div>
+    <input type="email" id="lgEmail" placeholder="Email" autocomplete="username" autocapitalize="off" spellcheck="false" style="width:100%;border:1px solid var(--line2);border-radius:8px;padding:10px 12px;font-size:15px;margin-bottom:8px">
+    <div class="pwbox"><input type="password" id="lgPw" placeholder="Mật khẩu" autocomplete="current-password" style="width:100%;border:1px solid var(--line2);border-radius:8px;padding:10px 44px 10px 12px;font-size:15px"><button type="button" class="eye" id="lgEye" aria-label="Hiện mật khẩu" title="Hiện mật khẩu">👁</button></div>
+    <div id="lgErr" style="color:var(--s8);font-size:13px;margin-top:6px;min-height:18px"></div>
+    <button class="btn primary" id="lgGo" style="width:100%;margin-top:4px">Đăng nhập</button>
+    <div style="display:flex;justify-content:space-between;gap:8px;margin-top:12px;font-size:13px;flex-wrap:wrap"><a href="#" id="lgForgot">Quên mật khẩu?</a><a href="#" id="lgFirst">Tài khoản Chủ – tạo mật khẩu lần đầu</a></div>
+    ${ADMIN_PASSWORD?`<div style="text-align:center;margin-top:14px;font-size:12.5px"><a href="#" id="lgOld" style="color:var(--text2)">Dùng mật khẩu điều hành cũ (tạm thời)</a></div>`:''}</div>`;
+  document.body.appendChild(o);const E=o.querySelector('#lgEmail'),P=o.querySelector('#lgPw'),er=o.querySelector('#lgErr');
+  try{E.value=localStorage.getItem('salan.lastEmail')||''}catch(e){}setTimeout(()=>(E.value?P:E).focus(),50);
+  const msg=(t,ok)=>{er.style.color=ok?'#2E8B57':'var(--s8)';er.textContent=t};
+  const em=()=>E.value.trim().toLowerCase();
+  const fe=c=>({'auth/invalid-credential':'Sai email hoặc mật khẩu.','auth/wrong-password':'Sai email hoặc mật khẩu.','auth/user-not-found':'Sai email hoặc mật khẩu.','auth/invalid-email':'Email không đúng dạng.','auth/too-many-requests':'Nhập sai nhiều lần – chờ ít phút rồi thử lại.','auth/network-request-failed':'Không có mạng – kiểm tra kết nối.','auth/operation-not-allowed':'Firebase chưa bật đăng nhập Email/Password (Authentication → Sign-in method).','auth/email-already-in-use':'Tài khoản Chủ đã có mật khẩu – hãy đăng nhập, hoặc bấm "Quên mật khẩu?".','auth/weak-password':'Mật khẩu cần ít nhất 6 ký tự.'}[c]||('Lỗi: '+c));
+  const go=async()=>{if(!em()||!P.value){msg('Nhập email và mật khẩu.');return}msg('Đang đăng nhập…',true);
+    try{localStorage.setItem('salan.lastEmail',em())}catch(e){}
+    try{SEC_JUST=true;await firebase.auth().signInWithEmailAndPassword(em(),P.value)}catch(e){SEC_JUST=false;msg(fe(e.code));P.select()}};
+  o.querySelector('#lgGo').onclick=go;[E,P].forEach(x=>x.addEventListener('keydown',e=>{if(e.key==='Enter')go()}));
+  const eye=o.querySelector('#lgEye');eye.onclick=()=>{P.type=P.type==='password'?'text':'password';eye.classList.toggle('on',P.type==='text');P.focus()};
+  o.querySelector('#lgForgot').onclick=async e=>{e.preventDefault();if(!em()){msg('Nhập email trước, rồi bấm "Quên mật khẩu?".');return}
+    try{await firebase.auth().sendPasswordResetEmail(em());msg('Đã gửi email đặt lại mật khẩu tới '+em()+' (xem cả thư mục Spam).',true)}catch(x){msg(fe(x.code))}};
+  o.querySelector('#lgFirst').onclick=async e=>{e.preventDefault();if(em()!==OWNER_EMAIL){msg('Chỉ tài khoản Chủ tự tạo mật khẩu. Người điều hành do anh Hải cấp tài khoản.');return}
+    if(P.value.length<6){msg('Nhập mật khẩu mới (ít nhất 6 ký tự) vào ô Mật khẩu rồi bấm lại.');return}
+    try{SEC_JUST=true;await firebase.auth().createUserWithEmailAndPassword(em(),P.value)}catch(x){SEC_JUST=false;msg(fe(x.code))}};
+  const ol=o.querySelector('#lgOld');if(ol)ol.onclick=e=>{e.preventDefault();o.remove();showAdminGate()};
+}
+function secDenied(t){SEC_OK=false;canWrite=false;document.querySelectorAll('.gatewrap').forEach(x=>x.remove());
+  const o=document.createElement('div');o.className='gatewrap';o.id='secDeny';
+  o.innerHTML=`<div class="gatebox" style="text-align:center"><div style="font-size:34px;margin-bottom:6px">🔒</div><h3 style="margin:0 0 8px">Chưa vào được trang điều hành</h3>
+    <div class="sub" style="margin-bottom:14px">${t}</div><div class="sub" style="margin-bottom:14px">Đang đăng nhập: <b>${esc(AUTH&&AUTH.email||'')}</b></div><button class="btn primary" id="sdOut" style="width:100%">Đăng xuất</button></div>`;
+  document.body.appendChild(o);o.querySelector('#sdOut').onclick=secLogout}
+async function secLogout(){try{await secLog('đăng xuất')}catch(e){}try{localStorage.removeItem('salan.adminpw');localStorage.removeItem('salan.editor')}catch(e){}
+  try{await firebase.auth().signOut()}catch(e){}location.reload()}
+// ---- khởi động ----
+async function secBoot(){
+  if(isBargeLink||!FIREBASE_CONFIG){if(!isBargeLink&&!adminOk())showAdminGate();else init();return}
+  try{await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js');
+    if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG)}
+  catch(e){console.error(e);if(!adminOk())showAdminGate();else init();return}
+  let started=false;
+  firebase.auth().onAuthStateChanged(u=>{
+    if(u){AUTH=u;if(!started){started=true;document.querySelectorAll('.gatewrap').forEach(x=>x.remove());document.body.classList.add('sec-wait');init()}return}
+    AUTH=null;if(started){if(!adminOk())location.reload();return}
+    if(adminOk()){started=true;init()}else showLogin()})}
+// gọi sau khi đã có DB (init → subscribe): đọc danh sách người dùng 1 lần; sau đó nhận thay đổi qua listener config sẵn có
+async function secStart(){if(!AUTH||!DB||MODE!=='firebase')return;
+  try{const d=await secRef('CFG__users').get();secFromServer(d&&d.exists!==false&&d.data?d.data():null)}
+  catch(e){console.error(e);secFromServer({users:USERS},true)}}
+function secFromServer(v,cache){if(!AUTH)return;USERS=(v&&v.users&&typeof v.users==='object')?v.users:{};if(!cache)try{localStorage.setItem('salan.sec',JSON.stringify(USERS))}catch(e){}
+  const k=ekey(AUTH.email),first=!SEC_OK;
+  if(isOwner()){ME={...(USERS[k]||{}),name:(USERS[k]&&USERS[k].name)||'Lincoln',email:OWNER_EMAIL,role:'owner'};
+    if(!USERS[k]&&!cache)secSave(k,{name:'Lincoln',email:OWNER_EMAIL,role:'owner',perm:{},locked:false,added:Date.now(),by:'',last:Date.now()}).catch(()=>{})}
+  else{const u=USERS[k];
+    if(!u||u.del){secDenied('Tài khoản này chưa được cấp quyền vào trang điều hành. Liên hệ anh Hải (Lincoln) để được thêm vào danh sách.');return}
+    if(u.locked){secDenied('Tài khoản đã bị khoá. Liên hệ anh Hải (Lincoln) nếu cần mở lại.');return}
+    ME={...u}}
+  SEC_OK=true;document.body.classList.remove('sec-wait');
+  if(first){editor=String(meName()).toLowerCase();if(!myName){myName=meName();try{localStorage.setItem('salan.name',myName)}catch(e){}if($('#myName'))$('#myName').value=myName}
+    if(SEC_JUST){SEC_JUST=false;secLog('đăng nhập')}
+    const me=USERS[k];if(!cache&&me&&!isOwner()&&(!me.last||Date.now()-me.last>12*3600e3))secRef('CFG__users').set({users:{[k]:{last:Date.now()}}},{merge:true}).catch(()=>{});
+    if(!cache&&isOwner()&&USERS[k]&&(!USERS[k].last||Date.now()-USERS[k].last>12*3600e3))secRef('CFG__users').set({users:{[k]:{last:Date.now()}}},{merge:true}).catch(()=>{})}
+  secApply()}
+function secApply(){const b=document.body;
+  [['st','st'],['mail','mail'],['imp','imp'],['rep','rep'],['cat','cat']].forEach(([c,p])=>b.classList.toggle('np-'+c,!canSee(p)));
+  b.classList.toggle('np-del',!canDo('del'));b.classList.toggle('np-plan',!['out','in','rep'].some(plvOk));
+  const st=$('#secTab');if(st)st.hidden=!isOwner();
+  if(AUTH&&ME&&ME.role==='view'){canWrite=false;$('#banner').innerHTML='<div class="banner">Bạn đang ở quyền <b>Chỉ xem</b> – không sửa được dữ liệu.</div>'}
+  $$('.lockbtn').forEach(x=>x.hidden=!!AUTH);
+  if(AUTH&&!$('#meChip')){const h=document.createElement('button');h.className='btn small';h.id='meChip';h.onclick=secMeMenu;$('header').appendChild(h)}
+  if($('#meChip'))$('#meChip').textContent='👤 '+capName(meName());
+  if(!plvOk(PLV)){const n=['out','in','rep'].find(plvOk);if(n){PLV=n;if(typeof plvApply==='function')plvApply()}}
+  if(!viewOk(view))setView('dash');else renderAll()}
+function secMeMenu(){const o=modal(`<h3 style="margin:0 0 4px">👤 ${esc(capName(meName()))}</h3><div class="sub" style="margin-bottom:12px">${esc(AUTH.email)} · ${esc(ROLES[ME&&ME.role]||'')}</div>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="mePw">✉ Đổi mật khẩu</button><button class="btn" id="meOut" style="color:#A50000;border-color:#E8B4B4">Đăng xuất</button><button class="btn" data-mclose style="margin-left:auto">Đóng</button></div><div class="sub" id="meSt" style="margin-top:10px"></div>`);
+  o.querySelector('#mePw').onclick=async()=>{try{await firebase.auth().sendPasswordResetEmail(AUTH.email);o.querySelector('#meSt').textContent='Đã gửi email đổi mật khẩu tới '+AUTH.email+' (xem cả thư mục Spam).'}catch(e){o.querySelector('#meSt').textContent='Không gửi được: '+(e.code||e)}};
+  o.querySelector('#meOut').onclick=secLogout}
+// ---- tab 🔐 Bảo mật (chỉ Chủ) ----
+const fmtT=t=>{if(!t)return '—';const d=new Date(t);return hm(d)+' '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()};
+function secList(){return Object.entries(USERS).filter(([k,u])=>u&&!u.del).sort((a,b)=>(a[1].role==='owner'?-1:0)-(b[1].role==='owner'?-1:0)||String(a[1].name).localeCompare(String(b[1].name)))}
+function renderSec(force){const el=$('#secBody');if(!el||!isOwner())return;if(!force){const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('#secAdd')&&/INPUT|SELECT/.test(ae.tagName))return} // đang gõ ô thêm người: không vẽ lại
+  const L=secList();
+  el.innerHTML=`<div class="secadd" id="secAdd"><b style="width:100%">＋ Thêm người dùng</b>
+      <label>Tên<input id="sName" placeholder="vd Tony" autocomplete="off"></label><label>Email<input id="sEmail" type="email" placeholder="ten@sowatco.com.vn" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label>Mật khẩu tạm<span style="display:flex;gap:4px"><input id="sPw" autocomplete="off" spellcheck="false" style="flex:1"><button class="btn small" id="sGen" title="Tạo mật khẩu ngẫu nhiên">🎲</button></span></label>
+      <label>Vai trò<select id="sRole"><option value="op">Điều hành</option><option value="view">Chỉ xem</option></select></label>
+      <button class="btn primary" id="sAdd">＋ Thêm</button><div class="sub" id="sSt" style="width:100%;color:${SEC_MSG.ok?'#2E8B57':'var(--s8)'}">${SEC_MSG.h||''}</div></div>
+    <div class="tablewrap"><table class="sect"><thead><tr><th style="text-align:left">Người dùng</th><th>Vai trò</th>${PERMS.map(([k,t])=>`<th class="pc">${esc(t)}</th>`).join('')}<th>Trạng thái</th><th>Lần cuối</th><th>Thao tác</th></tr></thead><tbody>
+    ${L.map(([k,u])=>{const own=u.role==='owner',vw=u.role==='view';return `<tr data-k="${esc(k)}" class="${u.locked?'locked':''}"><td style="text-align:left"><b>${esc(u.name||'')}</b><div class="sub">${esc(u.email||'')}</div></td>
+      <td>${own?'<b>Chủ</b>':`<select data-sf="role"><option value="op" ${u.role==='op'?'selected':''}>Điều hành</option><option value="view" ${vw?'selected':''}>Chỉ xem</option></select>`}</td>
+      ${PERMS.map(([p])=>`<td class="pc">${own?'✓':vw?'<span class="sub">xem</span>':`<input type="checkbox" data-sp="${p}" ${u.perm&&u.perm[p]?'checked':''}>`}</td>`).join('')}
+      <td>${own?'Đang dùng':u.locked?'<span style="color:#A50000;font-weight:700">🔒 Đã khoá</span>':'<span style="color:#2E8B57;font-weight:600">Đang dùng</span>'}</td><td class="sub">${fmtT(u.last)}</td>
+      <td style="white-space:nowrap"><button class="btn small" data-sa="reset" title="Gửi email đặt lại mật khẩu">✉ Đặt lại MK</button>${own?'':`<button class="btn small" data-sa="lock">${u.locked?'🔓 Mở khoá':'🔒 Khoá'}</button><button class="btn small" data-sa="del" style="color:#A50000;border-color:#E8B4B4">✕ Xoá</button>`}</td></tr>`}).join('')||`<tr><td colspan="${PERMS.length+5}" class="sub" style="padding:14px">Chưa có người dùng nào.</td></tr>`}
+    </tbody></table></div>
+    <div class="sub" style="margin-top:8px">Bấm là lưu ngay. Người bị khoá hoặc xoá sẽ không vào được trang điều hành nữa (kể cả khi còn nhớ mật khẩu). Quyền "Chỉ xem" xem được mọi tab nhưng không sửa được gì.</div>
+    <details id="secLogBox" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">📜 Nhật ký đăng nhập & quản lý người dùng</summary><div id="secLog" class="sub" style="margin-top:8px">Đang tải…</div></details>`;
+  $('#sGen').onclick=e=>{e.preventDefault();const c='abcdefghjkmnpqrstuvwxyz23456789';$('#sPw').value=Array.from({length:8},()=>c[Math.floor(Math.random()*c.length)]).join('')};
+  $('#sAdd').onclick=secAdd;secMsgWire();{const x=$('#sMsgX');if(x)x.onclick=()=>{SEC_MSG={h:'',ok:true};renderSec(true)}}$('#secLogBox').addEventListener('toggle',e=>{if(e.target.open)secLoadLog()})}
+var SEC_MSG={h:'',ok:true}; // thông báo ô Thêm người dùng – giữ qua các lần vẽ lại (để Chủ kịp copy mật khẩu tạm)
+function secMsgWire(){const c=$('#sCopy');if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(SEC_MSG.txt||'');toast('Đã copy')}catch(x){showText(SEC_MSG.txt||'')}}}
+async function secAdd(){const st=$('#sSt'),say=(t,ok)=>{SEC_MSG={h:t,ok:!!ok};st.style.color=ok?'#2E8B57':'var(--s8)';st.innerHTML=t};
+  const name=$('#sName').value.trim(),email=$('#sEmail').value.trim().toLowerCase(),pw=$('#sPw').value,role=$('#sRole').value;
+  if(!name){say('Nhập tên.');return}if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){say('Email không đúng dạng.');return}
+  const k=ekey(email);if(USERS[k]&&!USERS[k].del){say('Email này đã có trong danh sách.');return}if(email===OWNER_EMAIL){say('Đây là tài khoản Chủ.');return}
+  if(pw.length<6){say('Mật khẩu tạm cần ít nhất 6 ký tự (bấm 🎲 để tạo).');return}
+  say('Đang tạo tài khoản…',true);let created=true;
+  try{const a2=firebase.apps.find(a=>a.name==='secAdd')||firebase.initializeApp(FIREBASE_CONFIG,'secAdd');
+    try{await a2.auth().setPersistence(firebase.auth.Auth.Persistence.NONE)}catch(e){}
+    await a2.auth().createUserWithEmailAndPassword(email,pw);try{await a2.auth().signOut()}catch(e){}}
+  catch(e){if(e.code==='auth/email-already-in-use')created=false;else{say('Không tạo được: '+(e.code==='auth/weak-password'?'mật khẩu quá yếu (ít nhất 6 ký tự)':e.code==='auth/invalid-email'?'email không đúng dạng':e.code==='auth/operation-not-allowed'?'Firebase chưa bật Email/Password':(e.code||e.message)));return}}
+  const u={name,email,role,perm:role==='op'?{...PERM_DEF}:{},locked:false,del:false,added:Date.now(),by:meName(),last:0};
+  try{await secSave(k,u,'thêm người dùng',`${name} <${email}> – ${ROLES[role]}`)}catch(e){say('Tạo tài khoản xong nhưng chưa lưu được danh sách: '+(e.code||e.message));return}
+  const link=location.origin+location.pathname,txt=`Link app điều hành sà lan: ${link}\nEmail: ${email}\nMật khẩu tạm: ${pw}\nĐăng nhập xong, bấm 👤 ${capName(name)} → ✉ Đổi mật khẩu để đặt mật khẩu riêng.`;
+  SEC_MSG={ok:true,txt,h:(created?`Đã tạo tài khoản cho <b>${esc(name)}</b>. Gửi cho họ thông tin sau:`:`Email này đã có tài khoản – đã thêm <b>${esc(name)}</b> vào danh sách. Bấm ✉ Đặt lại MK để họ tự đặt mật khẩu.`)+
+      (created?`<pre style="white-space:pre-wrap;background:#F4F7FA;border:1px solid var(--line2);border-radius:8px;padding:8px;margin:6px 0;color:#1F2937">${esc(txt)}</pre><button class="btn small" id="sCopy">📋 Copy</button> <button class="btn small" id="sMsgX">Đã gửi xong – ẩn</button>`:'')};
+  renderSec(true)}
+async function secLoadLog(){const el=$('#secLog');if(!el)return;el.textContent='Đang tải…';
+  try{const d=await secRef('CFG__ulog').get();let ev=(d&&d.exists!==false&&d.data&&d.data()&&d.data().ev)||[];
+    if(ev.length>500){ev=ev.slice(-400);secRef('CFG__ulog').set({wk:PM_WK,ev}).catch(()=>{})}
+    el.innerHTML=ev.length?`<table class="sect slog"><tr><th>Thời gian</th><th>Người</th><th>Việc</th><th style="text-align:left">Chi tiết</th></tr>${ev.slice().sort((a,b)=>b.t-a.t).slice(0,200).map(e=>`<tr><td>${fmtT(e.t)}</td><td>${esc(capName(e.u))}</td><td>${esc(e.a)}</td><td style="text-align:left">${esc(e.d||'')}</td></tr>`).join('')}</table>`:'Chưa có nhật ký.'}
+  catch(e){el.textContent='Không tải được nhật ký: '+(e.code||e.message)}}
+document.addEventListener('change',async e=>{const tr=e.target.closest&&e.target.closest('#secBody tr[data-k]');if(!tr||!isOwner())return;const k=tr.dataset.k,u={...USERS[k]};if(!u||u.role==='owner')return;
+  if(e.target.dataset.sf==='role'){u.role=e.target.value;if(u.role==='op'&&!Object.values(u.perm||{}).some(Boolean))u.perm={...PERM_DEF};await secSave(k,u,'đổi vai trò',`${u.name}: ${ROLES[u.role]}`).catch(x=>toast('Chưa lưu được: '+(x.code||x.message)));renderSec(true);toast('Đã lưu');return}
+  const p=e.target.dataset.sp;if(p){u.perm={...(u.perm||{}),[p]:e.target.checked};const t=(PERMS.find(x=>x[0]===p)||[])[1];
+    await secSave(k,u,'sửa quyền',`${u.name}: ${e.target.checked?'bật':'tắt'} ${t}`).catch(x=>toast('Chưa lưu được: '+(x.code||x.message)));toast('Đã lưu quyền '+capName(u.name))}});
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('#secBody [data-sa]');if(!b||!isOwner())return;const k=b.closest('tr').dataset.k,u={...USERS[k]};if(!u)return;
+  if(b.dataset.sa==='reset'){try{await firebase.auth().sendPasswordResetEmail(u.email);secLog('gửi email đặt lại mật khẩu',u.name);toast('Đã gửi email đặt lại mật khẩu tới '+u.email)}catch(x){toast('Không gửi được: '+(x.code||x.message))}return}
+  if(b.dataset.sa==='lock'){u.locked=!u.locked;await secSave(k,u,u.locked?'khoá':'mở khoá',u.name).catch(x=>toast('Chưa lưu được: '+(x.code||x.message)));renderSec(true);toast((u.locked?'Đã khoá ':'Đã mở khoá ')+capName(u.name));return}
+  if(b.dataset.sa==='del'){const o=modal(`<h3 style="margin:0 0 6px">Xoá ${esc(u.name)} khỏi danh sách?</h3><div class="sub" style="margin-bottom:12px">${esc(u.email)} sẽ không vào được trang điều hành nữa. Muốn cho vào lại thì thêm lại email này.</div>
+      <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" data-mclose>Huỷ</button><button class="btn primary" id="sdOk" style="background:#A50000;border-color:#A50000">Xoá</button></div>`);
+    o.querySelector('#sdOk').onclick=async()=>{o.remove();u.del=true;u.locked=true;await secSave(k,u,'xoá người dùng',`${u.name} <${u.email}>`).catch(x=>toast('Chưa lưu được: '+(x.code||x.message)));renderSec(true);toast('Đã xoá '+capName(u.name))}}});
+
+secBoot();
 </script>
 </body>
 </html>
