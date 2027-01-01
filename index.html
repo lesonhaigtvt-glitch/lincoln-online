@@ -479,7 +479,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 01/01/2027 13:45 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 01/01/2027 14:30 · <span id="syncMode"></span></div>
     </div>
     <div class="card" id="impCard" hidden>
       <h2>📥 Kế hoạch nhập <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" id="impImg">📋 Copy ảnh</button><button class="btn small" id="impTxt">📝 Copy text</button><button class="btn small" id="impHist">🕘 Lịch sử</button></span></h2>
@@ -2846,7 +2846,11 @@ function plvOk(k){return canSee({out:'mail',in:'imp',rep:'rep'}[k])}
 function viewOk(v){if(isBargeLink)return true;if(v==='sec')return isOwner();if(v==='fleet')return canSee('cat');if(v==='barge')return canSee('st');if(v==='plan')return ['out','in','rep'].some(plvOk);return true}
 const secRef=id=>DB.collection('config').doc(id);
 async function secLog(a,d){if(!AUTH||MODE!=='firebase'||!DB)return;const e={t:Date.now(),u:meName()||AUTH.email,a,d:d||''};
-  try{await secRef('CFG__ulog').set({wk:PM_WK,ev:firebase.firestore.FieldValue.arrayUnion(e)},{merge:true})}catch(x){console.error(x)}}
+  // tự giữ nhật ký gọn: đọc 1 lần (1 lượt đọc / sự kiện), quá 350 dòng thì ghi lại 300 dòng mới nhất + dòng mới
+  try{const d=await secRef('CFG__ulog').get();const ev=(d&&d.exists!==false&&d.data&&d.data()&&d.data().ev)||[];
+    if(ev.length>=SEC_LOG_MAX+50)await secRef('CFG__ulog').set({wk:PM_WK,ev:[...ev.slice(-(SEC_LOG_MAX-1)),e]});
+    else await secRef('CFG__ulog').set({wk:PM_WK,ev:firebase.firestore.FieldValue.arrayUnion(e)},{merge:true})}catch(x){console.error(x)}}
+var SEC_LOG_MAX=300;
 async function secSave(k,u,act,det){USERS[k]=u;try{localStorage.setItem('salan.sec',JSON.stringify(USERS))}catch(e){}
   await secRef('CFG__users').set({wk:PM_WK,users:{[k]:u},upd:Date.now(),by:meName()},{merge:true});if(act)secLog(act,det)}
 // ---- màn hình đăng nhập ----
@@ -2910,9 +2914,9 @@ function secFromServer(v,cache){if(!AUTH)return;USERS=(v&&v.users&&typeof v.user
     ME={...u}}
   SEC_OK=true;document.body.classList.remove('sec-wait');
   if(first){editor=String(meName()).toLowerCase();if(!myName){myName=meName();try{localStorage.setItem('salan.name',myName)}catch(e){}if($('#myName'))$('#myName').value=myName}
-    if(SEC_JUST){SEC_JUST=false;secLog('đăng nhập')}
-    const me=USERS[k];if(!cache&&me&&!isOwner()&&(!me.last||Date.now()-me.last>12*3600e3))secRef('CFG__users').set({users:{[k]:{last:Date.now()}}},{merge:true}).catch(()=>{});
-    if(!cache&&isOwner()&&USERS[k]&&(!USERS[k].last||Date.now()-USERS[k].last>12*3600e3))secRef('CFG__users').set({users:{[k]:{last:Date.now()}}},{merge:true}).catch(()=>{})}
+    const just=SEC_JUST;if(SEC_JUST){SEC_JUST=false;secLog('đăng nhập')}
+    // "Lần cuối": ghi ngay khi đăng nhập; mở lại app thì ghi nếu lần trước đã quá 1 giờ (trước: 12 giờ → lệch với nhật ký)
+    const me=USERS[k];if(!cache&&me&&(just||!me.last||Date.now()-me.last>3600e3)){const t=Date.now();me.last=t;if(ME)ME.last=t;secRef('CFG__users').set({users:{[k]:{last:t}}},{merge:true}).catch(()=>{})}}
   secApply()}
 function secApply(){const b=document.body;
   [['st','st'],['mail','mail'],['imp','imp'],['rep','rep'],['cat','cat']].forEach(([c,p])=>b.classList.toggle('np-'+c,!canSee(p)));
@@ -2938,7 +2942,7 @@ function renderSec(force){const el=$('#secBody');if(!el||!isOwner())return;if(!f
       <label>Mật khẩu tạm<span style="display:flex;gap:4px"><input id="sPw" autocomplete="off" spellcheck="false" style="flex:1"><button class="btn small" id="sGen" title="Tạo mật khẩu ngẫu nhiên">🎲</button></span></label>
       <label>Vai trò<select id="sRole"><option value="op">Điều hành</option><option value="view">Chỉ xem</option></select></label>
       <button class="btn primary" id="sAdd">＋ Thêm</button><div class="sub" id="sSt" style="width:100%;color:${SEC_MSG.ok?'#2E8B57':'var(--s8)'}">${SEC_MSG.h||''}</div></div>
-    <div class="tablewrap"><table class="sect"><thead><tr><th style="text-align:left">Người dùng</th><th>Vai trò</th>${PERMS.map(([k,t])=>`<th class="pc">${esc(t)}</th>`).join('')}<th>Trạng thái</th><th>Lần cuối</th><th>Thao tác</th></tr></thead><tbody>
+    <div class="tablewrap"><table class="sect"><thead><tr><th style="text-align:left">Người dùng</th><th>Vai trò</th>${PERMS.map(([k,t])=>`<th class="pc">${esc(t)}</th>`).join('')}<th>Trạng thái</th><th title="Lần đăng nhập / mở app gần nhất">Lần cuối vào</th><th>Thao tác</th></tr></thead><tbody>
     ${L.map(([k,u])=>{const own=u.role==='owner',vw=u.role==='view';return `<tr data-k="${esc(k)}" class="${u.locked?'locked':''}"><td style="text-align:left"><b>${esc(u.name||'')}</b><div class="sub">${esc(u.email||'')}</div></td>
       <td>${own?'<b>Chủ</b>':`<select data-sf="role"><option value="op" ${u.role==='op'?'selected':''}>Điều hành</option><option value="view" ${vw?'selected':''}>Chỉ xem</option></select>`}</td>
       ${PERMS.map(([p])=>`<td class="pc">${own?'✓':vw?'<span class="sub">xem</span>':`<input type="checkbox" data-sp="${p}" ${u.perm&&u.perm[p]?'checked':''}>`}</td>`).join('')}
@@ -2969,7 +2973,7 @@ async function secAdd(){const st=$('#sSt'),say=(t,ok)=>{SEC_MSG={h:t,ok:!!ok};st
   renderSec(true)}
 async function secLoadLog(){const el=$('#secLog');if(!el)return;el.textContent='Đang tải…';
   try{const d=await secRef('CFG__ulog').get();let ev=(d&&d.exists!==false&&d.data&&d.data()&&d.data().ev)||[];
-    if(ev.length>500){ev=ev.slice(-400);secRef('CFG__ulog').set({wk:PM_WK,ev}).catch(()=>{})}
+    if(ev.length>SEC_LOG_MAX+50){ev=ev.slice(-SEC_LOG_MAX);secRef('CFG__ulog').set({wk:PM_WK,ev}).catch(()=>{})}
     el.innerHTML=ev.length?`<table class="sect slog"><tr><th>Thời gian</th><th>Người</th><th>Việc</th><th style="text-align:left">Chi tiết</th></tr>${ev.slice().sort((a,b)=>b.t-a.t).slice(0,200).map(e=>`<tr><td>${fmtT(e.t)}</td><td>${esc(capName(e.u))}</td><td>${esc(e.a)}</td><td style="text-align:left">${esc(e.d||'')}</td></tr>`).join('')}</table>`:'Chưa có nhật ký.'}
   catch(e){el.textContent='Không tải được nhật ký: '+(e.code||e.message)}}
 document.addEventListener('change',async e=>{const tr=e.target.closest&&e.target.closest('#secBody tr[data-k]');if(!tr||!isOwner())return;const k=tr.dataset.k,u={...USERS[k]};if(!u||u.role==='owner')return;
