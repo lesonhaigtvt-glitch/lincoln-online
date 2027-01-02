@@ -479,7 +479,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 02/01/2027 08:30 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 02/01/2027 08:45 · <span id="syncMode"></span></div>
     </div>
     <div class="card" id="impCard" hidden>
       <h2>📥 Kế hoạch nhập <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" id="impImg">📋 Copy ảnh</button><button class="btn small" id="impTxt">📝 Copy text</button><button class="btn small" id="impHist">🕘 Lịch sử</button></span></h2>
@@ -2295,7 +2295,7 @@ async function repPng(){const GS=repGroups(),d=new Date();const C=[['SQ',40],['B
   const W=C.reduce((s,c)=>s+c[1],0),X=[0];C.forEach(c=>X.push(X[X.length-1]+c[1]));const RH=27,TH=34,HH=28,GH=28;
   // bố cục: tiêu đề · hàng cột · (nhóm: dải tiêu đề · các khối sà lan · dòng cộng)
   let y=TH+HH,no=0;const P=[];GS.forEach(G=>{P.push({t:'h',G,y,h:GH});y+=GH;G.rows.forEach(({r,s})=>{const L=repLines(r);P.push({t:'b',G,r,s,L,y,h:RH*L.length,no:++no});y+=RH*L.length});P.push({t:'s',G,y,h:RH});y+=RH});
-  const H=y+1,S=3;const cv=document.createElement('canvas');cv.width=W*S;cv.height=H*S;const x=cv.getContext('2d');x.scale(S,S);
+  const H=y+1,S=2;/* Báo cáo nhập: ×2 cho ảnh nhẹ khi dán Teams (anh chọn 02/01/2027) */const cv=document.createElement('canvas');cv.width=W*S;cv.height=H*S;const x=cv.getContext('2d');x.scale(S,S);
   const F=(b,sz)=>`${b?'bold ':''}${sz||13}px ${REP_FONT}`;x.fillStyle='#fff';x.fillRect(0,0,W,H);x.textBaseline='middle';
   const txt=(t,x0,w,yc,o={})=>{x.font=F(o.b,o.sz);x.fillStyle=o.c||'#1F2937';let s=String(t??'');while(s.length>1&&x.measureText(s).width>w-10)s=s.slice(0,-1);
     if(o.al==='l'){x.textAlign='left';x.fillText(s,x0+10,yc)}else if(o.al==='r'){x.textAlign='right';x.fillText(s,x0+w-12,yc)}else{x.textAlign='center';x.fillText(s,x0+w/2,yc)}};
