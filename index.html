@@ -141,6 +141,9 @@ body.np-st #tabs [data-v=barge],body.np-cat #tabs [data-v=fleet],body.np-plan #t
 body.np-mail .plsw [data-plv=out],body.np-imp .plsw [data-plv=in],body.np-rep .plsw [data-plv=rep]{display:none!important}
 body.np-del #plClear,body.np-del #plTable [data-del],body.np-del #impBody [data-del],body.np-del #repBody .rbt.x{display:none!important}
 body.sec-wait .layout{opacity:.2;pointer-events:none}
+.fwait #cargoBtns,.fwait #statusWrap,.fwait #fFrom,.fwait #fTo,.fwait #fSum,.fwait #fMulti,.fwait #fEta,.fwait #submitBtn,.fwait #standbyBtn{opacity:.4;pointer-events:none}
+.fwaitbox{background:#EEF4FB;border:1px solid #C9DAEE;color:#1F3864;border-radius:10px;padding:10px 12px;margin:8px 0 4px;font-weight:600}
+.fwarnbox{background:#FFF6DB;border:1px solid #F1D27A;color:#7A5A00;border-radius:10px;padding:10px 12px;margin:8px 0 4px;font-weight:600}
 .gatewrap{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:16px}
 .gatebox{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px 24px;width:min(360px,94vw);box-shadow:var(--shadow)}
 .lockbtn{margin-left:8px;background:transparent;color:var(--navy-text,#9DB4D3);border-color:var(--navy-line,#22406B)}
@@ -381,6 +384,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div id="honorMe"></div>
       <div id="bargeMsgs"></div>
 
+      <div id="fWait"></div>
       <h3>Loại hình</h3>
       <div class="btns" id="cargoBtns"></div>
       <div id="statusWrap"><h3>Tình trạng</h3>
@@ -479,7 +483,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 02/01/2027 08:45 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 02/01/2027 14:45 · <span id="syncMode"></span></div>
     </div>
     <div class="card" id="impCard" hidden>
       <h2>📥 Kế hoạch nhập <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" id="impImg">📋 Copy ảnh</button><button class="btn small" id="impTxt">📝 Copy text</button><button class="btn small" id="impHist">🕘 Lịch sử</button></span></h2>
@@ -740,6 +744,10 @@ function tripsOf(bid){
   for(const e of evs){
     if(e.leg)continue; // di chuyển giữa các cảng xếp / cảng dỡ của cùng chuyến: không tính lượt
     if(t&&t.moved&&t.eta&&t.eta<=e.ts)end(t.eta);           // đã tới ETA trước lần khai này
+    // bấm nhầm (bản 02/01/2027): lượt vừa tính kiểu "bỏ qua bước" (chưa có Di chuyển) mà trong 3 giờ sà lan khai lại Di chuyển / bước xếp
+    // từ CÙNG cảng xếp → lần Chờ dỡ / Đang dỡ đó là nhầm: bỏ lượt đó, chuyến lấy loại hình + cảng theo lần khai sửa
+    if(!t&&last&&last.skip&&(e.s==='Di chuyển'||LOADS.includes(e.s))&&e.ts-last.arr<3*3600e3&&same(e.fl,last.fl)){
+      const i=out.lastIndexOf(last);if(i>=0)out.splice(i,1);const k=last.start;start(e);t.start=k;last=out.length?out[out.length-1]:null}
     const s=e.s,ix=ST_IDX[s];
     if(s==='Standby'){t=null;continue}                       // chuyến dở dang bị bỏ
     if(LOADS.includes(s)){
@@ -757,9 +765,9 @@ function tripsOf(bid){
       if(!t.moved)t.cnt=e.ts;t.moved=true;t.eta=e.eta||null;t.steps.add(2);continue;
     }
     if(UNLOADS.includes(s)){
-      if(t){upd(e);t.steps.add(ix);end(e.ts);continue}
+      if(t){upd(e);t.steps.add(ix);if(!t.moved)t.skip=true;end(e.ts);continue}
       if(last&&(!(e.tl||[]).length||same(e.tl,last.tl))){last.steps.add(ix);continue} // cùng chuyến đã kết thúc
-      if(last){start(e);t.steps.add(ix);end(e.ts)}           // dỡ ở cảng khác: chuyến mới (bỏ qua bước)
+      if(last){start(e);t.steps.add(ix);t.skip=true;end(e.ts)}  // dỡ ở cảng khác: chuyến mới (bỏ qua bước)
       continue;
     }
   }
@@ -1012,7 +1020,7 @@ function renderForm(){
   $('#standbyBtn').hidden=barges[F.bid].type!=='Vendor';$('#standbyBtn').disabled=!canWrite||cur(F.bid).standby;
 }
 $('#bargePanel').addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;F._touched=true;
+  const b=e.target.closest('button');if(!b)return;if(document.body.classList.contains('fwait')&&b.id!=='pickToggle')return;F._touched=true;
   if(b.dataset.c){F.c=b.dataset.c;renderForm()}
   else if(b.dataset.s){const prevS=F.s;F.s=b.dataset.s;F.legPend=null;if(LOAD_ST.includes(F.s)){F.done=[];F.at=null}else if(F.s!=='Di chuyển'){F.ldone=[];F.lat=null}if(F.s==='Chờ xếp'&&prevS!=='Chờ xếp'&&ST_IDX[prevS]>=3){F.tl=[];F.fl=[];F.done=[];F.at=null;F.ldone=[];F.lat=null}
     if(F.s!=='Di chuyển'&&F._auto){F.done=F._auto.done;F.at=F._auto.at;F.ldone=F._auto.ldone;F.lat=F._auto.lat;F._auto=null}
@@ -1074,7 +1082,7 @@ function renderBargeMsgs(){
   $('#bargeMsgs').innerHTML=ms.length?`<h3>Chỉ thị từ điều độ</h3>`+ms.map(m=>`<div class="msg" style="margin-bottom:6px"><div class="meta"><span><b>${esc(nameOf(m.by,m))}</b> · ${fmt(m.ts)}</span>${m.note?`<span class="notechip">${esc(m.note)}</span>`:''}</div><div class="body">${fmtMsg(m.text)}</div></div>`).join(''):'';
 }
 $('#submitBtn').onclick=async()=>{
-  const bid=F.bid;if(!bid)return;
+  const bid=F.bid;if(!bid)return;if(document.body.classList.contains('fwait'))return toast('Đang tải tình trạng sà lan, chờ chút…');
   if(F.legPend&&F.c!=='Ballast'){const L=F.legPend;F.legPend=null;F.s='Di chuyển';$('#etaD').value=L.d;$('#etaT').value=L.t;renderForm()}
   const sp=formSpec();const now=Date.now();
   const s=F.c==='Ballast'?'Di chuyển':F.s;
@@ -1083,6 +1091,13 @@ $('#submitBtn').onclick=async()=>{
   let eta=null;
   if(s==='Di chuyển'){const tv=plNormT($('#etaT').value);$('#etaT').value=tv;if(!/^\d{2}:\d{2}$/.test(tv))return toast('Giờ ETA chưa đúng, nhập kiểu 24h, vd 21:30');eta=combine($('#etaD').value,tv);if(isNaN(eta))return toast('Nhập ngày giờ ETA')}
   if(F.c==='Ballast'&&F.fl.length===1&&F.tl.length===1&&F.fl[0]===F.tl[0])return toast('Cảng đi và cảng đến phải khác nhau');
+  if(UNLOAD_ST.includes(s)&&!F._skipOk){const c0=cur(bid);const sameTrip=UNLOAD_ST.includes(c0.s)&&c0.c===F.c&&(c0.tl||[]).some(p=>F.tl.includes(p));
+    if(c0&&!c0.standby&&c0.s!=='Chưa cập nhật'&&c0.s!=='Di chuyển'&&!sameTrip){const port=(F.tl.length>1&&F.at)?F.at:F.tl[0]||'';
+      const o=modal(`<h3 style="margin:0 0 8px">Sà lan chưa khai Di chuyển</h3><div style="margin-bottom:14px">Tình trạng hiện tại: <b>${esc(c0.s)}</b>${c0.p?' tại <b>'+esc(c0.p)+'</b>':''}.<br>Bạn chắc chắn sà lan <b>đã tới cảng dỡ ${esc(port)}</b>?</div>
+        <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn" id="skNo">Không, khai Di chuyển</button><button class="btn primary" id="skOk">Đúng, đã tới ${esc(port)}</button></div>`);
+      o.querySelector('#skNo').onclick=()=>{o.remove();F.s='Di chuyển';renderForm();toast('Nhập giờ ETA tới '+port+' rồi bấm Cập nhật tình trạng')};
+      o.querySelector('#skOk').onclick=()=>{o.remove();F._skipOk=true;try{$('#submitBtn').click()}finally{F._skipOk=false}};
+      return}}
   const fl=routeSort(F.fl,F.c),tl=routeSort(F.tl,F.c);
   const before=legsOf(bid).length;
   const lg=s==='Di chuyển'?legOf():null;
@@ -2683,12 +2698,20 @@ function subBargeLogs(bid){if(!DB||!isBargeLink||!bid)return;const wk=wkKey(Date
   try{ids.forEach(id=>blUnsubs.push(DB.collection('logs').doc(id).onSnapshot(d=>{const v=d&&d.exists!==false&&d.data&&d.data();const o={...logs};if(v)o[id]=v;else delete o[id];logs=o;seen.add(id);subscribe._ok&&subscribe._ok(d);if(seen.size>=ids.length)dataReady=true;scheduleRender()},e=>subscribe._err&&subscribe._err(e))))}
   catch(e){blUnsubs=[];blUnsub=DB.collection('logs').where('bid','==',bid).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());logs=o;subscribe._ok&&subscribe._ok(s);dataReady=true;scheduleRender()},e=>subscribe._err&&subscribe._err(e))}
   if(sameB)return; // sang tuần mới: chỉ đổi nhật ký, giữ nguyên listener tình trạng
+  fWaitStart(bid);
   if(bsUnsub){try{bsUnsub()}catch(e){}}
   // chỉ tình trạng của chính sà lan này
   try{bsUnsub=DB.collection('status').doc(bid).onSnapshot(d=>{statuses={};const v=d&&d.exists!==false&&d.data&&d.data();if(v)statuses[bid]=v;F._stGot=bid;if(F.bid===bid&&F._synced===bid&&F._synEmpty&&!F._touched)F._synced=null; // form đã dựng trước khi tình trạng về → dựng lại theo tình trạng (cảng xếp / dỡ)
-      subscribe._ok&&subscribe._ok(d);scheduleRender()},e=>subscribe._err&&subscribe._err(e))}
+      if(v||!(d.metadata&&d.metadata.fromCache))fWaitEnd(bid);subscribe._ok&&subscribe._ok(d);scheduleRender()},e=>{fWaitEnd(bid,true);subscribe._err&&subscribe._err(e)})}
   catch(e){bsUnsub=DB.collection('status').onSnapshot(s=>{const o={};s.docs.forEach(x=>o[x.id]=x.data());statuses=o;scheduleRender()})}
 }
+// link sà lan: khoá form tới khi có tình trạng của sà lan (từ máy hoặc máy chủ), tối đa FW_MS rồi mở kèm cảnh báo (anh chọn 7 giây, 02/01/2027)
+var FW={bid:null,tm:0,warn:false},FW_MS=7000;
+function fWaitStart(bid){if(!DB||!isBargeLink||!bid||FW.bid===bid)return;FW.bid=bid;FW.warn=false;clearTimeout(FW.tm);
+  if(statuses[bid]){fWaitShow();return}document.body.classList.add('fwait');fWaitShow();
+  FW.tm=setTimeout(()=>{if(FW.bid===bid&&document.body.classList.contains('fwait')){document.body.classList.remove('fwait');FW.warn=true;fWaitShow()}},FW_MS)}
+function fWaitEnd(bid,err){if(FW.bid!==bid)return;clearTimeout(FW.tm);const was=document.body.classList.contains('fwait');document.body.classList.remove('fwait');FW.warn=!!err&&(was||FW.warn);fWaitShow()}
+function fWaitShow(){const el=$('#fWait');if(!el)return;el.innerHTML=document.body.classList.contains('fwait')?'<div class="fwaitbox">⏳ Đang tải tình trạng sà lan…</div>':FW.warn?'<div class="fwarnbox">⚠ Chưa tải được tình trạng mới nhất (mạng yếu). Kiểm tra lại loại hình và cảng trước khi bấm Cập nhật.</div>':''}
 async function init(){
   setView(isBargeLink?'barge':(location.hash.slice(1)||'barge'));
   if(window.claude&&typeof window.claude.use==='function'){
