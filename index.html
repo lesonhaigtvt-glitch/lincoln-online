@@ -479,7 +479,7 @@ svg#map{width:100%;max-width:1000px;height:auto;display:block;margin:0 auto;back
       <div class="tablewrap"><table id="plTable" class="xl"></table></div>
       
       <div style="margin-top:10px"><button class="linkbtn" data-gofleet>⚙️ Danh mục hãng tàu · Mẫu bảng · Danh bạ email cảng: xem ở tab Danh mục</button></div>
-      <div class="appver">Phiên bản 01/01/2027 21:50 · <span id="syncMode"></span></div>
+      <div class="appver">Phiên bản 02/01/2027 08:30 · <span id="syncMode"></span></div>
     </div>
     <div class="card" id="impCard" hidden>
       <h2>📥 Kế hoạch nhập <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" id="impImg">📋 Copy ảnh</button><button class="btn small" id="impTxt">📝 Copy text</button><button class="btn small" id="impHist">🕘 Lịch sử</button></span></h2>
@@ -2145,7 +2145,7 @@ function impGroups(L){let i=0;return IMP_G.map(([g,t,c,bg])=>{const rows=L.filte
 async function impPng(){const L=impRows(),GS=impGroups(L);const C=[['STT',38],['Tên Sà lan',86],['Cảng Xếp',78],['Cảng Đích',74],['Line',104],['Tues',62],['Tình trạng',180],['Ghi Chú',150]];
   const E=[];GS.forEach(G=>{E.push({h:G});G.rows.forEach(x=>E.push({x,G}));E.push({s:G})});
   const W=C.reduce((s,c)=>s+c[1],0),RH=24,H=RH*(E.length+2)+2,S=3;const cv=document.createElement('canvas');cv.width=W*S;cv.height=H*S;const x=cv.getContext('2d');x.scale(S,S);
-  const F=(b,sz)=>`${b?'bold ':''}${sz||13}px Arial, Helvetica, sans-serif`; // ảnh copy: Arial – laptop & điện thoại ra giống nhau (bản 01/01/2027)x.fillStyle='#fff';x.fillRect(0,0,W,H);x.textBaseline='middle';
+  const F=(b,sz)=>`${b?'bold ':''}${sz||13}px Arial, Helvetica, sans-serif`;x.fillStyle='#fff';x.fillRect(0,0,W,H);x.textBaseline='middle'; // ảnh copy: Arial + nền trắng (thiếu nền → Teams chế độ tối hiện đen)
   const tot=L.reduce((t,q)=>t+(+q.r.teu||0),0),cut=(s,w)=>{s=String(s??'');while(s.length>1&&x.measureText(s).width>w-6)s=s.slice(0,-1);return s};
   x.font=F(1,14);x.fillStyle='#000';x.fillText('KẾ HOẠCH NHẬP',46,RH/2+1);const tx=C.slice(0,5).reduce((s,c)=>s+c[1],0);x.fillStyle='#FFFF00';x.fillRect(tx-70,1,136,RH-2);
   x.fillStyle='#000';x.textAlign='right';x.fillText(tot.toLocaleString('en-US'),tx+62,RH/2+1);x.textAlign='center';x.font=F(0,13);x.fillText('teus',tx+C[5][1]+28,RH/2+1);
